@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -61,13 +62,22 @@ function getInitialSurface(): AppSurface {
 function getFriendlyAuthError(err: unknown): string {
   const code = (err as { code?: string })?.code || '';
   if (code === 'auth/operation-not-allowed') {
-    return 'Email/Password sign-in is not currently enabled for this Firebase project. Please use Google Sign-In instead.';
+    return 'Email/Password sign-in must be enabled in the Firebase Console (Authentication → Sign-in method → Email/Password) for project essential-computing-pmn89, or continue with Google Sign-In.';
   }
   if (code === 'auth/email-already-in-use') {
     return 'An account with this email already exists. Please switch to Log In.';
   }
   if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
     return 'Invalid email or password.';
+  }
+  if (code === 'auth/weak-password') {
+    return 'Password must be at least 6 characters long.';
+  }
+  if (code === 'auth/invalid-email') {
+    return 'Please enter a valid email address.';
+  }
+  if (code === 'auth/too-many-requests') {
+    return 'Too many attempts. Please wait a moment before trying again.';
   }
   if (code === 'auth/popup-closed-by-user') {
     return 'Authentication popup was closed before completing sign-in.';
@@ -250,7 +260,7 @@ function ProwessifyAppInner() {
 
         // If pending registration was queued before email verification, provision now
         if (!acct) {
-          const pendingRaw = sessionStorage.getItem(PENDING_REG_KEY);
+          const pendingRaw = localStorage.getItem(PENDING_REG_KEY);
           if (pendingRaw) {
             const parsed = JSON.parse(pendingRaw) as {
               uid: string;
@@ -262,7 +272,7 @@ function ProwessifyAppInner() {
                 fbUser.email || parsed.payload.email,
                 parsed.payload
               );
-              sessionStorage.removeItem(PENDING_REG_KEY);
+              localStorage.removeItem(PENDING_REG_KEY);
             }
           }
         }
@@ -318,7 +328,24 @@ function ProwessifyAppInner() {
       if (!cred.user.emailVerified) {
         return;
       }
-      const acct = await fetchUserAccount(cred.user.uid);
+      let acct = await fetchUserAccount(cred.user.uid);
+      if (!acct) {
+        const pendingRaw = localStorage.getItem(PENDING_REG_KEY);
+        if (pendingRaw) {
+          const parsed = JSON.parse(pendingRaw) as {
+            uid: string;
+            payload: PublicRegistrationPayload;
+          };
+          if (parsed.uid === cred.user.uid) {
+            acct = await provisionPublicProfile(
+              cred.user.uid,
+              cred.user.email || parsed.payload.email,
+              parsed.payload
+            );
+            localStorage.removeItem(PENDING_REG_KEY);
+          }
+        }
+      }
       if (!acct) {
         setAuthError('Account profile not initialized. Please complete registration.');
         return;
@@ -330,6 +357,17 @@ function ProwessifyAppInner() {
       setAuthError(getFriendlyAuthError(err));
     } finally {
       setAuthBusy(false);
+    }
+  };
+
+  const handleResetPassword = async (email: string) => {
+    setAuthError(null);
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+    } catch (err: unknown) {
+      const msg = getFriendlyAuthError(err);
+      setAuthError(msg);
+      throw new Error(msg);
     }
   };
 
@@ -352,9 +390,10 @@ function ProwessifyAppInner() {
         );
         fbUser = cred.user;
         if (!fbUser.emailVerified) {
-          sessionStorage.setItem(
+          const { password: _omitted, ...safePayload } = payload;
+          localStorage.setItem(
             PENDING_REG_KEY,
-            JSON.stringify({ uid: fbUser.uid, payload })
+            JSON.stringify({ uid: fbUser.uid, payload: safePayload })
           );
           await sendEmailVerification(fbUser);
           return;
@@ -385,7 +424,7 @@ function ProwessifyAppInner() {
   };
 
   const handleSignOut = async () => {
-    sessionStorage.removeItem(PENDING_REG_KEY);
+    localStorage.removeItem(PENDING_REG_KEY);
     await signOut(auth);
     setUserAccount(null);
     setStudents([]);
@@ -446,7 +485,7 @@ function ProwessifyAppInner() {
                   await auth.currentUser.getIdToken(true);
                   let acct = await fetchUserAccount(auth.currentUser.uid);
                   if (!acct) {
-                    const pendingRaw = sessionStorage.getItem(PENDING_REG_KEY);
+                    const pendingRaw = localStorage.getItem(PENDING_REG_KEY);
                     if (pendingRaw) {
                       const parsed = JSON.parse(pendingRaw) as {
                         uid: string;
@@ -457,7 +496,7 @@ function ProwessifyAppInner() {
                         auth.currentUser.email || parsed.payload.email,
                         parsed.payload
                       );
-                      sessionStorage.removeItem(PENDING_REG_KEY);
+                      localStorage.removeItem(PENDING_REG_KEY);
                     }
                   }
                   if (acct) {
@@ -498,6 +537,7 @@ function ProwessifyAppInner() {
         <PublicAuthView
           onLoginWithGoogle={handlePublicLoginGoogle}
           onLoginWithEmail={handlePublicLoginEmail}
+          onResetPassword={handleResetPassword}
           onRegister={handlePublicRegister}
           authError={authError}
           busy={authBusy}

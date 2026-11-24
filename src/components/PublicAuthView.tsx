@@ -45,6 +45,7 @@ export interface PublicRegistrationPayload {
 interface PublicAuthViewProps {
   onLoginWithGoogle: () => Promise<void>;
   onLoginWithEmail: (email: string, password: string) => Promise<void>;
+  onResetPassword: (email: string) => Promise<void>;
   onRegister: (payload: PublicRegistrationPayload) => Promise<void>;
   authError: string | null;
   busy: boolean;
@@ -54,6 +55,7 @@ interface PublicAuthViewProps {
 export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
   onLoginWithGoogle,
   onLoginWithEmail,
+  onResetPassword,
   onRegister,
   authError,
   busy,
@@ -67,6 +69,8 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
   // Login form
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
+  const [resetBusy, setResetBusy] = useState(false);
 
   // Registration shared fields
   const [displayName, setDisplayName] = useState('');
@@ -386,7 +390,28 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Password</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-medium text-slate-700">Password</label>
+                  <button
+                    type="button"
+                    disabled={resetBusy || !loginEmail.trim()}
+                    onClick={async () => {
+                      setResetNotice(null);
+                      setResetBusy(true);
+                      try {
+                        await onResetPassword(loginEmail);
+                        setResetNotice(`Password reset link sent to ${loginEmail.trim()}. Check your inbox.`);
+                      } catch {
+                        // Error surfaced by authError
+                      } finally {
+                        setResetBusy(false);
+                      }
+                    }}
+                    className="text-xs text-blue-700 hover:underline disabled:opacity-50 cursor-pointer"
+                  >
+                    {resetBusy ? 'Sending...' : 'Forgot password?'}
+                  </button>
+                </div>
                 <input
                   type="password"
                   required
@@ -395,6 +420,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                 />
               </div>
+              {resetNotice && (
+                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+                  {resetNotice}
+                </div>
+              )}
               <button
                 type="submit"
                 disabled={busy}

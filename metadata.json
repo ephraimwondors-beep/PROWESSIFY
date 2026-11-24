@@ -2,5 +2,7 @@
   "name": "Prowessify",
   "description": "AI-powered educational and human-potential development platform tracking academics, extracurriculars, portfolios, career pathways, and holistic growth.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
