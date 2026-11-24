@@ -2,24 +2,74 @@
 
 @layer base {
   :root {
-    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --pl-plum: #37003C;
+    --pl-plum-deep: #240028;
+    --pl-mint: #00FF85;
+    --pl-emerald: #047857;
+    --pl-crimson: #E90052;
+    --apple-canvas: #F5F5F7;
+    --apple-surface: #FFFFFF;
+    --apple-ink: #1D1D1F;
+    --apple-muted: #6E6E73;
+  }
+
+  html {
+    background-color: var(--apple-canvas);
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--apple-canvas);
+    color: var(--apple-ink);
+    overscroll-behavior-y: contain;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
 
   .font-mono, .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Apple + Premier League Surface Primitives */
+.apple-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 1.25rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.pl-hero-surface {
+  background: linear-gradient(135deg, #37003C 0%, #240028 65%, #19001C 100%);
+  color: #ffffff;
+  border-radius: 1.5rem;
+}
+
+.apple-glass {
+  background-color: rgba(255, 255, 255, 0.84);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+.apple-glass-plum {
+  background-color: rgba(55, 0, 60, 0.92);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+.ease-apple {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
 /* Accessibility & Inclusivity Modes */

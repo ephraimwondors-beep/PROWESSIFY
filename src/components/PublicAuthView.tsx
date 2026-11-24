@@ -1,7 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, BookOpen, Compass, GraduationCap, Lock, ShieldCheck, Users } from 'lucide-react';
-import { auth } from '../lib/firebase';
-import { listInstitutions } from '../lib/firestoreService';
+import {
+  ArrowRight,
+  BookOpen,
+  Compass,
+  GraduationCap,
+  Home,
+  Lock,
+  LogIn,
+  ShieldCheck,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+import { listInstitutions, type RegisterAccountInput } from '../lib/apiClient';
 import type {
   AccessibilityMode,
   CurriculumSystem,
@@ -11,49 +21,21 @@ import type {
   TeacherLevel,
 } from '../types/prowessify';
 import { HolisticRadarChart } from './AnalyticsCharts';
+import { PWAInstallButton } from './PWAComponents';
 import heroHolisticImg from '../assets/images/hero_holistic_potential_1795499190852.jpg';
 
 export type PublicAccountCategory = 'student' | 'parent' | 'teacher' | 'school_admin';
 
-export interface PublicRegistrationPayload {
-  category: PublicAccountCategory;
-  displayName: string;
-  email: string;
-  password?: string;
-  authMethod: 'google' | 'email';
-  language: SupportedLanguage;
-  accessibilityMode: AccessibilityMode;
-  country: string;
-  phone?: string;
-  dateOfBirth?: string;
-  institutionId?: string;
-  institutionName?: string;
-  educationalLevel?: string;
-  classGrade?: string;
-  studentIdNumber?: string;
-  curriculum?: CurriculumSystem;
-  learningStyle?: LearningStyleType;
-  linkedStudentHint?: string;
-  linkCode?: string;
-  teachingSubjects?: string;
-  qualifications?: string;
-  teacherLevel?: TeacherLevel;
-  adminPosition?: string;
-  schoolRegistrationCode?: string;
-}
-
 interface PublicAuthViewProps {
-  onLoginWithGoogle: () => Promise<void>;
   onLoginWithEmail: (email: string, password: string) => Promise<void>;
-  onResetPassword: (email: string) => Promise<void>;
-  onRegister: (payload: PublicRegistrationPayload) => Promise<void>;
+  onResetPassword: (email: string) => Promise<string>;
+  onRegister: (payload: RegisterAccountInput) => Promise<void>;
   authError: string | null;
   busy: boolean;
   onNavigateDeveloper: () => void;
 }
 
 export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
-  onLoginWithGoogle,
   onLoginWithEmail,
   onResetPassword,
   onRegister,
@@ -105,20 +87,19 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
   const [schoolRegistrationCode, setSchoolRegistrationCode] = useState('');
 
   useEffect(() => {
-    if (!auth.currentUser?.emailVerified) return;
     listInstitutions()
       .then((list) => setInstitutions(list))
       .catch(() => setInstitutions([]));
   }, []);
 
-  const handleRegisterSubmit = async (authMethod: 'google' | 'email') => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!category) return;
     await onRegister({
       category,
       displayName,
       email,
-      password: password || undefined,
-      authMethod,
+      password,
       language,
       accessibilityMode,
       country,
@@ -170,49 +151,70 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      {/* 3-Zone Public Top Bar */}
-      <header className="w-full border-b border-slate-200 bg-white">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-8">
+    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] flex flex-col">
+      {/* 3-Zone Apple Frosted Header */}
+      <header className="sticky top-0 z-30 w-full apple-glass border-b border-black/[0.06]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => {
               setMode('welcome');
               setCategory(null);
             }}
-            className="text-xl font-bold tracking-tight text-slate-900 font-display whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#1D1D1F] font-display whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Prowessify
+            <img
+              src="/icon.svg"
+              alt="Prowessify emblem"
+              className="w-8 h-8 rounded-xl shadow-sm"
+            />
+            <span>Prowessify</span>
           </button>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-            <a href="#philosophy" className="hover:text-slate-900 whitespace-nowrap shrink-0">
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#6E6E73]">
+            <a
+              href="#philosophy"
+              onClick={() => setMode('welcome')}
+              className="hover:text-[#37003C] transition-colors whitespace-nowrap shrink-0"
+            >
               Philosophy
             </a>
-            <a href="#comparison" className="hover:text-slate-900 whitespace-nowrap shrink-0">
+            <a
+              href="#comparison"
+              onClick={() => setMode('welcome')}
+              className="hover:text-[#37003C] transition-colors whitespace-nowrap shrink-0"
+            >
               Beyond Grades
             </a>
             <button
               type="button"
-              onClick={() => setMode('register')}
-              className="hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => {
+                setMode('register');
+                setCategory(null);
+              }}
+              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                mode === 'register' ? 'text-[#37003C] font-semibold' : 'hover:text-[#37003C]'
+              }`}
             >
               Create Account
             </button>
             <button
               type="button"
               onClick={() => setMode('login')}
-              className="hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                mode === 'login' ? 'text-[#37003C] font-semibold' : 'hover:text-[#37003C]'
+              }`}
             >
               Log In
             </button>
           </nav>
 
-          <div className="shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <PWAInstallButton />
             <button
               type="button"
               onClick={() => setMode('login')}
-              className="px-4 py-2 text-sm font-medium bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2 min-h-[40px] text-xs sm:text-sm font-semibold bg-[#37003C] text-white rounded-xl hover:bg-[#240028] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Log In
             </button>
@@ -220,79 +222,98 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-10">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 pb-24 md:pb-12">
         {authError && (
-          <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+          <div className="mb-6 p-4 rounded-2xl bg-[#E90052]/8 border border-[#E90052]/25 text-sm text-[#A6003A]">
             {authError}
           </div>
         )}
 
-        {/* WELCOME / TWO PRIMARY ENTRY OPTIONS */}
+        {/* WELCOME / PREMIER LEAGUE PLUM HERO + APPLE COMPARISON CARD */}
         {mode === 'welcome' && (
-          <div className="space-y-14">
-            <section id="philosophy" className="grid lg:grid-cols-12 gap-10 items-stretch">
-              <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
-                <p className="text-xs font-medium text-blue-700">
-                  Prowessify Public Educational Ecosystem
-                </p>
-                <h1 className="text-4xl lg:text-5xl font-bold text-slate-900 leading-[1.12] tracking-tight max-w-2xl">
-                  Understand the individual behind the grades.
-                </h1>
-                <p className="text-base lg:text-lg text-slate-600 leading-relaxed max-w-2xl">
-                  A unified human-development platform for Students, Parents, Teachers, and School Administrators—combining CBC & 8-4-4 academic tracking, extracurricular portfolios, and adaptive Gemini AI guidance.
-                </p>
+          <div className="space-y-10">
+            <section id="philosophy" className="pl-hero-surface p-6 sm:p-10 lg:p-12 shadow-xl">
+              <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                <div className="lg:col-span-7 space-y-6">
+                  <p className="text-xs font-semibold tracking-wider uppercase text-[#00FF85]">
+                    Prowessify Holistic Learning Ecosystem
+                  </p>
+                  <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-[1.1] tracking-tight max-w-2xl">
+                    Understand the individual behind the grades.
+                  </h1>
+                  <p className="text-sm sm:text-base text-white/80 leading-relaxed max-w-2xl">
+                    Built for Students, Parents, Teachers, and School Administrators across CBC, 8-4-4, IGCSE, and IB tracks—uniting verified academic mastery, extracurricular portfolios, and Gemini AI guidance inside an installable Android &amp; web app.
+                  </p>
 
-                <div className="flex flex-wrap items-center gap-4 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode('register');
-                      setCategory(null);
-                    }}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    Create an Account
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMode('login')}
-                    className="px-6 py-3 text-sm font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    Log In
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('register');
+                        setCategory(null);
+                      }}
+                      className="inline-flex items-center gap-2 px-6 py-3 min-h-[48px] bg-[#00FF85] text-[#240028] text-sm font-bold rounded-xl hover:bg-[#34ffa0] transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      Create an Account
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMode('login')}
+                      className="inline-flex items-center justify-center px-6 py-3 min-h-[48px] text-sm font-semibold text-white bg-white/10 border border-white/20 rounded-xl hover:bg-white/18 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      Log In
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/12 max-w-lg text-xs">
+                    <div>
+                      <p className="text-white/60">Curricula</p>
+                      <p className="font-mono font-bold text-white mt-0.5 tabular-nums">CBC · 8-4-4 · IB</p>
+                    </div>
+                    <div>
+                      <p className="text-white/60">Educator Tiers</p>
+                      <p className="font-mono font-bold text-[#00FF85] mt-0.5 tabular-nums">Level 1–5</p>
+                    </div>
+                    <div>
+                      <p className="text-white/60">Mobile App</p>
+                      <p className="font-mono font-bold text-white mt-0.5">Offline-Ready PWA</p>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              <div className="lg:col-span-5">
-                <div className="h-full min-h-[300px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-                  <img
-                    src={heroHolisticImg}
-                    alt="Geometric glass prisms and drafting compass representing multidimensional student growth"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
+                <div className="lg:col-span-5">
+                  <div className="h-full min-h-[260px] sm:min-h-[320px] rounded-2xl overflow-hidden border border-white/15 bg-[#240028] shadow-2xl">
+                    <img
+                      src={heroHolisticImg}
+                      alt="Geometric glass prisms and drafting compass representing multidimensional student growth"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                 </div>
               </div>
             </section>
 
             {/* Student A vs B Comparison */}
-            <section id="comparison" className="bg-white border border-slate-200 rounded-xl p-8">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+            <section id="comparison" className="apple-card p-6 sm:p-8">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-black/[0.06]">
                 <div>
-                  <h2 className="text-2xl font-bold text-slate-900">
+                  <h2 className="text-2xl font-bold text-[#1D1D1F]">
                     Beyond Single Exam Ranks
                   </h2>
-                  <p className="text-sm text-slate-600 mt-1">
-                    Compare two learners without collapsing their distinct talents into one number.
+                  <p className="text-sm text-[#6E6E73] mt-1">
+                    Compare two learners without collapsing their distinct talents into one score.
                   </p>
                 </div>
-                <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start">
+                <div className="flex items-center gap-1 p-1 bg-[#F5F5F7] rounded-xl self-start overflow-x-auto max-w-full">
                   <button
                     type="button"
                     onClick={() => setCompareFocus('both')}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                      compareFocus === 'both' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                    className={`px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                      compareFocus === 'both'
+                        ? 'bg-white text-[#37003C] shadow-sm'
+                        : 'text-[#6E6E73] hover:text-[#1D1D1F]'
                     }`}
                   >
                     Overlay Both
@@ -300,8 +321,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setCompareFocus('studentA')}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                      compareFocus === 'studentA' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                    className={`px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                      compareFocus === 'studentA'
+                        ? 'bg-white text-[#37003C] shadow-sm'
+                        : 'text-[#6E6E73] hover:text-[#1D1D1F]'
                     }`}
                   >
                     Student A (85%)
@@ -309,8 +332,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setCompareFocus('studentB')}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                      compareFocus === 'studentB' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                    className={`px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                      compareFocus === 'studentB'
+                        ? 'bg-white text-[#37003C] shadow-sm'
+                        : 'text-[#6E6E73] hover:text-[#1D1D1F]'
                     }`}
                   >
                     Student B (66%)
@@ -326,19 +351,23 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     compareLabel={compareFocus === 'both' ? 'Student B (Marcus)' : undefined}
                   />
                 </div>
-                <div className="lg:col-span-7 grid sm:grid-cols-2 gap-6">
-                  <div className="p-5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
-                    <p className="text-xs font-medium text-blue-700">Student A · Exam Specialist</p>
-                    <p className="text-lg font-bold text-slate-900 font-mono tabular-nums">85% Exam Average</p>
-                    <p className="text-sm text-slate-600 leading-relaxed">
-                      Excels in structured exams; Prowessify guides them toward open-ended creative application and practical design projects.
+                <div className="lg:col-span-7 grid sm:grid-cols-2 gap-5">
+                  <div className="p-5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-2">
+                    <p className="text-xs font-semibold text-[#37003C]">Student A · Exam Specialist</p>
+                    <p className="text-xl font-bold text-[#1D1D1F] font-mono tabular-nums">
+                      85% Exam Average
+                    </p>
+                    <p className="text-sm text-[#6E6E73] leading-relaxed">
+                      Excels in structured written exams; Prowessify guides her toward open-ended practical engineering and creative synthesis.
                     </p>
                   </div>
-                  <div className="p-5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
-                    <p className="text-xs font-medium text-amber-700">Student B · Systems Leader</p>
-                    <p className="text-lg font-bold text-slate-900 font-mono tabular-nums">66% Exam · 92% Practical</p>
-                    <p className="text-sm text-slate-600 leading-relaxed">
-                      Leads robotics teams and solves hardware challenges; Prowessify surfaces timed-exam pacing strategies alongside STEM scholarships.
+                  <div className="p-5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-2">
+                    <p className="text-xs font-semibold text-[#047857]">Student B · Systems Leader</p>
+                    <p className="text-xl font-bold text-[#1D1D1F] font-mono tabular-nums">
+                      66% Exam · 92% Practical
+                    </p>
+                    <p className="text-sm text-[#6E6E73] leading-relaxed">
+                      Captains robotics builds and hardware teams; Prowessify surfaces timed-exam pacing strategies alongside STEM scholarships.
                     </p>
                   </div>
                 </div>
@@ -347,29 +376,17 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
           </div>
         )}
 
-        {/* LOG IN VIEW (NO ROLE SELECTION ON LOGIN!) */}
+        {/* LOG IN VIEW */}
         {mode === 'login' && (
-          <div className="max-w-md mx-auto bg-white border border-slate-200 rounded-xl p-8 space-y-6">
+          <div className="max-w-md mx-auto apple-card p-6 sm:p-8 space-y-6">
             <div>
-              <h2 className="text-2xl font-bold text-slate-900">Log In to Prowessify</h2>
-              <p className="text-sm text-slate-600 mt-1">
-                Your saved account role and permissions are loaded automatically upon authentication.
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#37003C]">
+                Account Sign-In
               </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={onLoginWithGoogle}
-              disabled={busy}
-              className="w-full py-2.5 px-4 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 cursor-pointer"
-            >
-              {busy ? 'Authenticating...' : 'Continue with Google'}
-            </button>
-
-            <div className="relative flex py-1 items-center">
-              <div className="flex-grow border-t border-slate-200" />
-              <span className="shrink mx-3 text-xs text-slate-400">or email & password</span>
-              <div className="flex-grow border-t border-slate-200" />
+              <h2 className="text-2xl font-bold text-[#1D1D1F] mt-1">Log In to Prowessify</h2>
+              <p className="text-sm text-[#6E6E73] mt-1">
+                Sign in with your email and password. Your role, hierarchy level, and workspace load automatically.
+              </p>
             </div>
 
             <form
@@ -380,18 +397,22 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               className="space-y-4"
             >
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Email Address</label>
+                <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                  Email Address
+                </label>
                 <input
                   type="email"
                   required
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                  placeholder="name@school.edu"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#37003C]"
                 />
               </div>
+
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-medium text-slate-700">Password</label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-[#1D1D1F]">Password</label>
                   <button
                     type="button"
                     disabled={resetBusy || !loginEmail.trim()}
@@ -399,15 +420,15 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       setResetNotice(null);
                       setResetBusy(true);
                       try {
-                        await onResetPassword(loginEmail);
-                        setResetNotice(`Password reset link sent to ${loginEmail.trim()}. Check your inbox.`);
+                        const msg = await onResetPassword(loginEmail);
+                        setResetNotice(msg);
                       } catch {
-                        // Error surfaced by authError
+                        // Surfaced in authError
                       } finally {
                         setResetBusy(false);
                       }
                     }}
-                    className="text-xs text-blue-700 hover:underline disabled:opacity-50 cursor-pointer"
+                    className="text-xs font-medium text-[#37003C] hover:underline disabled:opacity-45 cursor-pointer"
                   >
                     {resetBusy ? 'Sending...' : 'Forgot password?'}
                   </button>
@@ -417,29 +438,35 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                  placeholder="Enter your password"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#37003C]"
                 />
               </div>
+
               {resetNotice && (
-                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+                <div className="p-3.5 rounded-xl bg-[#047857]/10 border border-[#047857]/25 text-xs text-[#047857] leading-relaxed">
                   {resetNotice}
                 </div>
               )}
+
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full py-2.5 px-4 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+                className="w-full py-3 min-h-[48px] px-4 bg-[#37003C] text-white text-sm font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-60 transition-colors cursor-pointer"
               >
                 {busy ? 'Signing in...' : 'Log In'}
               </button>
             </form>
 
-            <p className="text-xs text-center text-slate-500">
+            <p className="text-xs text-center text-[#6E6E73]">
               New to Prowessify?{' '}
               <button
                 type="button"
-                onClick={() => setMode('register')}
-                className="text-blue-700 font-medium hover:underline cursor-pointer"
+                onClick={() => {
+                  setMode('register');
+                  setCategory(null);
+                }}
+                className="text-[#37003C] font-semibold hover:underline cursor-pointer"
               >
                 Create an account
               </button>
@@ -449,25 +476,28 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
         {/* CREATE ACCOUNT: STEP 1 "WHO ARE YOU?" -> STEP 2 ROLE FORM */}
         {mode === 'register' && (
-          <div className="max-w-3xl mx-auto bg-white border border-slate-200 rounded-xl p-8 space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+          <div className="max-w-3xl mx-auto apple-card p-6 sm:p-8 space-y-6">
+            <div className="flex items-start justify-between gap-4 pb-5 border-b border-black/[0.06]">
               <div>
-                <h2 className="text-2xl font-bold text-slate-900">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#37003C]">
+                  {category ? 'Step 2 · Account Details' : 'Step 1 · Select Role'}
+                </p>
+                <h2 className="text-2xl font-bold text-[#1D1D1F] mt-1">
                   {category ? 'Complete Your Registration' : 'Who are you?'}
                 </h2>
-                <p className="text-sm text-slate-600 mt-1">
+                <p className="text-sm text-[#6E6E73] mt-1">
                   {category
-                    ? 'Your selected category is permanently linked to your Prowessify account.'
-                    : 'Select your role to configure permissions, required verification, and your personal dashboard.'}
+                    ? 'Your selected role configures your Prowessify permissions and dashboard.'
+                    : 'Choose your role to customize your workspace, verification flow, and tools.'}
                 </p>
               </div>
               {category && (
                 <button
                   type="button"
                   onClick={() => setCategory(null)}
-                  className="text-xs font-medium text-blue-700 hover:underline cursor-pointer"
+                  className="px-3 py-2 min-h-[40px] text-xs font-semibold text-[#37003C] bg-[#37003C]/8 rounded-xl hover:bg-[#37003C]/14 cursor-pointer shrink-0"
                 >
-                  Change Category
+                  Change Role
                 </button>
               )}
             </div>
@@ -490,13 +520,13 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   {
                     id: 'teacher' as const,
                     title: 'Teacher',
-                    desc: 'Subject Teacher through Principal hierarchy. Requires institutional verification.',
+                    desc: 'Subject Teacher through Principal hierarchy. Verified by school leadership.',
                     icon: GraduationCap,
                   },
                   {
                     id: 'school_admin' as const,
                     title: 'School Administrator',
-                    desc: 'Manage institutional registrations, classes, and departments. Requires verification.',
+                    desc: 'Manage institutional registrations, classes, departments, and staff approvals.',
                     icon: Compass,
                   },
                 ].map((opt) => {
@@ -506,93 +536,121 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       key={opt.id}
                       type="button"
                       onClick={() => setCategory(opt.id)}
-                      className="text-left p-5 rounded-xl border border-slate-200 hover:border-blue-600 hover:bg-blue-50/30 transition-colors space-y-2 cursor-pointer"
+                      className="text-left p-5 min-h-[120px] rounded-2xl bg-[#F5F5F7] border border-black/[0.06] hover:border-[#37003C] hover:bg-[#37003C]/[0.04] transition-all space-y-2 cursor-pointer"
                     >
-                      <Icon className="w-5 h-5 text-blue-700" />
-                      <h3 className="text-base font-bold text-slate-900">{opt.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{opt.desc}</p>
+                      <div className="w-9 h-9 rounded-xl bg-[#37003C] text-[#00FF85] flex items-center justify-center">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <h3 className="text-base font-bold text-[#1D1D1F]">{opt.title}</h3>
+                      <p className="text-xs text-[#6E6E73] leading-relaxed">{opt.desc}</p>
                     </button>
                   );
                 })}
               </div>
             ) : (
-              <div className="space-y-5">
+              <form onSubmit={handleRegisterSubmit} className="space-y-5">
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      Full Name
+                    </label>
                     <input
                       type="text"
                       required
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="Full legal name"
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Email Address</label>
+                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      Email Address
+                    </label>
                     <input
                       type="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@school.edu"
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Country</label>
+                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      Password (min 6 characters)
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Create a secure password"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      Country
+                    </label>
                     <input
                       type="text"
                       required
                       value={country}
                       onChange={(e) => setCountry(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Language</label>
-                      <select
-                        value={language}
-                        onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
-                        className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg bg-white"
-                      >
-                        <option value="en">English</option>
-                        <option value="sw">Kiswahili</option>
-                        <option value="fr">Français</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Accessibility</label>
-                      <select
-                        value={accessibilityMode}
-                        onChange={(e) => setAccessibilityMode(e.target.value as AccessibilityMode)}
-                        className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg bg-white"
-                      >
-                        <option value="standard">Standard</option>
-                        <option value="dyslexia-friendly">Dyslexia Spacing</option>
-                        <option value="high-contrast">High Contrast</option>
-                      </select>
-                    </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      Preferred Language
+                    </label>
+                    <select
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
+                      className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    >
+                      <option value="en">English</option>
+                      <option value="sw">Kiswahili</option>
+                      <option value="fr">Français</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      Accessibility Mode
+                    </label>
+                    <select
+                      value={accessibilityMode}
+                      onChange={(e) => setAccessibilityMode(e.target.value as AccessibilityMode)}
+                      className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    >
+                      <option value="standard">Standard</option>
+                      <option value="dyslexia-friendly">Dyslexia Spacing</option>
+                      <option value="high-contrast">High Contrast</option>
+                    </select>
                   </div>
                 </div>
 
                 {/* STUDENT REGISTRATION FIELDS */}
                 {category === 'student' && (
-                  <div className="pt-4 border-t border-slate-100 grid sm:grid-cols-2 gap-4">
+                  <div className="pt-4 border-t border-black/[0.06] grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Date of Birth</label>
+                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        Date of Birth
+                      </label>
                       <input
                         type="date"
                         required
                         value={dateOfBirth}
                         onChange={(e) => setDateOfBirth(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Educational Institution</label>
+                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        Educational Institution
+                      </label>
                       {institutions.length > 0 ? (
                         <select
                           value={selectedInstitutionId}
@@ -601,7 +659,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                             setSelectedInstitutionId(e.target.value);
                             if (inst) setInstitutionName(inst.name);
                           }}
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                          className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                         >
                           <option value="">Independent / Custom School</option>
                           {institutions.map((i) => (
@@ -615,16 +673,18 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                           type="text"
                           value={institutionName}
                           onChange={(e) => setInstitutionName(e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                         />
                       )}
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Current Educational Level</label>
+                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        Current Educational Level
+                      </label>
                       <select
                         value={educationalLevel}
                         onChange={(e) => setEducationalLevel(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                        className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                       >
                         <option value="Primary">Primary</option>
                         <option value="Junior Secondary">Junior Secondary</option>
@@ -633,32 +693,38 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Class or Grade</label>
+                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        Class or Grade
+                      </label>
                       <input
                         type="text"
                         required
                         value={classGrade}
                         onChange={(e) => setClassGrade(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Student ID Number (Optional)</label>
+                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        Student ID Number (Optional)
+                      </label>
                       <input
                         type="text"
                         value={studentIdNumber}
                         onChange={(e) => setStudentIdNumber(e.target.value)}
                         placeholder="e.g., ADM-2026-041"
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">Curriculum</label>
+                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                          Curriculum
+                        </label>
                         <select
                           value={curriculum}
                           onChange={(e) => setCurriculum(e.target.value as CurriculumSystem)}
-                          className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                          className="w-full px-2.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                         >
                           <option value="CBC">CBC</option>
                           <option value="8-4-4">8-4-4</option>
@@ -668,11 +734,13 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">Learning Style</label>
+                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                          Learning Style
+                        </label>
                         <select
                           value={learningStyle}
                           onChange={(e) => setLearningStyle(e.target.value as LearningStyleType)}
-                          className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                          className="w-full px-2.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                         >
                           <option value="Visual-Spatial">Visual-Spatial</option>
                           <option value="Kinesthetic-Practical">Kinesthetic</option>
@@ -686,31 +754,35 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
                 {/* PARENT REGISTRATION FIELDS */}
                 {category === 'parent' && (
-                  <div className="pt-4 border-t border-slate-100 grid sm:grid-cols-2 gap-4">
+                  <div className="pt-4 border-t border-black/[0.06] grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Phone Number</label>
+                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        Phone Number
+                      </label>
                       <input
                         type="tel"
                         required
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+254 700 000 000"
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Student Name / ID Details</label>
+                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        Student Name / ID Details
+                      </label>
                       <input
                         type="text"
                         required
                         value={linkedStudentHint}
                         onChange={(e) => setLinkedStudentHint(e.target.value)}
                         placeholder="Child's full name or school ID"
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
                         Student Link Code (Optional — enter now or verify in Parent Portal)
                       </label>
                       <input
@@ -718,7 +790,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         value={linkCode}
                         onChange={(e) => setLinkCode(e.target.value.toUpperCase())}
                         placeholder="PRW-XXXXXX"
-                        className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                       />
                     </div>
                   </div>
@@ -726,57 +798,86 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
                 {/* TEACHER REGISTRATION FIELDS */}
                 {category === 'teacher' && (
-                  <div className="pt-4 border-t border-slate-100 space-y-4">
-                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+                  <div className="pt-4 border-t border-black/[0.06] space-y-4">
+                    <div className="p-3.5 bg-[#37003C]/[0.06] border border-[#37003C]/15 rounded-2xl text-xs text-[#37003C] leading-relaxed">
                       Institutional Verification Policy: Teacher accounts start in Pending Verification until approved by your School Principal, School Administrator, or Platform Owner.
                     </div>
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">Phone Number</label>
+                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                          Phone Number
+                        </label>
                         <input
                           type="tel"
                           required
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">Educational Institution</label>
-                        <input
-                          type="text"
-                          required
-                          value={institutionName}
-                          onChange={(e) => setInstitutionName(e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                        />
+                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                          Educational Institution
+                        </label>
+                        {institutions.length > 0 ? (
+                          <select
+                            value={selectedInstitutionId}
+                            onChange={(e) => {
+                              const inst = institutions.find((i) => i.id === e.target.value);
+                              setSelectedInstitutionId(e.target.value);
+                              if (inst) setInstitutionName(inst.name);
+                            }}
+                            className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          >
+                            <option value="">Custom / Other Institution</option>
+                            {institutions.map((i) => (
+                              <option key={i.id} value={i.id}>
+                                {i.name} ({i.region})
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            type="text"
+                            required
+                            value={institutionName}
+                            onChange={(e) => setInstitutionName(e.target.value)}
+                            className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          />
+                        )}
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">Teaching Subjects</label>
+                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                          Teaching Subjects
+                        </label>
                         <input
                           type="text"
                           required
                           value={teachingSubjects}
                           onChange={(e) => setTeachingSubjects(e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">Teaching Qualifications</label>
+                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                          Teaching Qualifications
+                        </label>
                         <input
                           type="text"
                           required
                           value={qualifications}
                           onChange={(e) => setQualifications(e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="block text-xs font-medium text-slate-700 mb-1">Institutional Position / Designation</label>
+                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                          Institutional Position / Designation
+                        </label>
                         <select
                           value={teacherLevel}
                           onChange={(e) => setTeacherLevel(Number(e.target.value) as TeacherLevel)}
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                          className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                         >
                           <option value={1}>Level 1 · Subject Teacher</option>
                           <option value={2}>Level 2 · Class Teacher</option>
@@ -791,106 +892,131 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
                 {/* SCHOOL ADMINISTRATOR REGISTRATION FIELDS */}
                 {category === 'school_admin' && (
-                  <div className="pt-4 border-t border-slate-100 space-y-4">
-                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
-                      Institutional Verification Policy: School Administrator accounts require institutional verification before accessing school-wide records.
+                  <div className="pt-4 border-t border-black/[0.06] space-y-4">
+                    <div className="p-3.5 bg-[#37003C]/[0.06] border border-[#37003C]/15 rounded-2xl text-xs text-[#37003C] leading-relaxed">
+                      Institutional Verification Policy: School Administrator accounts require verification in the Platform Owner Console before accessing institution-wide records.
                     </div>
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">School Name</label>
+                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                          School Name
+                        </label>
                         <input
                           type="text"
                           required
                           value={institutionName}
                           onChange={(e) => setInstitutionName(e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">School Identification / Registration Code</label>
+                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                          School Registration Code
+                        </label>
                         <input
                           type="text"
                           required
                           value={schoolRegistrationCode}
                           onChange={(e) => setSchoolRegistrationCode(e.target.value)}
                           placeholder="e.g., MOE-SCH-9482"
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="block text-xs font-medium text-slate-700 mb-1">Administrative Position</label>
+                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                          Administrative Position
+                        </label>
                         <input
                           type="text"
                           required
                           value={adminPosition}
                           onChange={(e) => setAdminPosition(e.target.value)}
                           placeholder="e.g., School Registrar / Academic Director"
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                         />
                       </div>
                     </div>
                   </div>
                 )}
 
-                {/* Auth Completion */}
-                <div className="pt-4 border-t border-slate-200 space-y-4">
-                  <div className="grid sm:grid-cols-2 gap-4 items-end">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Password (if creating email credentials)
-                      </label>
-                      <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Min 6 characters"
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      disabled={busy || !displayName.trim() || !email.trim() || password.length < 6}
-                      onClick={() => handleRegisterSubmit('email')}
-                      className="py-2.5 px-4 bg-slate-900 text-white text-xs font-semibold rounded-lg hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
-                    >
-                      Create Account with Email
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2">
-                    <span className="text-xs text-slate-500">
-                      Recommended: Instant verified authentication via Google
-                    </span>
-                    <button
-                      type="button"
-                      disabled={busy || !displayName.trim()}
-                      onClick={() => handleRegisterSubmit('google')}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-50 cursor-pointer"
-                    >
-                      <ShieldCheck className="w-4 h-4" />
-                      {busy ? 'Creating Account...' : 'Complete Registration with Google'}
-                    </button>
-                  </div>
+                <div className="pt-4 border-t border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <span className="text-xs text-[#6E6E73] inline-flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-[#047857]" />
+                    Credentials encrypted on our dedicated SQLite server
+                  </span>
+                  <button
+                    type="submit"
+                    disabled={busy || !displayName.trim() || !email.trim() || password.length < 6}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[48px] bg-[#37003C] text-white text-sm font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <ShieldCheck className="w-4 h-4 text-[#00FF85]" />
+                    {busy ? 'Creating Account...' : 'Create Account'}
+                  </button>
                 </div>
-              </div>
+              </form>
             )}
           </div>
         )}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-          <span>Prowessify Public Application · Role-Based Educational Ecosystem</span>
+      <footer className="border-t border-black/[0.06] bg-white pb-20 md:pb-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-[#6E6E73]">
+          <span>Prowessify Educational Ecosystem · Dedicated Server &amp; Mobile PWA</span>
           <button
             type="button"
             onClick={onNavigateDeveloper}
-            className="inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-900 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-[#6E6E73] hover:text-[#37003C] font-medium cursor-pointer"
           >
-            <Lock className="w-3 h-3" />
+            <Lock className="w-3.5 h-3.5" />
             Private Developer Console
           </button>
         </div>
       </footer>
+
+      {/* Mobile Bottom Thumb-Zone Navigation */}
+      <nav
+        aria-label="Mobile quick actions"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 apple-glass border-t border-black/[0.08] pb-safe"
+      >
+        <div className="grid grid-cols-3 gap-1 px-2 py-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('welcome');
+              setCategory(null);
+            }}
+            className={`flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
+              mode === 'welcome' ? 'text-[#37003C] bg-[#37003C]/8' : 'text-[#6E6E73]'
+            }`}
+          >
+            <Home className="w-4 h-4 mb-0.5" />
+            Home
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('register');
+              setCategory(null);
+            }}
+            className={`flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
+              mode === 'register' ? 'text-[#37003C] bg-[#37003C]/8' : 'text-[#6E6E73]'
+            }`}
+          >
+            <UserPlus className="w-4 h-4 mb-0.5" />
+            Create
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('login')}
+            className={`flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
+              mode === 'login' ? 'text-[#37003C] bg-[#37003C]/8' : 'text-[#6E6E73]'
+            }`}
+          >
+            <LogIn className="w-4 h-4 mb-0.5" />
+            Log In
+          </button>
+        </div>
+      </nav>
     </div>
   );
 };

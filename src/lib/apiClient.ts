@@ -1,0 +1,653 @@
+import type {
+  AcademicRecord,
+  AccessibilityMode,
+  AiDevelopmentReport,
+  AuditLog,
+  CommunicationMessage,
+  CurriculumSystem,
+  DevelopmentGoal,
+  ExtracurricularActivity,
+  Institution,
+  InterventionFeedback,
+  LearningResource,
+  LearningStyleType,
+  PortfolioItem,
+  StudentProfile,
+  SupportedLanguage,
+  SystemConfig,
+  TeacherLevel,
+  UserAccount,
+  UserRole,
+  VerificationStatus,
+} from '../types/prowessify';
+
+export const PLATFORM_OWNER_EMAIL = 'ephraimwondors@gmail.com';
+
+// In-memory session token (cookies are also set as HttpOnly; Secure; SameSite=None; Partitioned on HTTPS)
+let inMemoryToken: string | null = null;
+
+export function setClientSessionToken(token: string | null) {
+  inMemoryToken = token;
+}
+
+export function getClientSessionHeaders(extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'X-Requested-With': 'prowessify',
+    ...extra,
+  };
+  if (inMemoryToken) {
+    headers.Authorization = `Bearer ${inMemoryToken}`;
+  }
+  return headers;
+}
+
+async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    credentials: 'include',
+    ...init,
+    headers: getClientSessionHeaders(init?.headers as Record<string, string> | undefined),
+  });
+  const text = await res.text();
+  let parsed: Record<string, unknown> = {};
+  if (text) {
+    try {
+      parsed = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      parsed = { error: text };
+    }
+  }
+  if (!res.ok) {
+    const errMsg =
+      typeof parsed.error === 'string' && parsed.error
+        ? parsed.error
+        : `Request failed (${res.status})`;
+    throw new Error(errMsg);
+  }
+  return parsed as T;
+}
+
+export interface RegisterAccountInput {
+  category: 'student' | 'parent' | 'teacher' | 'school_admin';
+  displayName: string;
+  email: string;
+  password: string;
+  language: SupportedLanguage;
+  accessibilityMode: AccessibilityMode;
+  country: string;
+  phone?: string;
+  dateOfBirth?: string;
+  institutionId?: string;
+  institutionName?: string;
+  educationalLevel?: string;
+  classGrade?: string;
+  studentIdNumber?: string;
+  curriculum?: CurriculumSystem;
+  learningStyle?: LearningStyleType;
+  linkedStudentHint?: string;
+  linkCode?: string;
+  teachingSubjects?: string;
+  qualifications?: string;
+  teacherLevel?: TeacherLevel;
+  adminPosition?: string;
+  schoolRegistrationCode?: string;
+}
+
+export async function fetchCurrentSession(): Promise<{
+  user: UserAccount;
+  mfaVerified: boolean;
+} | null> {
+  try {
+    const data = await apiFetch<{ user: UserAccount; mfaVerified: boolean; token?: string }>(
+      '/api/auth/me',
+      { method: 'GET' }
+    );
+    if (data.token) {
+      setClientSessionToken(data.token);
+    }
+    return { user: data.user, mfaVerified: Boolean(data.mfaVerified) };
+  } catch {
+    return null;
+  }
+}
+
+export async function registerWithEmail(payload: RegisterAccountInput): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount; token: string }>('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  if (data.token) setClientSessionToken(data.token);
+  return data.user;
+}
+
+export async function loginWithEmail(email: string, password: string): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount; token: string }>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+  if (data.token) setClientSessionToken(data.token);
+  return data.user;
+}
+
+export async function logoutSession(): Promise<void> {
+  try {
+    await apiFetch('/api/auth/logout', { method: 'POST', body: JSON.stringify({}) });
+  } finally {
+    setClientSessionToken(null);
+  }
+}
+
+export async function requestPasswordReset(email: string): Promise<string> {
+  const data = await apiFetch<{ message: string }>('/api/auth/reset-password-request', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+  return data.message;
+}
+
+export async function updateUserPreferences(patch: {
+  preferredLanguage?: SupportedLanguage;
+  accessibilityMode?: AccessibilityMode;
+}): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount }>('/api/auth/preferences', {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+  return data.user;
+}
+
+// --- Institutions ---
+export async function listInstitutions(): Promise<Institution[]> {
+  const data = await apiFetch<{ institutions: Institution[] }>('/api/institutions', {
+    method: 'GET',
+  });
+  return data.institutions;
+}
+
+export async function createInstitution(params: {
+  name: string;
+  type: Institution['type'];
+  region: string;
+  country?: string;
+  schoolCode?: string;
+  status?: Institution['status'];
+}): Promise<Institution> {
+  const data = await apiFetch<{ institution: Institution }>('/api/institutions', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+  return data.institution;
+}
+
+export async function updateInstitutionStructure(
+  institutionId: string,
+  updates: { departments?: string[]; classes?: string[] }
+): Promise<Institution> {
+  const data = await apiFetch<{ institution: Institution }>(
+    `/api/institutions/${encodeURIComponent(institutionId)}/structure`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    }
+  );
+  return data.institution;
+}
+
+export async function listInstitutionUsers(institutionId: string): Promise<UserAccount[]> {
+  const data = await apiFetch<{ users: UserAccount[] }>(
+    `/api/institutions/${encodeURIComponent(institutionId)}/users`,
+    { method: 'GET' }
+  );
+  return data.users;
+}
+
+export async function updateInstitutionStaffMember(params: {
+  targetUid: string;
+  updates: {
+    verificationStatus?: VerificationStatus;
+    teacherLevel?: TeacherLevel;
+    department?: string;
+    assignedClass?: string;
+  };
+}): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount }>(
+    `/api/institutions/staff/${encodeURIComponent(params.targetUid)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(params.updates),
+    }
+  );
+  return data.user;
+}
+
+// --- Students & Subcollections ---
+export async function listAccessibleStudents(): Promise<StudentProfile[]> {
+  const data = await apiFetch<{ students: StudentProfile[] }>('/api/students', {
+    method: 'GET',
+  });
+  return data.students;
+}
+
+export async function createStudentProfile(params: {
+  fullName: string;
+  gradeLevel: string;
+  curriculum: CurriculumSystem;
+  learningStyle: LearningStyleType;
+  institutionId?: string;
+  institutionName?: string;
+  bio?: string;
+  interests?: string[];
+  talents?: string[];
+  accessibilityNeeds?: string[];
+  parentalConsentVerified?: boolean;
+  linkedTeacherUids?: string[];
+  cohortTag?: string;
+}): Promise<StudentProfile> {
+  const data = await apiFetch<{ student: StudentProfile }>('/api/students', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+  return data.student;
+}
+
+export async function updateStudentProfile(
+  studentId: string,
+  updates: Partial<{
+    curriculum: CurriculumSystem;
+    learningStyle: LearningStyleType;
+    bio: string;
+    interests: string[];
+    talents: string[];
+    accessibilityNeeds: string[];
+    attendanceRate: number;
+  }>
+): Promise<StudentProfile> {
+  const data = await apiFetch<{ student: StudentProfile }>(
+    `/api/students/${encodeURIComponent(studentId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    }
+  );
+  return data.student;
+}
+
+export async function linkAccountToStudentByCode(params: {
+  code: string;
+  linkAs: 'parent' | 'teacher';
+}): Promise<string> {
+  const data = await apiFetch<{ studentName: string }>('/api/students/link', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+  return data.studentName;
+}
+
+export async function toggleParentalConsent(studentId: string, verified: boolean): Promise<void> {
+  await apiFetch(`/api/students/${encodeURIComponent(studentId)}/consent`, {
+    method: 'PATCH',
+    body: JSON.stringify({ verified }),
+  });
+}
+
+export interface StudentBundle {
+  academics: AcademicRecord[];
+  extracurriculars: ExtracurricularActivity[];
+  goals: DevelopmentGoal[];
+  portfolioItems: PortfolioItem[];
+  messages: CommunicationMessage[];
+  feedback: InterventionFeedback[];
+  aiReports: AiDevelopmentReport[];
+}
+
+export async function fetchStudentBundle(studentId: string): Promise<StudentBundle> {
+  return apiFetch<StudentBundle>(`/api/students/${encodeURIComponent(studentId)}/bundle`, {
+    method: 'GET',
+  });
+}
+
+export async function addAcademicRecord(
+  studentId: string,
+  record: {
+    subject: string;
+    title: string;
+    assessmentType: AcademicRecord['assessmentType'];
+    curriculumSystem?: CurriculumSystem;
+    competencyBand?: AcademicRecord['competencyBand'];
+    score: number;
+    maxScore: number;
+    term: string;
+    recordedAt: string;
+    teacherNotes?: string;
+  }
+): Promise<string> {
+  const data = await apiFetch<{ id: string }>(
+    `/api/students/${encodeURIComponent(studentId)}/academics`,
+    {
+      method: 'POST',
+      body: JSON.stringify(record),
+    }
+  );
+  return data.id;
+}
+
+export async function verifyAcademicRecord(
+  studentId: string,
+  recordId: string,
+  teacherNotes: string,
+  verified: boolean
+): Promise<void> {
+  await apiFetch(
+    `/api/students/${encodeURIComponent(studentId)}/academics/${encodeURIComponent(recordId)}/verify`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ teacherNotes, verified }),
+    }
+  );
+}
+
+export async function deleteAcademicRecord(studentId: string, recordId: string): Promise<void> {
+  await apiFetch(
+    `/api/students/${encodeURIComponent(studentId)}/academics/${encodeURIComponent(recordId)}`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({}),
+    }
+  );
+}
+
+export async function addExtracurricularActivity(
+  studentId: string,
+  activity: {
+    title: string;
+    category: ExtracurricularActivity['category'];
+    role: string;
+    achievementLevel: ExtracurricularActivity['achievementLevel'];
+    hoursPerWeek: number;
+    consistencyScore: number;
+    evidenceNote: string;
+    evidenceUrl: string;
+    dateAchieved: string;
+  }
+): Promise<string> {
+  const data = await apiFetch<{ id: string }>(
+    `/api/students/${encodeURIComponent(studentId)}/extracurriculars`,
+    {
+      method: 'POST',
+      body: JSON.stringify(activity),
+    }
+  );
+  return data.id;
+}
+
+export async function endorseExtracurricular(
+  studentId: string,
+  activityId: string,
+  endorsed: boolean
+): Promise<void> {
+  await apiFetch(
+    `/api/students/${encodeURIComponent(studentId)}/extracurriculars/${encodeURIComponent(activityId)}/endorse`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ endorsed }),
+    }
+  );
+}
+
+export async function deleteExtracurricular(studentId: string, activityId: string): Promise<void> {
+  await apiFetch(
+    `/api/students/${encodeURIComponent(studentId)}/extracurriculars/${encodeURIComponent(activityId)}`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({}),
+    }
+  );
+}
+
+export async function addPortfolioItem(
+  studentId: string,
+  item: {
+    title: string;
+    itemType: PortfolioItem['itemType'];
+    summary: string;
+    skillsDemonstrated: string[];
+    artifactUrl: string;
+    issuedBy: string;
+    dateCompleted: string;
+  }
+): Promise<string> {
+  const data = await apiFetch<{ id: string }>(
+    `/api/students/${encodeURIComponent(studentId)}/portfolio`,
+    {
+      method: 'POST',
+      body: JSON.stringify(item),
+    }
+  );
+  return data.id;
+}
+
+export async function addDevelopmentGoal(
+  studentId: string,
+  goal: {
+    title: string;
+    dimension: DevelopmentGoal['dimension'];
+    targetMetric: string;
+    dueDate: string;
+  }
+): Promise<string> {
+  const data = await apiFetch<{ id: string }>(
+    `/api/students/${encodeURIComponent(studentId)}/goals`,
+    {
+      method: 'POST',
+      body: JSON.stringify(goal),
+    }
+  );
+  return data.id;
+}
+
+export async function updateGoalProgress(
+  studentId: string,
+  goalId: string,
+  progress: number
+): Promise<void> {
+  await apiFetch(
+    `/api/students/${encodeURIComponent(studentId)}/goals/${encodeURIComponent(goalId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ progress }),
+    }
+  );
+}
+
+export async function sendCommunicationMessage(
+  studentId: string,
+  msg: { topic: string; body: string }
+): Promise<string> {
+  const data = await apiFetch<{ id: string }>(
+    `/api/students/${encodeURIComponent(studentId)}/messages`,
+    {
+      method: 'POST',
+      body: JSON.stringify(msg),
+    }
+  );
+  return data.id;
+}
+
+export async function addInterventionFeedback(
+  studentId: string,
+  fb: { interventionTitle: string; effectivenessRating: number; outcomeSummary: string }
+): Promise<string> {
+  const data = await apiFetch<{ id: string }>(
+    `/api/students/${encodeURIComponent(studentId)}/feedback`,
+    {
+      method: 'POST',
+      body: JSON.stringify(fb),
+    }
+  );
+  return data.id;
+}
+
+export async function saveAiReport(
+  studentId: string,
+  report: Omit<AiDevelopmentReport, 'id' | 'studentId' | 'studentOwnerUid' | 'authorizedUids' | 'createdAt' | 'generatedByUid'>
+): Promise<string> {
+  const data = await apiFetch<{ id: string }>(
+    `/api/students/${encodeURIComponent(studentId)}/ai-reports`,
+    {
+      method: 'POST',
+      body: JSON.stringify(report),
+    }
+  );
+  return data.id;
+}
+
+// --- Resource Library & Sample Cohort ---
+export async function listLearningResources(): Promise<LearningResource[]> {
+  const data = await apiFetch<{ resources: LearningResource[] }>('/api/resources', {
+    method: 'GET',
+  });
+  return data.resources;
+}
+
+export async function addLearningResource(resItem: {
+  title: string;
+  subject: string;
+  curriculum: LearningResource['curriculum'];
+  resourceType: LearningResource['resourceType'];
+  gradeBand: string;
+  summary: string;
+  contentMarkdown: string;
+  offlineReady: boolean;
+}): Promise<string> {
+  const data = await apiFetch<{ id: string }>('/api/resources', {
+    method: 'POST',
+    body: JSON.stringify(resItem),
+  });
+  return data.id;
+}
+
+export async function seedSampleCohort(): Promise<void> {
+  await apiFetch('/api/seed-cohort', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+// --- Developer Console APIs ---
+export async function fetchDeveloperBootstrapStatus(): Promise<{
+  ownerEmail: string;
+  needsBootstrap: boolean;
+  hasMfaPin: boolean;
+}> {
+  return apiFetch('/api/developer/bootstrap-status', { method: 'GET' });
+}
+
+export async function bootstrapPlatformOwner(params: {
+  email: string;
+  password: string;
+  mfaPin: string;
+}): Promise<{ user: UserAccount; token: string }> {
+  const data = await apiFetch<{ user: UserAccount; token: string }>('/api/developer/bootstrap', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+  if (data.token) setClientSessionToken(data.token);
+  return data;
+}
+
+export async function loginDeveloperOwner(params: {
+  email: string;
+  password: string;
+}): Promise<{ user: UserAccount; token: string; hasMfaPin: boolean }> {
+  const data = await apiFetch<{ user: UserAccount; token: string; hasMfaPin: boolean }>(
+    '/api/developer/login',
+    {
+      method: 'POST',
+      body: JSON.stringify(params),
+    }
+  );
+  if (data.token) setClientSessionToken(data.token);
+  return data;
+}
+
+export async function setupDeveloperPin(pin: string): Promise<{ token: string }> {
+  const data = await apiFetch<{ verified: boolean; token: string }>('/api/developer/setup-pin', {
+    method: 'POST',
+    body: JSON.stringify({ pin }),
+  });
+  if (data.token) setClientSessionToken(data.token);
+  return data;
+}
+
+export async function verifyDeveloperPin(pin: string): Promise<{ token: string }> {
+  const data = await apiFetch<{ verified: boolean; token: string }>('/api/developer/verify-mfa', {
+    method: 'POST',
+    body: JSON.stringify({ pin }),
+  });
+  if (data.token) setClientSessionToken(data.token);
+  return data;
+}
+
+export async function fetchDeveloperConfig(): Promise<SystemConfig & { hasMfaPin?: boolean }> {
+  const data = await apiFetch<{ config: SystemConfig & { hasMfaPin?: boolean } }>(
+    '/api/developer/config',
+    { method: 'GET' }
+  );
+  return data.config;
+}
+
+export async function saveDeveloperConfig(patch: Partial<SystemConfig>): Promise<SystemConfig> {
+  const data = await apiFetch<{ config: SystemConfig }>('/api/developer/config', {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+  return data.config;
+}
+
+export async function listAllUsersForDeveloper(): Promise<UserAccount[]> {
+  const data = await apiFetch<{ users: UserAccount[] }>('/api/developer/users', {
+    method: 'GET',
+  });
+  return data.users;
+}
+
+export async function developerUpdateUserAccount(params: {
+  targetUid: string;
+  updates: Partial<{
+    accountStatus: 'active' | 'suspended';
+    verificationStatus: VerificationStatus;
+    role: UserRole;
+    teacherLevel: TeacherLevel;
+    institutionId: string;
+    institutionName: string;
+  }>;
+}): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount }>(
+    `/api/developer/users/${encodeURIComponent(params.targetUid)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(params.updates),
+    }
+  );
+  return data.user;
+}
+
+export async function developerUpdateInstitutionStatus(params: {
+  institutionId: string;
+  status: Institution['status'];
+}): Promise<void> {
+  await apiFetch(
+    `/api/developer/institutions/${encodeURIComponent(params.institutionId)}/status`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ status: params.status }),
+    }
+  );
+}
+
+export async function listAuditLogs(): Promise<AuditLog[]> {
+  const data = await apiFetch<{ auditLogs: AuditLog[] }>('/api/developer/audit-logs', {
+    method: 'GET',
+  });
+  return data.auditLogs;
+}

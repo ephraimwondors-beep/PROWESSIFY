@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   BookOpen,
-  CheckCircle2,
   ClipboardCheck,
   GraduationCap,
   Link2,
@@ -19,7 +18,7 @@ import {
   toggleParentalConsent,
   updateInstitutionStaffMember,
   updateStudentProfile,
-} from '../lib/firestoreService';
+} from '../lib/apiClient';
 import {
   TEACHER_LEVEL_LABELS,
   TEACHER_LEVEL_PERMISSIONS,
@@ -63,7 +62,6 @@ export const ParentPortalView: React.FC<ParentPortalProps> = ({
     try {
       const studentName = await linkAccountToStudentByCode({
         code: linkCode,
-        uid: currentUser.uid,
         linkAs: 'parent',
       });
       setStatusMsg(`Successfully linked to ${studentName}.`);
@@ -78,14 +76,16 @@ export const ParentPortalView: React.FC<ParentPortalProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div className="pl-hero-surface p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-lg">
         <div>
-          <p className="text-xs font-medium text-blue-700">Parent & Guardian Portal</p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#00FF85]">
+            Parent &amp; Guardian Portal
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white mt-1">
             Family Holistic Development Monitor
           </h1>
-          <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-            Connect securely to your children using their Student Link Code, verify parental data consent, and collaborate directly with subject and class teachers.
+          <p className="text-sm text-white/78 mt-1 max-w-2xl">
+            Connect securely to your children using their Student Link Code, verify parental data consent, and collaborate directly with teachers.
           </p>
         </div>
 
@@ -94,13 +94,13 @@ export const ParentPortalView: React.FC<ParentPortalProps> = ({
             type="text"
             value={linkCode}
             onChange={(e) => setLinkCode(e.target.value.toUpperCase())}
-            placeholder="Enter Link Code (PRW-XXXXXX)"
-            className="px-3.5 py-2 text-sm font-mono border border-slate-300 rounded-lg bg-white min-w-[230px]"
+            placeholder="PRW-XXXXXX"
+            className="px-4 py-2.5 min-h-[44px] text-sm font-mono bg-white/10 border border-white/20 rounded-xl text-white placeholder:text-white/50 min-w-[210px] focus:outline-none focus:ring-2 focus:ring-[#00FF85]"
           />
           <button
             type="submit"
             disabled={linking || !linkCode.trim()}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-blue-700 text-white text-xs font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-[44px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Link2 className="w-4 h-4" />
             {linking ? 'Linking...' : 'Link Child'}
@@ -109,90 +109,88 @@ export const ParentPortalView: React.FC<ParentPortalProps> = ({
       </div>
 
       {statusMsg && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-800">
+        <div className="p-4 bg-[#047857]/10 border border-[#047857]/25 rounded-2xl text-sm text-[#047857]">
           {statusMsg}
         </div>
       )}
       {errorMsg && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+        <div className="p-4 bg-[#E90052]/10 border border-[#E90052]/25 rounded-2xl text-sm text-[#A6003A]">
           {errorMsg}
         </div>
       )}
 
       <div className="grid sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs text-slate-500">Linked Children</p>
-          <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
+        <div className="apple-card p-5">
+          <p className="text-xs font-medium text-[#6E6E73]">Linked Children</p>
+          <p className="text-2xl font-bold font-mono tabular-nums text-[#37003C] mt-1">
             {linkedChildren.length}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs text-slate-500">Parental Consent Verified</p>
-          <p className="text-2xl font-bold font-mono tabular-nums text-emerald-700 mt-1">
+        <div className="apple-card p-5">
+          <p className="text-xs font-medium text-[#6E6E73]">Parental Consent Verified</p>
+          <p className="text-2xl font-bold font-mono tabular-nums text-[#047857] mt-1">
             {linkedChildren.filter((c) => c.parentalConsentVerified).length}/{linkedChildren.length}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs text-slate-500">Registered Household Hint</p>
-          <p className="text-sm font-semibold text-slate-900 mt-2 truncate">
+        <div className="apple-card p-5">
+          <p className="text-xs font-medium text-[#6E6E73]">Registered Household Hint</p>
+          <p className="text-sm font-semibold text-[#1D1D1F] mt-2 truncate">
             {currentUser.linkedStudentHint || 'Verified Guardian Account'}
           </p>
         </div>
       </div>
 
       {linkedChildren.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-3">
-          <Users className="w-8 h-8 text-slate-400 mx-auto" />
-          <h2 className="text-base font-bold text-slate-900">No Children Linked Yet</h2>
-          <p className="text-sm text-slate-600 max-w-md mx-auto">
-            Ask your child or their school teacher for their <span className="font-mono font-semibold">PRW-XXXXXX</span> Link Code and enter it above to view academic trends, AI insights, and teacher messages.
+        <div className="apple-card p-10 text-center space-y-3">
+          <Users className="w-8 h-8 text-[#37003C]/50 mx-auto" />
+          <h2 className="text-base font-bold text-[#1D1D1F]">No Children Linked Yet</h2>
+          <p className="text-sm text-[#6E6E73] max-w-md mx-auto">
+            Ask your child or their school teacher for their{' '}
+            <span className="font-mono font-semibold text-[#37003C]">PRW-XXXXXX</span> Link Code and enter it above to view academic trends, AI insights, and teacher messages.
           </p>
         </div>
       ) : (
         <div className="grid md:grid-cols-2 gap-6">
           {linkedChildren.map((child) => (
-            <div
-              key={child.id}
-              className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-5"
-            >
+            <div key={child.id} className="apple-card p-6 flex flex-col justify-between gap-5">
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs font-medium text-blue-700">
+                  <span className="text-xs font-semibold text-[#37003C]">
                     {child.curriculum} · {child.gradeLevel}
                   </span>
                   <span
-                    className={`text-xs font-medium ${
-                      child.parentalConsentVerified ? 'text-emerald-700' : 'text-amber-700'
+                    className={`text-xs font-semibold ${
+                      child.parentalConsentVerified ? 'text-[#047857]' : 'text-[#B45309]'
                     }`}
                   >
                     {child.parentalConsentVerified ? 'Consent Verified' : 'Consent Pending'}
                   </span>
                 </div>
-                <h3 className="text-lg font-bold text-slate-900">{child.fullName}</h3>
-                <p className="text-xs text-slate-600">
+                <h3 className="text-lg font-bold text-[#1D1D1F]">{child.fullName}</h3>
+                <p className="text-xs text-[#6E6E73]">
                   {child.institutionName || 'Independent Learner'} · Learning Style: {child.learningStyle}
                 </p>
-                <p className="text-sm text-slate-600 line-clamp-2 pt-1">
+                <p className="text-sm text-[#6E6E73] line-clamp-2 pt-1">
                   {child.bio || 'Holistic student development portfolio and progress record.'}
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 py-3 border-y border-slate-100 text-xs">
+              <div className="grid grid-cols-3 gap-3 py-3 border-y border-black/[0.06] text-xs">
                 <div>
-                  <span className="text-slate-500 block">Attendance</span>
-                  <span className="font-mono font-bold tabular-nums text-slate-900">
+                  <span className="text-[#6E6E73] block">Attendance</span>
+                  <span className="font-mono font-bold tabular-nums text-[#1D1D1F]">
                     {child.attendanceRate ?? 96}%
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block">Engagement XP</span>
-                  <span className="font-mono font-bold tabular-nums text-slate-900">
+                  <span className="text-[#6E6E73] block">Engagement XP</span>
+                  <span className="font-mono font-bold tabular-nums text-[#1D1D1F]">
                     {child.xpPoints} XP
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block">Talents</span>
-                  <span className="font-mono font-bold tabular-nums text-slate-900">
+                  <span className="text-[#6E6E73] block">Talents</span>
+                  <span className="font-mono font-bold tabular-nums text-[#1D1D1F]">
                     {child.talents.length}
                   </span>
                 </div>
@@ -205,16 +203,16 @@ export const ParentPortalView: React.FC<ParentPortalProps> = ({
                     await toggleParentalConsent(child.id, !child.parentalConsentVerified);
                     await onRefreshStudents();
                   }}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-2 min-h-[44px] text-xs font-semibold text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-xl hover:bg-black/[0.06] cursor-pointer whitespace-nowrap"
                 >
                   {child.parentalConsentVerified ? 'Revoke Consent' : 'Verify Parental Consent'}
                 </button>
                 <button
                   type="button"
                   onClick={() => onSelectStudent(child.id)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-700 text-white text-xs font-semibold rounded-lg hover:bg-blue-800 cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer whitespace-nowrap"
                 >
-                  <BookOpen className="w-3.5 h-3.5" />
+                  <BookOpen className="w-3.5 h-3.5 text-[#00FF85]" />
                   Open Child Workspace
                 </button>
               </div>
@@ -252,7 +250,7 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Create student modal/drawer
+  // Create student drawer
   const [showCreateStudent, setShowCreateStudent] = useState(false);
   const [newFullName, setNewFullName] = useState('');
   const [newGrade, setNewGrade] = useState('Grade 10');
@@ -292,7 +290,6 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
     try {
       const name = await linkAccountToStudentByCode({
         code: linkCode,
-        uid: currentUser.uid,
         linkAs: 'teacher',
       });
       setStatusMsg(`Linked to learner ${name}.`);
@@ -311,7 +308,6 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
     setErrorMsg(null);
     try {
       await createStudentProfile({
-        ownerUid: currentUser.uid,
         fullName: newFullName,
         gradeLevel: newGrade,
         curriculum: newCurriculum,
@@ -339,13 +335,8 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
     setSeeding(true);
     setErrorMsg(null);
     try {
-      await seedSampleCohort(
-        currentUser.uid,
-        currentUser.displayName,
-        currentUser.institutionId,
-        currentUser.institutionName
-      );
-      setStatusMsg('Loaded blueprint comparison profiles (Amara & Marcus) and sample resources.');
+      await seedSampleCohort();
+      setStatusMsg('Loaded comparison cohort profiles (Amara & Marcus) and curriculum resources.');
       await onRefreshStudents();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to load sample cohort.');
@@ -368,39 +359,38 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Verification Status Guard Banner */}
       {!isVerifiedTeacher && (
-        <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-          <div className="text-sm text-amber-900 space-y-1">
-            <p className="font-semibold">
+        <div className="p-4 bg-[#E90052]/8 border border-[#E90052]/25 rounded-2xl flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-[#E90052] shrink-0 mt-0.5" />
+          <div className="text-sm text-[#1D1D1F] space-y-1">
+            <p className="font-semibold text-[#A6003A]">
               Institutional Verification Pending ({TEACHER_LEVEL_LABELS[teacherLevel]})
             </p>
-            <p className="text-xs text-amber-800 leading-relaxed">
-              Your teacher account for {currentUser.institutionName || 'your institution'} is awaiting approval from your School Principal, School Administrator, or Platform Owner. Elevated school-wide permissions remain restricted until verified; you can still link individual learners using their Link Code or explore sample cohort workflows.
+            <p className="text-xs text-[#6E6E73] leading-relaxed">
+              Your teacher account for {currentUser.institutionName || 'your institution'} is awaiting approval from your School Principal, School Administrator, or Platform Owner. You can still link learners via Link Code or explore the sample cohort.
             </p>
           </div>
         </div>
       )}
 
-      {/* Header & Teacher Hierarchy Summary */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      {/* Premier League Plum Teacher Hero */}
+      <div className="pl-hero-surface p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-lg">
         <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <span className="font-semibold text-blue-700">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-white/75">
+            <span className="font-semibold text-[#00FF85]">
               {TEACHER_LEVEL_LABELS[teacherLevel]}
             </span>
             <span aria-hidden="true">·</span>
             <span>{currentUser.institutionName || 'Unassigned Institution'}</span>
             <span aria-hidden="true">·</span>
-            <span className={isVerifiedTeacher ? 'text-emerald-700 font-medium' : 'text-amber-700 font-medium'}>
+            <span className={isVerifiedTeacher ? 'text-[#00FF85] font-semibold' : 'text-amber-300 font-semibold'}>
               {isVerifiedTeacher ? 'Verified Educator' : 'Pending Verification'}
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Educator Cohort & Hierarchy Workspace
+          <h1 className="text-2xl sm:text-3xl font-bold text-white">
+            Educator Cohort &amp; Hierarchy Workspace
           </h1>
-          <p className="text-sm text-slate-600 max-w-2xl">
+          <p className="text-sm text-white/75 max-w-2xl">
             Subjects: {currentUser.teachingSubjects || 'General'} · Qualifications: {currentUser.qualifications || 'Educator'}
           </p>
         </div>
@@ -409,7 +399,7 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
           <button
             type="button"
             onClick={() => setShowCreateStudent((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] text-xs font-semibold text-white bg-white/10 border border-white/20 rounded-xl hover:bg-white/18 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             Add Cohort Student
@@ -418,7 +408,7 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
             type="button"
             onClick={handleSeedCohort}
             disabled={seeding}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-700 text-white text-xs font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] disabled:opacity-60 cursor-pointer whitespace-nowrap"
           >
             <Sparkles className="w-3.5 h-3.5" />
             {seeding ? 'Seeding...' : 'Load Sample Cohort (A & B)'}
@@ -427,28 +417,28 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
       </div>
 
       {statusMsg && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-800">
+        <div className="p-4 bg-[#047857]/10 border border-[#047857]/25 rounded-2xl text-sm text-[#047857]">
           {statusMsg}
         </div>
       )}
       {errorMsg && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+        <div className="p-4 bg-[#E90052]/10 border border-[#E90052]/25 rounded-2xl text-sm text-[#A6003A]">
           {errorMsg}
         </div>
       )}
 
       {/* 5-Level Teacher Hierarchy Matrix */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <div className="apple-card p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-bold text-[#1D1D1F]">
               5-Level Institutional Teacher Hierarchy
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Each tier inherits classroom instructional workflows and unlocks scoped leadership privileges.
+            <p className="text-xs text-[#6E6E73] mt-0.5">
+              Each tier inherits classroom workflows and unlocks scoped leadership privileges.
             </p>
           </div>
-          <span className="text-xs font-mono text-slate-600">
+          <span className="text-xs font-mono font-semibold text-[#37003C]">
             Active Tier: Level {teacherLevel} / 5
           </span>
         </div>
@@ -460,24 +450,28 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
             return (
               <div
                 key={lvl}
-                className={`p-3.5 rounded-lg border text-xs space-y-1.5 ${
+                className={`p-3.5 rounded-2xl border text-xs space-y-1.5 ${
                   active
-                    ? 'border-blue-600 bg-blue-50/40'
+                    ? 'border-[#37003C] bg-[#37003C]/[0.06]'
                     : unlocked
-                      ? 'border-emerald-200 bg-emerald-50/30'
-                      : 'border-slate-200 bg-slate-50 text-slate-500'
+                      ? 'border-[#047857]/30 bg-[#047857]/[0.04]'
+                      : 'border-black/[0.06] bg-[#F5F5F7] text-[#6E6E73]'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900">Level {lvl}</span>
-                  <span className="font-mono text-[11px]">
+                  <span className="font-bold text-[#1D1D1F]">Level {lvl}</span>
+                  <span
+                    className={`font-mono text-[11px] font-semibold ${
+                      active ? 'text-[#37003C]' : unlocked ? 'text-[#047857]' : 'text-[#6E6E73]'
+                    }`}
+                  >
                     {active ? 'Current' : unlocked ? 'Inherited' : 'Locked'}
                   </span>
                 </div>
-                <p className="font-medium text-slate-800">
+                <p className="font-semibold text-[#1D1D1F]">
                   {TEACHER_LEVEL_LABELS[lvl].split(' · ')[1]}
                 </p>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-[11px] text-[#6E6E73]">
                   {lvl === 1 && 'Subject marks, rubrics, feedback & learning resources.'}
                   {lvl === 2 && 'Class oversight, attendance & parent-teacher outreach.'}
                   {lvl === 3 && 'Departmental trends, teacher coordination & reviews.'}
@@ -489,47 +483,48 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
           })}
         </div>
 
-        <div className="pt-2 border-t border-slate-100 text-xs text-slate-600">
-          <span className="font-medium text-slate-800">Active Permission Keys: </span>
+        <div className="pt-2 border-t border-black/[0.06] text-xs text-[#6E6E73]">
+          <span className="font-semibold text-[#1D1D1F]">Active Permission Keys: </span>
           {permissions.join(' · ')}
         </div>
       </div>
 
       {/* Create Student Drawer */}
       {showCreateStudent && (
-        <form
-          onSubmit={handleCreateStudent}
-          className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
-        >
-          <h3 className="text-sm font-bold text-slate-900">Create Learner Development Profile</h3>
+        <form onSubmit={handleCreateStudent} className="apple-card p-6 space-y-4">
+          <h3 className="text-sm font-bold text-[#1D1D1F]">Create Learner Development Profile</h3>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-700 mb-1">Student Full Name</label>
+              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                Student Full Name
+              </label>
               <input
                 type="text"
                 required
                 value={newFullName}
                 onChange={(e) => setNewFullName(e.target.value)}
                 placeholder="e.g., Zainab Hassan"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Grade / Class</label>
+              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                Grade / Class
+              </label>
               <input
                 type="text"
                 required
                 value={newGrade}
                 onChange={(e) => setNewGrade(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Curriculum</label>
+              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Curriculum</label>
               <select
                 value={newCurriculum}
                 onChange={(e) => setNewCurriculum(e.target.value as CurriculumSystem)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
               >
                 <option value="CBC">CBC</option>
                 <option value="8-4-4">8-4-4</option>
@@ -539,11 +534,13 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Learning Style</label>
+              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                Learning Style
+              </label>
               <select
                 value={newLearningStyle}
                 onChange={(e) => setNewLearningStyle(e.target.value as LearningStyleType)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
               >
                 <option value="Visual-Spatial">Visual-Spatial</option>
                 <option value="Kinesthetic-Practical">Kinesthetic-Practical</option>
@@ -552,21 +549,23 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Interests</label>
+              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Interests</label>
               <input
                 type="text"
                 value={newInterests}
                 onChange={(e) => setNewInterests(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-700 mb-1">Demonstrated Talents</label>
+              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                Demonstrated Talents
+              </label>
               <input
                 type="text"
                 value={newTalents}
                 onChange={(e) => setNewTalents(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
               />
             </div>
           </div>
@@ -574,14 +573,14 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
             <button
               type="button"
               onClick={() => setShowCreateStudent(false)}
-              className="px-4 py-2 text-xs font-medium text-slate-600 cursor-pointer"
+              className="px-4 py-2 min-h-[44px] text-xs font-semibold text-[#6E6E73] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={creatingStudent}
-              className="px-4 py-2 bg-blue-700 text-white text-xs font-semibold rounded-lg hover:bg-blue-800 cursor-pointer"
+              className="px-5 py-2 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer"
             >
               {creatingStudent ? 'Saving...' : 'Create Student Profile'}
             </button>
@@ -591,10 +590,10 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
 
       {/* Link Existing Student by Code + Cohort KPIs */}
       <div className="grid lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+        <div className="lg:col-span-5 apple-card p-5 flex flex-col justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Link Existing Student via Link Code</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <h3 className="text-sm font-bold text-[#1D1D1F]">Link Existing Student via Code</h3>
+            <p className="text-xs text-[#6E6E73] mt-0.5">
               Connect to a student account to assess academics and endorse extracurriculars.
             </p>
           </div>
@@ -604,12 +603,12 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
               value={linkCode}
               onChange={(e) => setLinkCode(e.target.value.toUpperCase())}
               placeholder="PRW-XXXXXX"
-              className="flex-1 px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+              className="flex-1 px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
             />
             <button
               type="submit"
               disabled={linking || !linkCode.trim()}
-              className="px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-lg hover:bg-slate-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+              className="px-4 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-60 cursor-pointer whitespace-nowrap"
             >
               {linking ? 'Linking...' : 'Link Student'}
             </button>
@@ -617,21 +616,21 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
         </div>
 
         <div className="lg:col-span-7 grid sm:grid-cols-3 gap-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
-            <p className="text-xs text-slate-500">Accessible Students</p>
-            <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
+          <div className="apple-card p-5">
+            <p className="text-xs font-medium text-[#6E6E73]">Accessible Students</p>
+            <p className="text-2xl font-bold font-mono tabular-nums text-[#1D1D1F] mt-1">
               {students.length}
             </p>
           </div>
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
-            <p className="text-xs text-slate-500">Avg Cohort Attendance</p>
-            <p className="text-2xl font-bold font-mono tabular-nums text-blue-700 mt-1">
+          <div className="apple-card p-5">
+            <p className="text-xs font-medium text-[#6E6E73]">Avg Cohort Attendance</p>
+            <p className="text-2xl font-bold font-mono tabular-nums text-[#37003C] mt-1">
               {avgAttendance}%
             </p>
           </div>
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
-            <p className="text-xs text-slate-500">Assigned Scope</p>
-            <p className="text-sm font-semibold text-slate-900 mt-2 truncate">
+          <div className="apple-card p-5">
+            <p className="text-xs font-medium text-[#6E6E73]">Assigned Scope</p>
+            <p className="text-sm font-semibold text-[#1D1D1F] mt-2 truncate">
               {currentUser.assignedClass || currentUser.department || 'Subject Cohort'}
             </p>
           </div>
@@ -640,31 +639,33 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
 
       {/* Level 3+ Department & Level 4+ Academic Supervision Summaries */}
       {isVerifiedTeacher && teacherLevel >= 3 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+        <div className="apple-card p-6 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">
-              {teacherLevel >= 4 ? 'School-Wide Academic & Departmental Overview' : 'Departmental Performance Overview'}
+            <h2 className="text-base font-bold text-[#1D1D1F]">
+              {teacherLevel >= 4
+                ? 'School-Wide Academic & Departmental Overview'
+                : 'Departmental Performance Overview'}
             </h2>
-            <span className="text-xs text-slate-500 font-mono">
+            <span className="text-xs text-[#6E6E73] font-mono">
               {currentUser.department || 'All Departments'}
             </span>
           </div>
           <div className="grid sm:grid-cols-3 gap-4 text-xs">
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200">
-              <p className="text-slate-500">CBC Learners in Cohort</p>
-              <p className="text-lg font-bold font-mono tabular-nums text-slate-900 mt-1">
+            <div className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
+              <p className="text-[#6E6E73]">CBC Learners in Cohort</p>
+              <p className="text-lg font-bold font-mono tabular-nums text-[#1D1D1F] mt-1">
                 {students.filter((s) => s.curriculum === 'CBC').length}
               </p>
             </div>
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200">
-              <p className="text-slate-500">8-4-4 / International Tracks</p>
-              <p className="text-lg font-bold font-mono tabular-nums text-slate-900 mt-1">
+            <div className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
+              <p className="text-[#6E6E73]">8-4-4 / International Tracks</p>
+              <p className="text-lg font-bold font-mono tabular-nums text-[#1D1D1F] mt-1">
                 {students.filter((s) => s.curriculum !== 'CBC').length}
               </p>
             </div>
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200">
-              <p className="text-slate-500">Verified Parental Consent</p>
-              <p className="text-lg font-bold font-mono tabular-nums text-emerald-700 mt-1">
+            <div className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
+              <p className="text-[#6E6E73]">Verified Parental Consent</p>
+              <p className="text-lg font-bold font-mono tabular-nums text-[#047857] mt-1">
                 {students.filter((s) => s.parentalConsentVerified).length} / {students.length}
               </p>
             </div>
@@ -674,52 +675,52 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
 
       {/* Level 5 Principal: Institutional Teacher Verification & Hierarchy Governance */}
       {isVerifiedTeacher && teacherLevel === 5 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+        <div className="apple-card p-6 space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-blue-700" />
-                Principal Staff Verification & Level Assignment
+              <h2 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#37003C]" />
+                Principal Staff Verification &amp; Level Assignment
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Approve pending teachers in {currentUser.institutionName} and assign Levels 1–4, departments, and classes.
+              <p className="text-xs text-[#6E6E73] mt-0.5">
+                Approve pending teachers in {currentUser.institutionName} and assign Levels 1–4.
               </p>
             </div>
             <button
               type="button"
               onClick={loadInstitutionStaff}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+              className="px-3.5 py-2 min-h-[40px] text-xs font-semibold text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-xl hover:bg-black/[0.06] cursor-pointer"
             >
               Refresh Staff
             </button>
           </div>
 
           {loadingStaff ? (
-            <p className="text-sm text-slate-500">Loading institution teachers...</p>
+            <p className="text-sm text-[#6E6E73]">Loading institution teachers...</p>
           ) : institutionStaff.length === 0 ? (
-            <p className="text-sm text-slate-500 py-4">
+            <p className="text-sm text-[#6E6E73] py-4">
               No other teacher accounts linked to your institution ID yet.
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-xs text-slate-500">
-                    <th className="py-2 pr-4 font-medium">Teacher</th>
-                    <th className="py-2 pr-4 font-medium">Subjects</th>
-                    <th className="py-2 pr-4 font-medium">Level</th>
-                    <th className="py-2 pr-4 font-medium">Status</th>
-                    <th className="py-2 text-right font-medium">Actions</th>
+                  <tr className="border-b border-black/[0.06] text-xs text-[#6E6E73]">
+                    <th className="py-2 pr-4 font-semibold">Teacher</th>
+                    <th className="py-2 pr-4 font-semibold">Subjects</th>
+                    <th className="py-2 pr-4 font-semibold">Level</th>
+                    <th className="py-2 pr-4 font-semibold">Status</th>
+                    <th className="py-2 text-right font-semibold">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-black/[0.06]">
                   {institutionStaff.map((staff) => (
                     <tr key={staff.uid}>
                       <td className="py-3 pr-4">
-                        <p className="font-medium text-slate-900">{staff.displayName}</p>
-                        <p className="text-xs text-slate-500">{staff.email}</p>
+                        <p className="font-semibold text-[#1D1D1F]">{staff.displayName}</p>
+                        <p className="text-xs text-[#6E6E73]">{staff.email}</p>
                       </td>
-                      <td className="py-3 pr-4 text-xs text-slate-600">
+                      <td className="py-3 pr-4 text-xs text-[#6E6E73]">
                         {staff.teachingSubjects || 'General'}
                       </td>
                       <td className="py-3 pr-4">
@@ -727,13 +728,12 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
                           value={staff.teacherLevel || 1}
                           onChange={async (e) => {
                             await updateInstitutionStaffMember({
-                              actor: currentUser,
                               targetUid: staff.uid,
                               updates: { teacherLevel: Number(e.target.value) as TeacherLevel },
                             });
                             await loadInstitutionStaff();
                           }}
-                          className="px-2 py-1 text-xs border border-slate-300 rounded bg-white"
+                          className="px-2.5 py-1.5 min-h-[38px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                         >
                           <option value={1}>Level 1 · Subject</option>
                           <option value={2}>Level 2 · Class</option>
@@ -745,8 +745,8 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
                         <span
                           className={
                             staff.verificationStatus === 'verified'
-                              ? 'text-emerald-700 font-medium'
-                              : 'text-amber-700 font-medium'
+                              ? 'text-[#047857] font-semibold'
+                              : 'text-[#B45309] font-semibold'
                           }
                         >
                           {staff.verificationStatus}
@@ -758,13 +758,12 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
                             type="button"
                             onClick={async () => {
                               await updateInstitutionStaffMember({
-                                actor: currentUser,
                                 targetUid: staff.uid,
                                 updates: { verificationStatus: 'verified' },
                               });
                               await loadInstitutionStaff();
                             }}
-                            className="px-3 py-1 bg-emerald-700 text-white text-xs font-medium rounded hover:bg-emerald-800 cursor-pointer"
+                            className="px-3.5 py-2 min-h-[38px] bg-[#047857] text-white text-xs font-semibold rounded-xl hover:bg-[#065f46] cursor-pointer"
                           >
                             Approve
                           </button>
@@ -773,13 +772,12 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
                             type="button"
                             onClick={async () => {
                               await updateInstitutionStaffMember({
-                                actor: currentUser,
                                 targetUid: staff.uid,
                                 updates: { verificationStatus: 'pending' },
                               });
                               await loadInstitutionStaff();
                             }}
-                            className="px-3 py-1 text-xs font-medium text-slate-600 border border-slate-300 rounded hover:bg-slate-50 cursor-pointer"
+                            className="px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[#6E6E73] bg-[#F5F5F7] border border-black/[0.08] rounded-xl hover:bg-black/[0.06] cursor-pointer"
                           >
                             Set Pending
                           </button>
@@ -795,17 +793,17 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
       )}
 
       {/* Cohort Student Roster */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <div className="apple-card p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <GraduationCap className="w-4 h-4 text-blue-700" />
+          <h2 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
+            <GraduationCap className="w-4 h-4 text-[#37003C]" />
             Student Cohort Roster ({students.length})
           </h2>
         </div>
 
         {students.length === 0 ? (
           <div className="py-10 text-center space-y-2">
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-[#6E6E73]">
               No students in your cohort yet. Link a learner using their Link Code or load the sample cohort above.
             </p>
           </div>
@@ -813,31 +811,31 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-xs text-slate-500">
-                  <th className="py-2 pr-4 font-medium">Student</th>
-                  <th className="py-2 pr-4 font-medium">Curriculum · Style</th>
-                  <th className="py-2 pr-4 font-medium">Attendance (Level 2+)</th>
-                  <th className="py-2 pr-4 font-medium">Link Code</th>
-                  <th className="py-2 text-right font-medium">Workspace</th>
+                <tr className="border-b border-black/[0.06] text-xs text-[#6E6E73]">
+                  <th className="py-2 pr-4 font-semibold">Student</th>
+                  <th className="py-2 pr-4 font-semibold">Curriculum · Style</th>
+                  <th className="py-2 pr-4 font-semibold">Attendance (Level 2+)</th>
+                  <th className="py-2 pr-4 font-semibold">Link Code</th>
+                  <th className="py-2 text-right font-semibold">Workspace</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-black/[0.06]">
                 {students.map((st) => (
-                  <tr key={st.id} className="hover:bg-slate-50">
-                    <td className="py-3 pr-4">
-                      <p className="font-semibold text-slate-900">{st.fullName}</p>
-                      <p className="text-xs text-slate-500">
+                  <tr key={st.id} className="hover:bg-[#F5F5F7]/70 transition-colors">
+                    <td className="py-3.5 pr-4">
+                      <p className="font-semibold text-[#1D1D1F]">{st.fullName}</p>
+                      <p className="text-xs text-[#6E6E73]">
                         {st.gradeLevel} · {st.institutionName || 'Independent'}
                       </p>
                     </td>
-                    <td className="py-3 pr-4 text-xs text-slate-600">
-                      <span className="font-medium text-slate-800">{st.curriculum}</span>
+                    <td className="py-3.5 pr-4 text-xs text-[#6E6E73]">
+                      <span className="font-semibold text-[#37003C]">{st.curriculum}</span>
                       <div>{st.learningStyle}</div>
                     </td>
-                    <td className="py-3 pr-4">
+                    <td className="py-3.5 pr-4">
                       {teacherLevel >= 2 ? (
                         <div className="flex items-center gap-2">
-                          <span className="font-mono tabular-nums text-xs font-semibold text-slate-900">
+                          <span className="font-mono tabular-nums text-xs font-semibold text-[#1D1D1F]">
                             {st.attendanceRate ?? 96}%
                           </span>
                           <button
@@ -845,7 +843,7 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
                             onClick={() =>
                               handleAttendanceUpdate(st.id, Math.max(50, (st.attendanceRate ?? 96) - 2))
                             }
-                            className="px-1.5 py-0.5 text-[11px] border border-slate-300 rounded hover:bg-slate-100 cursor-pointer"
+                            className="px-2 py-1 min-h-[32px] text-[11px] bg-[#F5F5F7] border border-black/[0.08] rounded-lg hover:bg-black/[0.06] cursor-pointer"
                           >
                             -2%
                           </button>
@@ -854,28 +852,28 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
                             onClick={() =>
                               handleAttendanceUpdate(st.id, Math.min(100, (st.attendanceRate ?? 96) + 2))
                             }
-                            className="px-1.5 py-0.5 text-[11px] border border-slate-300 rounded hover:bg-slate-100 cursor-pointer"
+                            className="px-2 py-1 min-h-[32px] text-[11px] bg-[#F5F5F7] border border-black/[0.08] rounded-lg hover:bg-black/[0.06] cursor-pointer"
                           >
                             +2%
                           </button>
                         </div>
                       ) : (
-                        <span className="font-mono tabular-nums text-xs text-slate-600">
+                        <span className="font-mono tabular-nums text-xs text-[#6E6E73]">
                           {st.attendanceRate ?? 96}%
                         </span>
                       )}
                     </td>
-                    <td className="py-3 pr-4 font-mono text-xs text-slate-600">
+                    <td className="py-3.5 pr-4 font-mono text-xs text-[#6E6E73]">
                       {st.linkCode}
                     </td>
-                    <td className="py-3 text-right">
+                    <td className="py-3.5 text-right">
                       <button
                         type="button"
                         onClick={() => onSelectStudent(st.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-700 text-white text-xs font-semibold rounded-lg hover:bg-blue-800 cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer whitespace-nowrap"
                       >
-                        <ClipboardCheck className="w-3.5 h-3.5" />
-                        Assess & Inspect
+                        <ClipboardCheck className="w-3.5 h-3.5 text-[#00FF85]" />
+                        Assess &amp; Inspect
                       </button>
                     </td>
                   </tr>
