@@ -17,6 +17,7 @@ import { ResourceLibraryView } from './components/ResourceLibraryView';
 import { SchoolAdminPortalView } from './components/SchoolAdminPortalView';
 import { StudentWorkspace } from './components/StudentWorkspace';
 import { t } from './i18n/translations';
+import { hapticError, hapticNav, hapticSuccess } from './lib/haptics';
 import {
   createStudentProfile,
   fetchCurrentSession,
@@ -64,6 +65,7 @@ function ProwessifyAppInner() {
   );
 
   const navigateSurface = (target: AppSurface) => {
+    hapticNav();
     setSurface(target);
     const targetPath = target === 'developer' ? '/developer' : '/';
     if (window.location.pathname !== targetPath) {
@@ -116,9 +118,9 @@ function ProwessifyAppInner() {
     (async () => {
       try {
         const session = await fetchCurrentSession();
-        if (mounted && session) {
+        if (mounted && session?.user?.role) {
           setUserAccount(session.user);
-          setMfaVerified(session.mfaVerified);
+          setMfaVerified(Boolean(session.mfaVerified));
           setPublicView(session.user.role === 'student' ? 'student_studio' : 'portal');
           await loadWorkspaceData();
         }
@@ -140,7 +142,9 @@ function ProwessifyAppInner() {
       setMfaVerified(false);
       setPublicView(account.role === 'student' ? 'student_studio' : 'portal');
       await loadWorkspaceData();
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setAuthError(err instanceof Error ? err.message : 'Unable to sign in.');
     } finally {
       setAuthBusy(false);
@@ -150,8 +154,11 @@ function ProwessifyAppInner() {
   const handleResetPassword = async (email: string): Promise<string> => {
     setAuthError(null);
     try {
-      return await requestPasswordReset(email);
+      const msg = await requestPasswordReset(email);
+      hapticSuccess();
+      return msg;
     } catch (err: unknown) {
+      hapticError();
       const msg = err instanceof Error ? err.message : 'Unable to process password reset.';
       setAuthError(msg);
       throw new Error(msg);
@@ -167,7 +174,9 @@ function ProwessifyAppInner() {
       setMfaVerified(false);
       setPublicView(account.role === 'student' ? 'student_studio' : 'portal');
       await loadWorkspaceData();
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setAuthError(err instanceof Error ? err.message : 'Registration failed.');
     } finally {
       setAuthBusy(false);
@@ -175,6 +184,7 @@ function ProwessifyAppInner() {
   };
 
   const handleSignOut = async () => {
+    hapticNav();
     await logoutSession();
     setUserAccount(null);
     setMfaVerified(false);
@@ -257,7 +267,7 @@ function ProwessifyAppInner() {
   const roleLabel =
     userAccount.role === 'teacher' && userAccount.teacherLevel
       ? `Teacher · L${userAccount.teacherLevel}`
-      : userAccount.role.replace('_', ' ');
+      : (userAccount.role || 'member').replace('_', ' ');
 
   return (
     <ErrorBoundary>
@@ -284,7 +294,10 @@ function ProwessifyAppInner() {
               {userAccount.role !== 'student' && (
                 <button
                   type="button"
-                  onClick={() => setPublicView('portal')}
+                  onClick={() => {
+                    hapticNav();
+                    setPublicView('portal');
+                  }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
                     publicView === 'portal'
                       ? 'bg-white text-[#37003C] shadow-sm'
@@ -298,7 +311,10 @@ function ProwessifyAppInner() {
               {(userAccount.role === 'student' || selectedStudent) && (
                 <button
                   type="button"
-                  onClick={() => setPublicView('student_studio')}
+                  onClick={() => {
+                    hapticNav();
+                    setPublicView('student_studio');
+                  }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
                     publicView === 'student_studio'
                       ? 'bg-white text-[#37003C] shadow-sm'
@@ -311,7 +327,10 @@ function ProwessifyAppInner() {
               )}
               <button
                 type="button"
-                onClick={() => setPublicView('library')}
+                onClick={() => {
+                  hapticNav();
+                  setPublicView('library');
+                }}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
                   publicView === 'library'
                     ? 'bg-white text-[#37003C] shadow-sm'
@@ -399,7 +418,10 @@ function ProwessifyAppInner() {
                 <div className="flex items-center justify-between gap-4 no-print">
                   <button
                     type="button"
-                    onClick={() => setPublicView('portal')}
+                    onClick={() => {
+                      hapticNav();
+                      setPublicView('portal');
+                    }}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#37003C] hover:underline cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
@@ -451,6 +473,7 @@ function ProwessifyAppInner() {
                         parentalConsentVerified: false,
                       });
                       await loadWorkspaceData();
+                      hapticSuccess();
                     }}
                     className="px-5 py-3 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer"
                   >
@@ -471,6 +494,7 @@ function ProwessifyAppInner() {
                   language={language}
                   onRefreshStudents={loadWorkspaceData}
                   onSelectStudent={(id) => {
+                    hapticNav();
                     setSelectedStudentId(id);
                     setPublicView('student_studio');
                   }}
@@ -484,6 +508,7 @@ function ProwessifyAppInner() {
                   language={language}
                   onRefreshStudents={loadWorkspaceData}
                   onSelectStudent={(id) => {
+                    hapticNav();
                     setSelectedStudentId(id);
                     setPublicView('student_studio');
                   }}
@@ -496,6 +521,7 @@ function ProwessifyAppInner() {
                   students={students}
                   onRefreshStudents={loadWorkspaceData}
                   onSelectStudent={(id) => {
+                    hapticNav();
                     setSelectedStudentId(id);
                     setPublicView('student_studio');
                   }}
@@ -533,7 +559,10 @@ function ProwessifyAppInner() {
             {userAccount.role !== 'student' && (
               <button
                 type="button"
-                onClick={() => setPublicView('portal')}
+                onClick={() => {
+                  hapticNav();
+                  setPublicView('portal');
+                }}
                 className={`flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
                   publicView === 'portal' ? 'text-[#37003C] bg-[#37003C]/8' : 'text-[#6E6E73]'
                 }`}
@@ -545,7 +574,10 @@ function ProwessifyAppInner() {
             {(userAccount.role === 'student' || selectedStudent) && (
               <button
                 type="button"
-                onClick={() => setPublicView('student_studio')}
+                onClick={() => {
+                  hapticNav();
+                  setPublicView('student_studio');
+                }}
                 className={`flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
                   publicView === 'student_studio'
                     ? 'text-[#37003C] bg-[#37003C]/8'
@@ -558,7 +590,10 @@ function ProwessifyAppInner() {
             )}
             <button
               type="button"
-              onClick={() => setPublicView('library')}
+              onClick={() => {
+                hapticNav();
+                setPublicView('library');
+              }}
               className={`flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
                 publicView === 'library' ? 'text-[#37003C] bg-[#37003C]/8' : 'text-[#6E6E73]'
               }`}

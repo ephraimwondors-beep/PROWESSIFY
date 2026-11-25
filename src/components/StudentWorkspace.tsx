@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { t } from '../i18n/translations';
 import { computeHolisticMetrics } from '../lib/analytics';
+import { hapticError, hapticNav, hapticSelection, hapticSuccess } from '../lib/haptics';
 import {
   addAcademicRecord,
   addDevelopmentGoal,
@@ -25,6 +26,7 @@ import {
   endorseExtracurricular,
   fetchStudentBundle,
   getClientSessionHeaders,
+  resolveApiUrl,
   saveAiReport,
   sendCommunicationMessage,
   toggleParentalConsent,
@@ -194,85 +196,115 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    await updateStudentProfile(student.id, {
-      curriculum: editCurriculum,
-      learningStyle: editLearningStyle,
-      bio: editBio,
-      interests: editInterests.split(',').map((s) => s.trim()).filter(Boolean),
-      talents: editTalents.split(',').map((s) => s.trim()).filter(Boolean),
-      accessibilityNeeds: editA11yNeeds.split(',').map((s) => s.trim()).filter(Boolean),
-    });
-    setEditingProfile(false);
-    await onRefreshStudents();
+    try {
+      await updateStudentProfile(student.id, {
+        curriculum: editCurriculum,
+        learningStyle: editLearningStyle,
+        bio: editBio,
+        interests: editInterests.split(',').map((s) => s.trim()).filter(Boolean),
+        talents: editTalents.split(',').map((s) => s.trim()).filter(Boolean),
+        accessibilityNeeds: editA11yNeeds.split(',').map((s) => s.trim()).filter(Boolean),
+      });
+      setEditingProfile(false);
+      await onRefreshStudents();
+      hapticSuccess();
+    } catch (err) {
+      hapticError();
+      throw err;
+    }
   };
 
   const handleAddAcademic = async (e: React.FormEvent) => {
     e.preventDefault();
-    await addAcademicRecord(student.id, {
-      subject: acadSubject,
-      title: acadTitle,
-      assessmentType: acadType,
-      curriculumSystem: acadCurriculum,
-      competencyBand: acadBand,
-      score: Number(acadScore),
-      maxScore: Number(acadMax),
-      term: acadTerm,
-      recordedAt: acadDate,
-      teacherNotes: acadNotes,
-    });
-    setAcadTitle('');
-    setAcadNotes('');
-    await loadBundle();
+    try {
+      await addAcademicRecord(student.id, {
+        subject: acadSubject,
+        title: acadTitle,
+        assessmentType: acadType,
+        curriculumSystem: acadCurriculum,
+        competencyBand: acadBand,
+        score: Number(acadScore),
+        maxScore: Number(acadMax),
+        term: acadTerm,
+        recordedAt: acadDate,
+        teacherNotes: acadNotes,
+      });
+      setAcadTitle('');
+      setAcadNotes('');
+      await loadBundle();
+      hapticSuccess();
+    } catch (err) {
+      hapticError();
+      throw err;
+    }
   };
 
   const handleAddExtra = async (e: React.FormEvent) => {
     e.preventDefault();
-    await addExtracurricularActivity(student.id, {
-      title: extTitle,
-      category: extCategory,
-      role: extRole,
-      achievementLevel: extLevel,
-      hoursPerWeek: Number(extHours),
-      consistencyScore: Number(extConsistency),
-      evidenceNote: extNote,
-      evidenceUrl: extUrl,
-      dateAchieved: extDate,
-    });
-    setExtTitle('');
-    setExtRole('');
-    setExtNote('');
-    setExtUrl('');
-    await loadBundle();
+    try {
+      await addExtracurricularActivity(student.id, {
+        title: extTitle,
+        category: extCategory,
+        role: extRole,
+        achievementLevel: extLevel,
+        hoursPerWeek: Number(extHours),
+        consistencyScore: Number(extConsistency),
+        evidenceNote: extNote,
+        evidenceUrl: extUrl,
+        dateAchieved: extDate,
+      });
+      setExtTitle('');
+      setExtRole('');
+      setExtNote('');
+      setExtUrl('');
+      await loadBundle();
+      hapticSuccess();
+    } catch (err) {
+      hapticError();
+      throw err;
+    }
   };
 
   const handleAddPortfolio = async (e: React.FormEvent) => {
     e.preventDefault();
-    await addPortfolioItem(student.id, {
-      title: portTitle,
-      itemType: portType,
-      summary: portSummary,
-      skillsDemonstrated: portSkills.split(',').map((s) => s.trim()).filter(Boolean),
-      artifactUrl: '',
-      issuedBy: portIssuer,
-      dateCompleted: portDate,
-    });
-    setPortTitle('');
-    setPortSummary('');
-    setPortSkills('');
-    await loadBundle();
+    try {
+      await addPortfolioItem(student.id, {
+        title: portTitle,
+        itemType: portType,
+        summary: portSummary,
+        skillsDemonstrated: portSkills.split(',').map((s) => s.trim()).filter(Boolean),
+        artifactUrl: '',
+        issuedBy: portIssuer,
+        dateCompleted: portDate,
+      });
+      setPortTitle('');
+      setPortSummary('');
+      setPortSkills('');
+      await loadBundle();
+      hapticSuccess();
+    } catch (err) {
+      hapticError();
+      throw err;
+    }
   };
 
   const handleAddGoal = async (e: React.FormEvent) => {
     e.preventDefault();
-    await addDevelopmentGoal(student.id, {
-      title: goalTitle,
-      dimension: goalDim,
-      targetMetric: goalMetric,
-      dueDate: goalDue,
-    });
-    setGoalTitle('');
-    setGoalMetric('');
-    await loadBundle();
+    try {
+      await addDevelopmentGoal(student.id, {
+        title: goalTitle,
+        dimension: goalDim,
+        targetMetric: goalMetric,
+        dueDate: goalDue,
+      });
+      setGoalTitle('');
+      setGoalMetric('');
+      await loadBundle();
+      hapticSuccess();
+    } catch (err) {
+      hapticError();
+      throw err;
+    }
   };
 
   const handleRunAiAnalysis = async () => {
@@ -286,7 +318,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             ? 'teacher'
             : 'student';
 
-      const resp = await fetch('/api/ai/analyze', {
+      const resp = await fetch(resolveApiUrl('/api/ai/analyze'), {
         method: 'POST',
         credentials: 'include',
         headers: getClientSessionHeaders(),
@@ -309,7 +341,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       });
       await loadBundle();
       setActiveTab('ai');
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setAiError(err instanceof Error ? err.message : 'Unable to generate AI report.');
     } finally {
       setRunningAi(false);
@@ -319,29 +353,42 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!msgBody.trim()) return;
-    await sendCommunicationMessage(student.id, {
-      topic: msgTopic,
-      body: msgBody,
-    });
-    setMsgBody('');
-    await loadBundle();
+    try {
+      await sendCommunicationMessage(student.id, {
+        topic: msgTopic,
+        body: msgBody,
+      });
+      setMsgBody('');
+      await loadBundle();
+      hapticSuccess();
+    } catch (err) {
+      hapticError();
+      throw err;
+    }
   };
 
   const handleAddFeedback = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fbTitle.trim() || !fbSummary.trim()) return;
-    await addInterventionFeedback(student.id, {
-      interventionTitle: fbTitle,
-      effectivenessRating: fbRating,
-      outcomeSummary: fbSummary,
-    });
-    setFbTitle('');
-    setFbSummary('');
-    await loadBundle();
+    try {
+      await addInterventionFeedback(student.id, {
+        interventionTitle: fbTitle,
+        effectivenessRating: fbRating,
+        outcomeSummary: fbSummary,
+      });
+      setFbTitle('');
+      setFbSummary('');
+      await loadBundle();
+      hapticSuccess();
+    } catch (err) {
+      hapticError();
+      throw err;
+    }
   };
 
   const copyLinkCode = () => {
     navigator.clipboard.writeText(student.linkCode);
+    hapticSuccess();
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 1800);
   };
@@ -416,6 +463,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 onClick={async () => {
                   await toggleParentalConsent(student.id, !student.parentalConsentVerified);
                   await onRefreshStudents();
+                  hapticSuccess();
                 }}
                 className="text-[#00FF85] underline cursor-pointer"
               >
@@ -436,7 +484,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           {(isOwner || currentUser.role === 'school_admin' || currentUser.role === 'platform_owner') && (
             <button
               type="button"
-              onClick={() => setEditingProfile((v) => !v)}
+              onClick={() => {
+                hapticSelection();
+                setEditingProfile((v) => !v);
+              }}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] text-xs font-semibold text-white bg-white/10 border border-white/20 rounded-xl hover:bg-white/18 cursor-pointer whitespace-nowrap"
             >
               <Edit3 className="w-3.5 h-3.5" />
@@ -565,7 +616,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           <button
             key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => {
+              hapticNav();
+              setActiveTab(tab.id);
+            }}
             className={`px-4 py-2.5 min-h-[42px] text-xs font-semibold rounded-xl transition-all ease-apple whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === tab.id
                 ? 'bg-white text-[#37003C] shadow-sm'
@@ -889,7 +943,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   </h3>
                   <select
                     value={currFilter}
-                    onChange={(e) => setCurrFilter(e.target.value)}
+                    onChange={(e) => {
+                      hapticSelection();
+                      setCurrFilter(e.target.value);
+                    }}
                     className="px-3.5 py-2 min-h-[40px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl self-start"
                   >
                     <option value="ALL">All Curricula</option>
@@ -965,6 +1022,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                       true
                                     );
                                     await loadBundle();
+                                    hapticSuccess();
                                   }}
                                   className="px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[#37003C] bg-[#37003C]/8 rounded-xl hover:bg-[#37003C]/14 cursor-pointer"
                                 >
@@ -977,6 +1035,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                   onClick={async () => {
                                     await deleteAcademicRecord(student.id, rec.id);
                                     await loadBundle();
+                                    hapticSelection();
                                   }}
                                   className="text-[#6E6E73] hover:text-[#E90052] p-2 cursor-pointer"
                                   aria-label={`Delete ${rec.title}`}
@@ -1162,6 +1221,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                               onClick={async () => {
                                 await endorseExtracurricular(student.id, act.id, true);
                                 await loadBundle();
+                                hapticSuccess();
                               }}
                               className="px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[#37003C] bg-[#37003C]/8 rounded-xl hover:bg-[#37003C]/14 cursor-pointer"
                             >
@@ -1174,6 +1234,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                               onClick={async () => {
                                 await deleteExtracurricular(student.id, act.id);
                                 await loadBundle();
+                                hapticSelection();
                               }}
                               className="text-[#6E6E73] hover:text-[#E90052] p-2 cursor-pointer"
                               aria-label={`Delete ${act.title}`}
@@ -1397,8 +1458,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                             disabled={g.status === 'Completed'}
                             value={g.progress}
                             onChange={async (e) => {
-                              await updateGoalProgress(student.id, g.id, Number(e.target.value));
+                              const nextProgress = Number(e.target.value);
+                              await updateGoalProgress(student.id, g.id, nextProgress);
                               await loadBundle();
+                              if (nextProgress === 100) {
+                                hapticSuccess();
+                              } else {
+                                hapticSelection();
+                              }
                             }}
                             aria-label={`Progress for ${g.title}`}
                             className="w-full accent-[#37003C] cursor-pointer disabled:opacity-50"
@@ -1457,7 +1524,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     <div className="flex items-center gap-3 no-print">
                       <button
                         type="button"
-                        onClick={() => window.print()}
+                        onClick={() => {
+                          hapticNav();
+                          window.print();
+                        }}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-semibold bg-[#F5F5F7] border border-black/[0.08] rounded-xl text-[#1D1D1F] hover:bg-black/[0.06] cursor-pointer"
                       >
                         <Printer className="w-3.5 h-3.5" />

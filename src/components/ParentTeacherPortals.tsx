@@ -19,6 +19,7 @@ import {
   updateInstitutionStaffMember,
   updateStudentProfile,
 } from '../lib/apiClient';
+import { hapticError, hapticNav, hapticSelection, hapticSuccess } from '../lib/haptics';
 import {
   TEACHER_LEVEL_LABELS,
   TEACHER_LEVEL_PERMISSIONS,
@@ -67,7 +68,9 @@ export const ParentPortalView: React.FC<ParentPortalProps> = ({
       setStatusMsg(`Successfully linked to ${studentName}.`);
       setLinkCode('');
       await onRefreshStudents();
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setErrorMsg(err instanceof Error ? err.message : 'Unable to link student profile.');
     } finally {
       setLinking(false);
@@ -202,6 +205,7 @@ export const ParentPortalView: React.FC<ParentPortalProps> = ({
                   onClick={async () => {
                     await toggleParentalConsent(child.id, !child.parentalConsentVerified);
                     await onRefreshStudents();
+                    hapticSuccess();
                   }}
                   className="px-3.5 py-2 min-h-[44px] text-xs font-semibold text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-xl hover:bg-black/[0.06] cursor-pointer whitespace-nowrap"
                 >
@@ -209,7 +213,10 @@ export const ParentPortalView: React.FC<ParentPortalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onSelectStudent(child.id)}
+                  onClick={() => {
+                    hapticNav();
+                    onSelectStudent(child.id);
+                  }}
                   className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer whitespace-nowrap"
                 >
                   <BookOpen className="w-3.5 h-3.5 text-[#00FF85]" />
@@ -295,7 +302,9 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
       setStatusMsg(`Linked to learner ${name}.`);
       setLinkCode('');
       await onRefreshStudents();
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setErrorMsg(err instanceof Error ? err.message : 'Unable to link student.');
     } finally {
       setLinking(false);
@@ -324,7 +333,9 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
       setShowCreateStudent(false);
       setStatusMsg('Student profile created and added to your cohort.');
       await onRefreshStudents();
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setErrorMsg(err instanceof Error ? err.message : 'Failed to create student profile.');
     } finally {
       setCreatingStudent(false);
@@ -338,7 +349,9 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
       await seedSampleCohort();
       setStatusMsg('Loaded comparison cohort profiles (Amara & Marcus) and curriculum resources.');
       await onRefreshStudents();
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setErrorMsg(err instanceof Error ? err.message : 'Failed to load sample cohort.');
     } finally {
       setSeeding(false);
@@ -348,6 +361,7 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
   const handleAttendanceUpdate = async (studentId: string, nextRate: number) => {
     await updateStudentProfile(studentId, { attendanceRate: nextRate });
     await onRefreshStudents();
+    hapticSelection();
   };
 
   const avgAttendance =
@@ -398,7 +412,10 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
-            onClick={() => setShowCreateStudent((v) => !v)}
+            onClick={() => {
+              hapticSelection();
+              setShowCreateStudent((v) => !v);
+            }}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] text-xs font-semibold text-white bg-white/10 border border-white/20 rounded-xl hover:bg-white/18 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -688,7 +705,10 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
             </div>
             <button
               type="button"
-              onClick={loadInstitutionStaff}
+              onClick={() => {
+                hapticNav();
+                loadInstitutionStaff();
+              }}
               className="px-3.5 py-2 min-h-[40px] text-xs font-semibold text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-xl hover:bg-black/[0.06] cursor-pointer"
             >
               Refresh Staff
@@ -732,6 +752,7 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
                               updates: { teacherLevel: Number(e.target.value) as TeacherLevel },
                             });
                             await loadInstitutionStaff();
+                            hapticSuccess();
                           }}
                           className="px-2.5 py-1.5 min-h-[38px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                         >
@@ -762,6 +783,7 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
                                 updates: { verificationStatus: 'verified' },
                               });
                               await loadInstitutionStaff();
+                              hapticSuccess();
                             }}
                             className="px-3.5 py-2 min-h-[38px] bg-[#047857] text-white text-xs font-semibold rounded-xl hover:bg-[#065f46] cursor-pointer"
                           >
@@ -776,6 +798,7 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
                                 updates: { verificationStatus: 'pending' },
                               });
                               await loadInstitutionStaff();
+                              hapticSelection();
                             }}
                             className="px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[#6E6E73] bg-[#F5F5F7] border border-black/[0.08] rounded-xl hover:bg-black/[0.06] cursor-pointer"
                           >
@@ -869,7 +892,10 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
                     <td className="py-3.5 text-right">
                       <button
                         type="button"
-                        onClick={() => onSelectStudent(st.id)}
+                        onClick={() => {
+                          hapticNav();
+                          onSelectStudent(st.id);
+                        }}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer whitespace-nowrap"
                       >
                         <ClipboardCheck className="w-3.5 h-3.5 text-[#00FF85]" />

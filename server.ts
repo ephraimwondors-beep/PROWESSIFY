@@ -52,7 +52,9 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT =
+  Number(process.env.DEFAULT_APP_PORT) ||
+  (process.env.NGINX_PORT ? 3000 : Number(process.env.PORT) || 3000);
 const SESSION_SECRET = getOrCreateSessionSecret();
 const SESSION_COOKIE_NAME = "prowessify_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12;
@@ -613,6 +615,113 @@ async function startServer() {
 
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", service: "prowessify-api", database: "sqlite" });
+  });
+
+  const verifyBinaryPackage = (
+    filePath: string,
+    expectedMagic: [number, number]
+  ): { ready: boolean; sizeBytes: number } => {
+    try {
+      if (!fs.existsSync(filePath)) return { ready: false, sizeBytes: 0 };
+      const stat = fs.statSync(filePath);
+      if (!stat.isFile() || stat.size < 1_000_000) {
+        return { ready: false, sizeBytes: 0 };
+      }
+      const fd = fs.openSync(filePath, "r");
+      try {
+        const buf = Buffer.alloc(2);
+        const bytesRead = fs.readSync(fd, buf, 0, 2, 0);
+        if (bytesRead < 2 || buf[0] !== expectedMagic[0] || buf[1] !== expectedMagic[1]) {
+          return { ready: false, sizeBytes: 0 };
+        }
+      } finally {
+        fs.closeSync(fd);
+      }
+      return { ready: true, sizeBytes: stat.size };
+    } catch {
+      return { ready: false, sizeBytes: 0 };
+    }
+  };
+
+  app.get("/api/app/status", (_req, res) => {
+    const apkPath = path.resolve(__dirname, "server/downloads/Prowessify.apk");
+    const exePath = path.resolve(__dirname, "server/downloads/Prowessify-Windows.exe");
+    const apk = verifyBinaryPackage(apkPath, [0x50, 0x4b]); // 'PK' zip/apk header
+    const exe = verifyBinaryPackage(exePath, [0x4d, 0x5a]); // 'MZ' PE executable header
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      android: {
+        ready: apk.ready,
+        filename: "Prowessify.apk",
+        sizeBytes: apk.sizeBytes,
+      },
+      windows: {
+        ready: exe.ready,
+        filename: "Prowessify-Windows.exe",
+        sizeBytes: exe.sizeBytes,
+      },
+    });
+  });
+
+  app.get("/api/app/android-apk", (_req, res) => {
+    const apkPath = path.resolve(__dirname, "server/downloads/Prowessify.apk");
+    const apk = verifyBinaryPackage(apkPath, [0x50, 0x4b]);
+    if (!apk.ready) {
+      res.setHeader("Cache-Control", "no-store");
+      res.status(404).json({ error: "Android APK package is not ready yet." });
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Type", "application/vnd.android.package-archive");
+    res.setHeader("Content-Length", String(apk.sizeBytes));
+    res.setHeader("Content-Disposition", 'attachment; filename="Prowessify.apk"');
+    res.sendFile(apkPath);
+  });
+
+  app.get("/api/app/windows-exe", (_req, res) => {
+    const exePath = path.resolve(__dirname, "server/downloads/Prowessify-Windows.exe");
+    const exe = verifyBinaryPackage(exePath, [0x4d, 0x5a]);
+    if (!exe.ready) {
+      res.setHeader("Cache-Control", "no-store");
+      res.status(404).json({ error: "Windows executable is not ready yet." });
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Type", "application/vnd.microsoft.portable-executable");
+    res.setHeader("Content-Length", String(exe.sizeBytes));
+    res.setHeader("Content-Disposition", 'attachment; filename="Prowessify-Windows.exe"');
+    res.sendFile(exePath);
+  });
+
+  app.use("/api", (req, res, next) => {
+    const origin = req.headers.origin;
+    const allowedOrigins = new Set([
+      "https://localhost",
+      "http://localhost",
+      "capacitor://localhost",
+      "ionic://localhost",
+    ]);
+    const isLocalDesktopOrigin =
+      typeof origin === "string" &&
+      (/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) || /^http:\/\/localhost:\d+$/.test(origin));
+    if (origin && (allowedOrigins.has(origin) || isLocalDesktopOrigin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+      res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization, X-Requested-With, X-Prowessify-Dev-Token"
+      );
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS");
+    }
+    if (req.method === "OPTIONS") {
+      res.status(204).end();
+      return;
+    }
+    next();
   });
 
   app.use("/api", requireCsrfOrBearer);
@@ -2458,7 +2567,7 @@ Query: ${searchQuery}`;
   if (!isProd) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false },
       appType: "spa",
     });
     app.use(vite.middlewares);

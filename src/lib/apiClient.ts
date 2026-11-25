@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import type {
   AcademicRecord,
   AccessibilityMode,
@@ -22,12 +23,60 @@ import type {
 } from '../types/prowessify';
 
 export const PLATFORM_OWNER_EMAIL = 'ephraimwondors@gmail.com';
+const NATIVE_TOKEN_KEY = 'prowessify_native_session_v1';
+const DEFAULT_NATIVE_API_BASE =
+  'https://ais-pre-bzvugtfypn7pwjduxaozas-198353619895.europe-west2.run.app';
 
-// In-memory session token (cookies are also set as HttpOnly; Secure; SameSite=None; Partitioned on HTTPS)
-let inMemoryToken: string | null = null;
+export function isDesktopApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as Window & { prowessifyDesktop?: { isDesktopApp?: boolean } };
+  return Boolean(win.prowessifyDesktop?.isDesktopApp);
+}
+
+function isPackagedClient(): boolean {
+  return Capacitor.isNativePlatform() || isDesktopApp();
+}
+
+export function resolveApiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const configuredBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
+  if (configuredBase) {
+    return `${configuredBase.replace(/\/+$/, '')}${normalizedPath}`;
+  }
+  if (isPackagedClient()) {
+    return `${DEFAULT_NATIVE_API_BASE}${normalizedPath}`;
+  }
+  return normalizedPath;
+}
+
+function readInitialNativeToken(): string | null {
+  try {
+    if (isPackagedClient() && typeof window !== 'undefined') {
+      return window.localStorage.getItem(NATIVE_TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage access issues
+  }
+  return null;
+}
+
+// In-memory session token on web; persisted locally inside packaged Android/Windows shells
+let inMemoryToken: string | null = readInitialNativeToken();
 
 export function setClientSessionToken(token: string | null) {
   inMemoryToken = token;
+  try {
+    if (isPackagedClient() && typeof window !== 'undefined') {
+      if (token) {
+        window.localStorage.setItem(NATIVE_TOKEN_KEY, token);
+      } else {
+        window.localStorage.removeItem(NATIVE_TOKEN_KEY);
+      }
+    }
+  } catch {
+    // ignore storage access issues
+  }
 }
 
 export function getClientSessionHeaders(extra?: Record<string, string>): Record<string, string> {
@@ -43,26 +92,31 @@ export function getClientSessionHeaders(extra?: Record<string, string>): Record<
 }
 
 async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetch(resolveApiUrl(url), {
     credentials: 'include',
     ...init,
     headers: getClientSessionHeaders(init?.headers as Record<string, string> | undefined),
   });
   const text = await res.text();
   let parsed: Record<string, unknown> = {};
+  let jsonValid = false;
   if (text) {
     try {
       parsed = JSON.parse(text) as Record<string, unknown>;
+      jsonValid = true;
     } catch {
       parsed = { error: text };
     }
   }
   if (!res.ok) {
     const errMsg =
-      typeof parsed.error === 'string' && parsed.error
+      typeof parsed.error === 'string' && parsed.error && !parsed.error.trimStart().startsWith('<')
         ? parsed.error
         : `Request failed (${res.status})`;
     throw new Error(errMsg);
+  }
+  if (text && !jsonValid) {
+    throw new Error('Server returned a non-JSON API response.');
   }
   return parsed as T;
 }
@@ -98,10 +152,13 @@ export async function fetchCurrentSession(): Promise<{
   mfaVerified: boolean;
 } | null> {
   try {
-    const data = await apiFetch<{ user: UserAccount; mfaVerified: boolean; token?: string }>(
+    const data = await apiFetch<{ user?: UserAccount; mfaVerified?: boolean; token?: string }>(
       '/api/auth/me',
       { method: 'GET' }
     );
+    if (!data?.user || typeof data.user.role !== 'string') {
+      return null;
+    }
     if (data.token) {
       setClientSessionToken(data.token);
     }
@@ -112,19 +169,25 @@ export async function fetchCurrentSession(): Promise<{
 }
 
 export async function registerWithEmail(payload: RegisterAccountInput): Promise<UserAccount> {
-  const data = await apiFetch<{ user: UserAccount; token: string }>('/api/auth/register', {
+  const data = await apiFetch<{ user?: UserAccount; token?: string }>('/api/auth/register', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  if (!data?.user || typeof data.user.role !== 'string') {
+    throw new Error('Registration response did not include a valid user account.');
+  }
   if (data.token) setClientSessionToken(data.token);
   return data.user;
 }
 
 export async function loginWithEmail(email: string, password: string): Promise<UserAccount> {
-  const data = await apiFetch<{ user: UserAccount; token: string }>('/api/auth/login', {
+  const data = await apiFetch<{ user?: UserAccount; token?: string }>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
   });
+  if (!data?.user || typeof data.user.role !== 'string') {
+    throw new Error('Sign-in response did not include a valid user account.');
+  }
   if (data.token) setClientSessionToken(data.token);
   return data.user;
 }

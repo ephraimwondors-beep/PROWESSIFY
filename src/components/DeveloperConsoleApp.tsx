@@ -24,6 +24,7 @@ import {
   fetchDeveloperConfig,
   getClientSessionHeaders,
   listAllUsersForDeveloper,
+  resolveApiUrl,
   listAuditLogs,
   listInstitutions,
   loginDeveloperOwner,
@@ -32,6 +33,7 @@ import {
   setupDeveloperPin,
   verifyDeveloperPin,
 } from '../lib/apiClient';
+import { hapticError, hapticNav, hapticSelection, hapticSuccess } from '../lib/haptics';
 import {
   TEACHER_LEVEL_LABELS,
   type AuditLog,
@@ -142,7 +144,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
         listInstitutions(),
         listAuditLogs(),
         fetchDeveloperConfig(),
-        fetch('/api/developer/telemetry', {
+        fetch(resolveApiUrl('/api/developer/telemetry'), {
           credentials: 'include',
           headers: getClientSessionHeaders(),
         }).then((r) => (r.ok ? r.json() : null)),
@@ -171,14 +173,17 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
     e.preventDefault();
     setAuthError(null);
     if (authPassword.length < 8) {
+      hapticError();
       setAuthError('Owner password must be at least 8 characters.');
       return;
     }
     if (pinInput.length < 6) {
+      hapticError();
       setAuthError('Developer MFA PIN must be at least 6 characters.');
       return;
     }
     if (pinInput !== confirmPinInput) {
+      hapticError();
       setAuthError('Security PIN confirmation does not match.');
       return;
     }
@@ -193,7 +198,9 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
       setPinInput('');
       setConfirmPinInput('');
       await onAuthenticated(res.user, true);
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setAuthError(err instanceof Error ? err.message : 'Unable to claim owner account.');
     } finally {
       setAuthBusy(false);
@@ -209,7 +216,9 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
       setAuthPassword('');
       await onAuthenticated(res.user, false);
       await refreshBootstrapStatus();
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setAuthError(err instanceof Error ? err.message : 'Developer sign-in failed.');
     } finally {
       setAuthBusy(false);
@@ -220,10 +229,12 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
     e.preventDefault();
     if (!sessionUser) return;
     if (pinInput.length < 6) {
+      hapticError();
       setAuthError('Security PIN must be at least 6 characters.');
       return;
     }
     if (pinInput !== confirmPinInput) {
+      hapticError();
       setAuthError('Security PIN confirmation does not match.');
       return;
     }
@@ -234,7 +245,9 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
       setPinInput('');
       setConfirmPinInput('');
       await onAuthenticated(sessionUser, true);
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setAuthError(err instanceof Error ? err.message : 'MFA setup failed.');
     } finally {
       setAuthBusy(false);
@@ -250,7 +263,9 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
       await verifyDeveloperPin(pinInput);
       setPinInput('');
       await onAuthenticated(sessionUser, true);
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setAuthError(err instanceof Error ? err.message : 'MFA PIN rejected.');
     } finally {
       setAuthBusy(false);
@@ -269,7 +284,10 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
           </div>
           <button
             type="button"
-            onClick={onReturnToPublicApp}
+            onClick={() => {
+              hapticNav();
+              onReturnToPublicApp();
+            }}
             className="inline-flex items-center gap-1.5 text-xs text-white/70 hover:text-white cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -506,10 +524,24 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
           )}
 
           <div className="flex items-center justify-between pt-2 border-t border-[#37003C] text-xs text-white/65">
-            <button type="button" onClick={onReturnToPublicApp} className="hover:text-white cursor-pointer">
+            <button
+              type="button"
+              onClick={() => {
+                hapticNav();
+                onReturnToPublicApp();
+              }}
+              className="hover:text-white cursor-pointer"
+            >
               Public App
             </button>
-            <button type="button" onClick={onSignOut} className="hover:text-white cursor-pointer">
+            <button
+              type="button"
+              onClick={() => {
+                hapticNav();
+                void onSignOut();
+              }}
+              className="hover:text-white cursor-pointer"
+            >
               Sign Out
             </button>
           </div>
@@ -579,7 +611,10 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={loadConsoleData}
+              onClick={() => {
+                hapticNav();
+                void loadConsoleData();
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-white/85 border border-[#37003C] bg-[#240028] rounded-xl hover:bg-[#37003C] cursor-pointer whitespace-nowrap"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -587,14 +622,20 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
             </button>
             <button
               type="button"
-              onClick={onReturnToPublicApp}
+              onClick={() => {
+                hapticNav();
+                onReturnToPublicApp();
+              }}
               className="px-3 py-2 min-h-[38px] text-xs font-semibold text-white/85 border border-[#37003C] bg-[#240028] rounded-xl hover:bg-[#37003C] cursor-pointer whitespace-nowrap"
             >
               Public App
             </button>
             <button
               type="button"
-              onClick={onSignOut}
+              onClick={() => {
+                hapticNav();
+                void onSignOut();
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#FFB3CA] border border-[#E90052]/40 bg-[#E90052]/10 rounded-xl hover:bg-[#E90052]/20 cursor-pointer whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -610,7 +651,10 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  hapticNav();
+                  setActiveTab(tab.id);
+                }}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-xl whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === tab.id
                     ? 'bg-[#00FF85] text-[#240028]'
@@ -708,6 +752,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                   });
                                   setActionBanner(`Verified ${u.displayName}.`);
                                   await loadConsoleData();
+                                  hapticSuccess();
                                 }}
                                 className="px-3.5 py-2 min-h-[38px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] cursor-pointer shrink-0"
                               >
@@ -864,7 +909,10 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                           <td className="py-3 text-right space-x-2">
                             <button
                               type="button"
-                              onClick={() => setSelectedUser(u)}
+                              onClick={() => {
+                                hapticSelection();
+                                setSelectedUser(u);
+                              }}
                               className="px-3 py-1.5 border border-[#37003C] rounded-xl text-white/80 hover:bg-[#37003C] cursor-pointer"
                             >
                               Inspect
@@ -878,6 +926,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                     updates: { verificationStatus: 'verified' },
                                   });
                                   await loadConsoleData();
+                                  hapticSuccess();
                                 }}
                                 className="px-3 py-1.5 bg-[#00FF85] text-[#240028] font-bold rounded-xl hover:bg-[#34ffa0] cursor-pointer"
                               >
@@ -896,6 +945,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                   });
                                   setActionBanner(`${u.displayName} account set to ${nextStatus}.`);
                                   await loadConsoleData();
+                                  hapticSuccess();
                                 }}
                                 className={`px-3 py-1.5 rounded-xl font-semibold cursor-pointer ${
                                   u.accountStatus === 'active'
@@ -932,6 +982,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                     setNewSchoolName('');
                     setActionBanner('Institution registered and verified.');
                     await loadConsoleData();
+                    hapticSuccess();
                   }}
                   className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5 grid sm:grid-cols-5 gap-3 items-end"
                 >
@@ -1013,6 +1064,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                               status: 'verified',
                             });
                             await loadConsoleData();
+                            hapticSuccess();
                           }}
                           className="px-3.5 py-2 min-h-[36px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] cursor-pointer"
                         >
@@ -1026,6 +1078,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                               status: inst.status === 'suspended' ? 'verified' : 'suspended',
                             });
                             await loadConsoleData();
+                            hapticSuccess();
                           }}
                           className="px-3.5 py-2 min-h-[36px] bg-[#240028] border border-[#37003C] text-white/85 text-xs rounded-xl hover:bg-[#37003C] cursor-pointer"
                         >
@@ -1065,13 +1118,14 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             <select
                               value={u.role}
                               disabled={u.uid === sessionUser!.uid}
-                              onChange={async (e) => {
-                                await developerUpdateUserAccount({
-                                  targetUid: u.uid,
-                                  updates: { role: e.target.value as UserRole },
-                                });
-                                await loadConsoleData();
-                              }}
+                                onChange={async (e) => {
+                                  await developerUpdateUserAccount({
+                                    targetUid: u.uid,
+                                    updates: { role: e.target.value as UserRole },
+                                  });
+                                  await loadConsoleData();
+                                  hapticSuccess();
+                                }}
                               className="px-2.5 py-1.5 bg-[#120015] border border-[#37003C] rounded-xl text-white"
                             >
                               <option value="student">student</option>
@@ -1093,6 +1147,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                     },
                                   });
                                   await loadConsoleData();
+                                  hapticSuccess();
                                 }}
                                 className="px-2.5 py-1.5 bg-[#120015] border border-[#37003C] rounded-xl text-white"
                               >
@@ -1119,6 +1174,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                   },
                                 });
                                 await loadConsoleData();
+                                hapticSuccess();
                               }}
                               className="px-2.5 py-1.5 bg-[#120015] border border-[#37003C] rounded-xl text-white max-w-[200px]"
                             >
@@ -1251,6 +1307,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                       });
                       setActionBanner('AI configuration saved.');
                       await loadConsoleData();
+                      hapticSuccess();
                     }}
                     className="px-4 py-2.5 min-h-[42px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] cursor-pointer"
                   >
@@ -1281,6 +1338,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                         await saveDeveloperConfig({ maintenanceMode: next });
                         setActionBanner(`Maintenance mode ${next ? 'enabled' : 'disabled'}.`);
                         await loadConsoleData();
+                        hapticSuccess();
                       }}
                       className={`px-4 py-2.5 min-h-[42px] text-xs font-bold rounded-xl cursor-pointer ${
                         maintenanceMode

@@ -15,6 +15,7 @@ import {
   updateInstitutionStaffMember,
   updateInstitutionStructure,
 } from '../lib/apiClient';
+import { hapticNav, hapticSelection, hapticSuccess } from '../lib/haptics';
 import {
   TEACHER_LEVEL_LABELS,
   type Institution,
@@ -85,6 +86,7 @@ export const SchoolAdminPortalView: React.FC<SchoolAdminPortalViewProps> = ({
     setNewDepartment('');
     setStatusMsg('Department added to institution structure.');
     await loadData();
+    hapticSuccess();
   };
 
   const handleAddClass = async (e: React.FormEvent) => {
@@ -95,6 +97,7 @@ export const SchoolAdminPortalView: React.FC<SchoolAdminPortalViewProps> = ({
     setNewClass('');
     setStatusMsg('Class cohort added to institution structure.');
     await loadData();
+    hapticSuccess();
   };
 
   const teachers = staffAndStudents.filter((u) => u.role === 'teacher');
@@ -141,7 +144,10 @@ export const SchoolAdminPortalView: React.FC<SchoolAdminPortalViewProps> = ({
 
         <button
           type="button"
-          onClick={loadData}
+          onClick={() => {
+            hapticNav();
+            loadData();
+          }}
           className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] text-xs font-semibold text-[#240028] bg-[#00FF85] rounded-xl hover:bg-[#34ffa0] cursor-pointer self-start shrink-0"
         >
           <RefreshCw className="w-3.5 h-3.5" />
@@ -312,6 +318,7 @@ export const SchoolAdminPortalView: React.FC<SchoolAdminPortalViewProps> = ({
                                       },
                                     });
                                     await loadData();
+                                    hapticSuccess();
                                   }}
                                   className="px-2.5 py-1.5 min-h-[38px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                                 >
@@ -346,14 +353,20 @@ export const SchoolAdminPortalView: React.FC<SchoolAdminPortalViewProps> = ({
                               <button
                                 type="button"
                                 onClick={async () => {
+                                  const nextStatus =
+                                    member.verificationStatus === 'verified' ? 'pending' : 'verified';
                                   await updateInstitutionStaffMember({
                                     targetUid: member.uid,
                                     updates: {
-                                      verificationStatus:
-                                        member.verificationStatus === 'verified' ? 'pending' : 'verified',
+                                      verificationStatus: nextStatus,
                                     },
                                   });
                                   await loadData();
+                                  if (nextStatus === 'verified') {
+                                    hapticSuccess();
+                                  } else {
+                                    hapticSelection();
+                                  }
                                 }}
                                 className={`px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-xl cursor-pointer ${
                                   member.verificationStatus === 'verified'
@@ -423,7 +436,10 @@ export const SchoolAdminPortalView: React.FC<SchoolAdminPortalViewProps> = ({
                         <td className="py-3.5 text-right">
                           <button
                             type="button"
-                            onClick={() => onSelectStudent(st.id)}
+                            onClick={() => {
+                              hapticNav();
+                              onSelectStudent(st.id);
+                            }}
                             className="px-3.5 py-2 min-h-[38px] text-xs font-semibold text-white bg-[#37003C] rounded-xl hover:bg-[#240028] cursor-pointer"
                           >
                             Open Profile

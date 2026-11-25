@@ -1,0 +1,10 @@
+{
+	"appId": "com.prowessify.app",
+	"appName": "Prowessify",
+	"webDir": "dist",
+	"backgroundColor": "#37003C",
+	"android": {
+		"allowMixedContent": false,
+		"backgroundColor": "#37003C"
+	}
+}

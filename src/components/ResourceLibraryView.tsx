@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, CheckCircle2, Download, Plus, Search, Trash2 } from 'lucide-react';
 import { addLearningResource } from '../lib/apiClient';
+import { hapticError, hapticSelection, hapticSuccess } from '../lib/haptics';
 import type { LearningResource, UserRole } from '../types/prowessify';
 
 const OFFLINE_CACHE_KEY = 'prowessify_offline_resources_v1';
@@ -61,6 +62,11 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
     } catch {
       // ignore quota error
     }
+    if (exists) {
+      hapticSelection();
+    } else {
+      hapticSuccess();
+    }
   };
 
   const activePool = isOffline && resources.length === 0 ? cachedResources : resources;
@@ -95,6 +101,10 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
       setContentMarkdown('');
       setShowAddForm(false);
       await onRefresh();
+      hapticSuccess();
+    } catch (err) {
+      hapticError();
+      throw err;
     } finally {
       setSaving(false);
     }
@@ -116,7 +126,10 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
         {(userRole === 'teacher' || userRole === 'school_admin' || userRole === 'platform_owner') && (
           <button
             type="button"
-            onClick={() => setShowAddForm((v) => !v)}
+            onClick={() => {
+              hapticSelection();
+              setShowAddForm((v) => !v);
+            }}
             className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] transition-colors cursor-pointer self-start whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
@@ -296,7 +309,10 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
                   <div className="flex items-start justify-between gap-4">
                     <button
                       type="button"
-                      onClick={() => setSelectedResource(item)}
+                      onClick={() => {
+                        hapticSelection();
+                        setSelectedResource(item);
+                      }}
                       className="text-left flex-1 cursor-pointer"
                     >
                       <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E6E73] mb-1">

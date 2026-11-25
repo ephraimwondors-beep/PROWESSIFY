@@ -1,0 +1,36 @@
+{
+  "appId": "com.prowessify.desktop",
+  "productName": "Prowessify",
+  "artifactName": "Prowessify-Windows.${ext}",
+  "asar": true,
+  "compression": "store",
+  "electronLanguages": ["en-US"],
+  "directories": {
+    "output": "release-win",
+    "buildResources": "public"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "public/pwa-512x512.png",
+    "package.json",
+    "!node_modules/**/*"
+  ],
+  "extraMetadata": {
+    "name": "prowessify",
+    "version": "1.0.0",
+    "main": "electron/main.cjs"
+  },
+  "win": {
+    "target": [
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "signAndEditExecutable": false
+  },
+  "portable": {
+    "artifactName": "Prowessify-Windows.exe"
+  }
+}

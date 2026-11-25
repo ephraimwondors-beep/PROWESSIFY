@@ -14,7 +14,8 @@ import {
   Sparkles,
   Square,
 } from 'lucide-react';
-import { getClientSessionHeaders } from '../lib/apiClient';
+import { getClientSessionHeaders, resolveApiUrl } from '../lib/apiClient';
+import { hapticError, hapticNav, hapticSelection, hapticSuccess } from '../lib/haptics';
 import type {
   AcademicRecord,
   CareerOpportunitiesResponse,
@@ -149,17 +150,20 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
   const handleToggleRecording = async () => {
     setError(null);
     if (isRecording) {
+      hapticNav();
       mediaRecorderRef.current?.stop();
       setIsRecording(false);
       return;
     }
 
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      hapticError();
       setError('Microphone recording is not supported in this browser environment.');
       return;
     }
 
     try {
+      hapticNav();
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaStreamRef.current = stream;
 
@@ -197,7 +201,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             reader.readAsDataURL(audioBlob);
           });
 
-          const resp = await fetch('/api/ai/transcribe', {
+          const resp = await fetch(resolveApiUrl('/api/ai/transcribe'), {
             method: 'POST',
             credentials: 'include',
             headers: getClientSessionHeaders(),
@@ -211,11 +215,14 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
           if (!resp.ok) throw new Error(data.error || 'Audio transcription failed.');
           const transcript = typeof data.transcript === 'string' ? data.transcript.trim() : '';
           if (transcript) {
+            hapticSuccess();
             setQuestion((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
           } else {
+            hapticError();
             setError('Transcription returned empty text. Try speaking closer to the microphone.');
           }
         } catch (err: unknown) {
+          hapticError();
           setError(err instanceof Error ? err.message : 'Unable to transcribe audio.');
         } finally {
           setTranscribing(false);
@@ -230,6 +237,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     } catch (err: unknown) {
       stopRecordingCleanup();
       setIsRecording(false);
+      hapticError();
       setError(
         err instanceof Error
           ? `Microphone access failed: ${err.message}`
@@ -251,7 +259,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     setLoading(true);
 
     try {
-      const resp = await fetch('/api/ai/tutor', {
+      const resp = await fetch(resolveApiUrl('/api/ai/tutor'), {
         method: 'POST',
         credentials: 'include',
         headers: getClientSessionHeaders(),
@@ -291,7 +299,9 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
           sources: safeSources,
         },
       ]);
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setError(err instanceof Error ? err.message : 'Unable to reach AI Tutor.');
     } finally {
       setLoading(false);
@@ -299,6 +309,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
   };
 
   const handleResetChat = () => {
+    hapticSelection();
     setError(null);
     setMessages([buildWelcomeMessage()]);
   };
@@ -310,7 +321,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     setVideoError(null);
     setGeneratingVideo(true);
     try {
-      const resp = await fetch('/api/ai/generate-video', {
+      const resp = await fetch(resolveApiUrl('/api/ai/generate-video'), {
         method: 'POST',
         credentials: 'include',
         headers: getClientSessionHeaders(),
@@ -330,6 +341,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
           mimeType,
           isDataUri: true,
         });
+        hapticSuccess();
       } else if (typeof data.uri === 'string' && isSafeHttpUrl(data.uri)) {
         setGeneratedVideo({
           src: data.uri,
@@ -337,10 +349,12 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
           mimeType,
           isDataUri: false,
         });
+        hapticSuccess();
       } else {
         throw new Error('Video synthesis completed without a valid playback stream.');
       }
     } catch (err: unknown) {
+      hapticError();
       setVideoError(err instanceof Error ? err.message : 'Unable to generate video explainer.');
     } finally {
       setGeneratingVideo(false);
@@ -377,7 +391,10 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                 <button
                   key={val}
                   type="button"
-                  onClick={() => setMode(val)}
+                  onClick={() => {
+                    hapticSelection();
+                    setMode(val);
+                  }}
                   className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     mode === val
                       ? 'bg-[#37003C] text-white shadow-sm'
@@ -400,7 +417,10 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
 
             <button
               type="button"
-              onClick={() => setShowVideoStudio((v) => !v)}
+              onClick={() => {
+                hapticSelection();
+                setShowVideoStudio((v) => !v);
+              }}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[36px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 showVideoStudio
                   ? 'bg-[#37003C] text-white border-[#37003C]'
@@ -461,7 +481,10 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
           <div className="md:col-span-4 flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={() => setUseSearchGrounding((v) => !v)}
+              onClick={() => {
+                hapticSelection();
+                setUseSearchGrounding((v) => !v);
+              }}
               aria-pressed={useSearchGrounding}
               className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap ${
                 useSearchGrounding
@@ -622,7 +645,10 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                 <button
                   key={ratio}
                   type="button"
-                  onClick={() => setVideoAspectRatio(ratio)}
+                  onClick={() => {
+                    hapticSelection();
+                    setVideoAspectRatio(ratio);
+                  }}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                     videoAspectRatio === ratio
                       ? 'bg-[#37003C] text-white'
@@ -772,7 +798,7 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
     setLoading(true);
     setError(null);
     try {
-      const resp = await fetch('/api/ai/career-opportunities', {
+      const resp = await fetch(resolveApiUrl('/api/ai/career-opportunities'), {
         method: 'POST',
         credentials: 'include',
         headers: getClientSessionHeaders(),
@@ -787,7 +813,9 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
       const result = await resp.json();
       if (!resp.ok) throw new Error(result.error || 'Failed to match opportunities.');
       setData(result);
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setError(err instanceof Error ? err.message : 'Unable to fetch career matches.');
     } finally {
       setLoading(false);
@@ -799,7 +827,7 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
     setSearchLoading(true);
     setSearchError(null);
     try {
-      const resp = await fetch('/api/ai/search-grounding', {
+      const resp = await fetch(resolveApiUrl('/api/ai/search-grounding'), {
         method: 'POST',
         credentials: 'include',
         headers: getClientSessionHeaders(),
@@ -828,7 +856,9 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
         answer: typeof result.answer === 'string' ? result.answer : '',
         sources: safeSources,
       });
+      hapticSuccess();
     } catch (err: unknown) {
+      hapticError();
       setSearchError(err instanceof Error ? err.message : 'Unable to verify live opportunities.');
     } finally {
       setSearchLoading(false);
@@ -930,6 +960,7 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
               key={preset}
               type="button"
               onClick={() => {
+                hapticSelection();
                 setSearchQuery(preset);
                 runLiveSearch(preset);
               }}

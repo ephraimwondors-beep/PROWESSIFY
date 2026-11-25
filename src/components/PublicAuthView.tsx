@@ -12,6 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { listInstitutions, type RegisterAccountInput } from '../lib/apiClient';
+import { hapticNav, hapticSelection } from '../lib/haptics';
 import type {
   AccessibilityMode,
   CurriculumSystem,
@@ -158,6 +159,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
           <button
             type="button"
             onClick={() => {
+              hapticNav();
               setMode('welcome');
               setCategory(null);
             }}
@@ -174,14 +176,20 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#6E6E73]">
             <a
               href="#philosophy"
-              onClick={() => setMode('welcome')}
+              onClick={() => {
+                hapticNav();
+                setMode('welcome');
+              }}
               className="hover:text-[#37003C] transition-colors whitespace-nowrap shrink-0"
             >
               Philosophy
             </a>
             <a
               href="#comparison"
-              onClick={() => setMode('welcome')}
+              onClick={() => {
+                hapticNav();
+                setMode('welcome');
+              }}
               className="hover:text-[#37003C] transition-colors whitespace-nowrap shrink-0"
             >
               Beyond Grades
@@ -189,6 +197,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
             <button
               type="button"
               onClick={() => {
+                hapticNav();
                 setMode('register');
                 setCategory(null);
               }}
@@ -200,7 +209,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setMode('login')}
+              onClick={() => {
+                hapticNav();
+                setMode('login');
+              }}
               className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 mode === 'login' ? 'text-[#37003C] font-semibold' : 'hover:text-[#37003C]'
               }`}
@@ -213,7 +225,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
             <PWAInstallButton />
             <button
               type="button"
-              onClick={() => setMode('login')}
+              onClick={() => {
+                hapticNav();
+                setMode('login');
+              }}
               className="px-4 py-2 min-h-[40px] text-xs sm:text-sm font-semibold bg-[#37003C] text-white rounded-xl hover:bg-[#240028] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Log In
@@ -249,6 +264,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     <button
                       type="button"
                       onClick={() => {
+                        hapticNav();
                         setMode('register');
                         setCategory(null);
                       }}
@@ -259,7 +275,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setMode('login')}
+                      onClick={() => {
+                        hapticNav();
+                        setMode('login');
+                      }}
                       className="inline-flex items-center justify-center px-6 py-3 min-h-[48px] text-sm font-semibold text-white bg-white/10 border border-white/20 rounded-xl hover:bg-white/18 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Log In
@@ -309,7 +328,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 <div className="flex items-center gap-1 p-1 bg-[#F5F5F7] rounded-xl self-start overflow-x-auto max-w-full">
                   <button
                     type="button"
-                    onClick={() => setCompareFocus('both')}
+                    onClick={() => {
+                      hapticSelection();
+                      setCompareFocus('both');
+                    }}
                     className={`px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                       compareFocus === 'both'
                         ? 'bg-white text-[#37003C] shadow-sm'
@@ -320,7 +342,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setCompareFocus('studentA')}
+                    onClick={() => {
+                      hapticSelection();
+                      setCompareFocus('studentA');
+                    }}
                     className={`px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                       compareFocus === 'studentA'
                         ? 'bg-white text-[#37003C] shadow-sm'
@@ -331,7 +356,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setCompareFocus('studentB')}
+                    onClick={() => {
+                      hapticSelection();
+                      setCompareFocus('studentB');
+                    }}
                     className={`px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                       compareFocus === 'studentB'
                         ? 'bg-white text-[#37003C] shadow-sm'
@@ -494,7 +522,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               {category && (
                 <button
                   type="button"
-                  onClick={() => setCategory(null)}
+                  onClick={() => {
+                    hapticSelection();
+                    setCategory(null);
+                  }}
                   className="px-3 py-2 min-h-[40px] text-xs font-semibold text-[#37003C] bg-[#37003C]/8 rounded-xl hover:bg-[#37003C]/14 cursor-pointer shrink-0"
                 >
                   Change Role
@@ -535,7 +566,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => setCategory(opt.id)}
+                      onClick={() => {
+                        hapticSelection();
+                        setCategory(opt.id);
+                      }}
                       className="text-left p-5 min-h-[120px] rounded-2xl bg-[#F5F5F7] border border-black/[0.06] hover:border-[#37003C] hover:bg-[#37003C]/[0.04] transition-all space-y-2 cursor-pointer"
                     >
                       <div className="w-9 h-9 rounded-xl bg-[#37003C] text-[#00FF85] flex items-center justify-center">
@@ -964,7 +998,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
           <span>Prowessify Educational Ecosystem · Dedicated Server &amp; Mobile PWA</span>
           <button
             type="button"
-            onClick={onNavigateDeveloper}
+            onClick={() => {
+              hapticNav();
+              onNavigateDeveloper();
+            }}
             className="inline-flex items-center gap-1.5 text-[#6E6E73] hover:text-[#37003C] font-medium cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" />
@@ -982,6 +1019,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
           <button
             type="button"
             onClick={() => {
+              hapticNav();
               setMode('welcome');
               setCategory(null);
             }}
@@ -995,6 +1033,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
           <button
             type="button"
             onClick={() => {
+              hapticNav();
               setMode('register');
               setCategory(null);
             }}
@@ -1007,7 +1046,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => setMode('login')}
+            onClick={() => {
+              hapticNav();
+              setMode('login');
+            }}
             className={`flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
               mode === 'login' ? 'text-[#37003C] bg-[#37003C]/8' : 'text-[#6E6E73]'
             }`}

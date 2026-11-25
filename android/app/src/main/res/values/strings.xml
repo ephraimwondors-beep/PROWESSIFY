@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Prowessify</string>
+    <string name="title_activity_main">Prowessify</string>
+    <string name="package_name">com.prowessify.app</string>
+    <string name="custom_url_scheme">com.prowessify.app</string>
+</resources>
