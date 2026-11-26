@@ -175,16 +175,6 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#6E6E73]">
             <a
-              href="#philosophy"
-              onClick={() => {
-                hapticNav();
-                setMode('welcome');
-              }}
-              className="hover:text-[#37003C] transition-colors whitespace-nowrap shrink-0"
-            >
-              Philosophy
-            </a>
-            <a
               href="#comparison"
               onClick={() => {
                 hapticNav();
