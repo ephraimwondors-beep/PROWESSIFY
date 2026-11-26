@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   BookOpen,
+  Download,
   LayoutDashboard,
   LogOut,
   ShieldAlert,
@@ -12,7 +13,9 @@ import { DeveloperConsoleApp } from './components/DeveloperConsoleApp';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ParentPortalView, TeacherPortalView } from './components/ParentTeacherPortals';
 import { PublicAuthView } from './components/PublicAuthView';
-import { OfflineIndicator, PWAInstallButton } from './components/PWAComponents';
+import { DownloadAppsPanel, OfflineIndicator, PWAInstallButton } from './components/PWAComponents';
+import { isDesktopApp } from './lib/apiClient';
+import { Capacitor } from '@capacitor/core';
 import { ResourceLibraryView } from './components/ResourceLibraryView';
 import { SchoolAdminPortalView } from './components/SchoolAdminPortalView';
 import { StudentWorkspace } from './components/StudentWorkspace';
@@ -39,7 +42,7 @@ import type {
 } from './types/prowessify';
 
 type AppSurface = 'public' | 'developer';
-type PublicView = 'portal' | 'student_studio' | 'library';
+type PublicView = 'portal' | 'student_studio' | 'library' | 'downloads';
 
 function getInitialSurface(): AppSurface {
   if (typeof window !== 'undefined' && window.location.pathname.startsWith('/developer')) {
@@ -340,11 +343,28 @@ function ProwessifyAppInner() {
                 <BookOpen className="w-3.5 h-3.5" />
                 {t(language, 'navLibrary')}
               </button>
+              {!Capacitor.isNativePlatform() && !isDesktopApp() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapticNav();
+                    setPublicView('downloads');
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
+                    publicView === 'downloads'
+                      ? 'bg-white text-[#37003C] shadow-sm'
+                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                  }`}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Get App
+                </button>
+              )}
             </nav>
 
             {/* Right: Install App & Sign Out */}
             <div className="flex items-center gap-2 shrink-0">
-              <PWAInstallButton />
+              <PWAInstallButton onOpenDedicatedDownloads={() => setPublicView('downloads')} />
               <button
                 type="button"
                 onClick={handleSignOut}
@@ -397,6 +417,9 @@ function ProwessifyAppInner() {
               </select>
             </div>
           </div>
+
+          {/* Dedicated Downloads View */}
+          {publicView === 'downloads' && <DownloadAppsPanel layout="section" />}
 
           {/* Resource Library View */}
           {publicView === 'library' && (
@@ -601,6 +624,21 @@ function ProwessifyAppInner() {
               <BookOpen className="w-4 h-4 mb-0.5" />
               {t(language, 'navLibrary')}
             </button>
+            {!Capacitor.isNativePlatform() && !isDesktopApp() && (
+              <button
+                type="button"
+                onClick={() => {
+                  hapticNav();
+                  setPublicView('downloads');
+                }}
+                className={`flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
+                  publicView === 'downloads' ? 'text-[#37003C] bg-[#37003C]/8' : 'text-[#6E6E73]'
+                }`}
+              >
+                <Download className="w-4 h-4 mb-0.5" />
+                Get App
+              </button>
+            )}
             <button
               type="button"
               onClick={handleSignOut}

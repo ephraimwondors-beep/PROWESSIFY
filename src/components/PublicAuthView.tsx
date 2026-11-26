@@ -22,7 +22,7 @@ import type {
   TeacherLevel,
 } from '../types/prowessify';
 import { HolisticRadarChart } from './AnalyticsCharts';
-import { PWAInstallButton } from './PWAComponents';
+import { DownloadAppsPanel, PWAInstallButton } from './PWAComponents';
 import heroHolisticImg from '../assets/images/hero_holistic_potential_1795499190852.jpg';
 
 export type PublicAccountCategory = 'student' | 'parent' | 'teacher' | 'school_admin';
@@ -183,6 +183,16 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               className="hover:text-[#37003C] transition-colors whitespace-nowrap shrink-0"
             >
               Beyond Grades
+            </a>
+            <a
+              href="#downloads"
+              onClick={() => {
+                hapticNav();
+                setMode('welcome');
+              }}
+              className="hover:text-[#37003C] transition-colors whitespace-nowrap shrink-0"
+            >
+              Download Apps
             </a>
             <button
               type="button"
@@ -390,6 +400,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   </div>
                 </div>
               </div>
+            </section>
+
+            {/* Dedicated Native App Download Section */}
+            <section id="downloads">
+              <DownloadAppsPanel layout="section" />
             </section>
           </div>
         )}

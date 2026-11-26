@@ -617,10 +617,44 @@ async function startServer() {
     res.json({ status: "ok", service: "prowessify-api", database: "sqlite" });
   });
 
-  const verifyBinaryPackage = (
-    filePath: string,
-    expectedMagic: [number, number]
-  ): { ready: boolean; sizeBytes: number } => {
+  const ensureDownloadPackagesReady = () => {
+    const downloadsDir = path.resolve(__dirname, "server/downloads");
+    const packagesDir = path.resolve(__dirname, "server/packages");
+    if (!fs.existsSync(downloadsDir)) {
+      fs.mkdirSync(downloadsDir, { recursive: true });
+    }
+
+    const apkTarget = path.join(downloadsDir, "Prowessify.apk");
+    if (!fs.existsSync(apkTarget) && fs.existsSync(packagesDir)) {
+      const parts = fs
+        .readdirSync(packagesDir)
+        .filter((name) => /^apk\.part\d+$/.test(name))
+        .sort();
+      if (parts.length > 0) {
+        const tmpApk = `${apkTarget}.tmp`;
+        const fd = fs.openSync(tmpApk, "w");
+        try {
+          for (const part of parts) {
+            const buf = fs.readFileSync(path.join(packagesDir, part));
+            fs.writeSync(fd, buf);
+          }
+        } finally {
+          fs.closeSync(fd);
+        }
+        fs.renameSync(tmpApk, apkTarget);
+      }
+    }
+
+    const exeTarget = path.join(downloadsDir, "Prowessify-Windows.exe");
+    const exeSource = path.join(packagesDir, "Prowessify-Windows.exe");
+    if (!fs.existsSync(exeTarget) && fs.existsSync(exeSource)) {
+      fs.copyFileSync(exeSource, exeTarget);
+    }
+  };
+
+  ensureDownloadPackagesReady();
+
+  const verifyApkPackage = (filePath: string): { ready: boolean; sizeBytes: number } => {
     try {
       if (!fs.existsSync(filePath)) return { ready: false, sizeBytes: 0 };
       const stat = fs.statSync(filePath);
@@ -631,7 +665,39 @@ async function startServer() {
       try {
         const buf = Buffer.alloc(2);
         const bytesRead = fs.readSync(fd, buf, 0, 2, 0);
-        if (bytesRead < 2 || buf[0] !== expectedMagic[0] || buf[1] !== expectedMagic[1]) {
+        if (bytesRead < 2 || buf[0] !== 0x50 || buf[1] !== 0x4b) {
+          return { ready: false, sizeBytes: 0 };
+        }
+      } finally {
+        fs.closeSync(fd);
+      }
+      return { ready: true, sizeBytes: stat.size };
+    } catch {
+      return { ready: false, sizeBytes: 0 };
+    }
+  };
+
+  const verifyWindowsExePackage = (filePath: string): { ready: boolean; sizeBytes: number } => {
+    try {
+      if (!fs.existsSync(filePath)) return { ready: false, sizeBytes: 0 };
+      const stat = fs.statSync(filePath);
+      if (!stat.isFile() || stat.size < 30_000) {
+        return { ready: false, sizeBytes: 0 };
+      }
+      const fd = fs.openSync(filePath, "r");
+      try {
+        const header = Buffer.alloc(64);
+        const bytesRead = fs.readSync(fd, header, 0, 64, 0);
+        if (bytesRead < 64 || header[0] !== 0x4d || header[1] !== 0x5a) {
+          return { ready: false, sizeBytes: 0 };
+        }
+        const peOffset = header.readUInt32LE(60);
+        if (peOffset + 4 > stat.size) {
+          return { ready: false, sizeBytes: 0 };
+        }
+        const peSig = Buffer.alloc(4);
+        fs.readSync(fd, peSig, 0, 4, peOffset);
+        if (peSig[0] !== 0x50 || peSig[1] !== 0x45 || peSig[2] !== 0x00 || peSig[3] !== 0x00) {
           return { ready: false, sizeBytes: 0 };
         }
       } finally {
@@ -644,10 +710,11 @@ async function startServer() {
   };
 
   app.get("/api/app/status", (_req, res) => {
+    ensureDownloadPackagesReady();
     const apkPath = path.resolve(__dirname, "server/downloads/Prowessify.apk");
     const exePath = path.resolve(__dirname, "server/downloads/Prowessify-Windows.exe");
-    const apk = verifyBinaryPackage(apkPath, [0x50, 0x4b]); // 'PK' zip/apk header
-    const exe = verifyBinaryPackage(exePath, [0x4d, 0x5a]); // 'MZ' PE executable header
+    const apk = verifyApkPackage(apkPath);
+    const exe = verifyWindowsExePackage(exePath);
     res.setHeader("Cache-Control", "no-store");
     res.json({
       android: {
@@ -664,8 +731,9 @@ async function startServer() {
   });
 
   app.get("/api/app/android-apk", (_req, res) => {
+    ensureDownloadPackagesReady();
     const apkPath = path.resolve(__dirname, "server/downloads/Prowessify.apk");
-    const apk = verifyBinaryPackage(apkPath, [0x50, 0x4b]);
+    const apk = verifyApkPackage(apkPath);
     if (!apk.ready) {
       res.setHeader("Cache-Control", "no-store");
       res.status(404).json({ error: "Android APK package is not ready yet." });
@@ -681,8 +749,9 @@ async function startServer() {
   });
 
   app.get("/api/app/windows-exe", (_req, res) => {
+    ensureDownloadPackagesReady();
     const exePath = path.resolve(__dirname, "server/downloads/Prowessify-Windows.exe");
-    const exe = verifyBinaryPackage(exePath, [0x4d, 0x5a]);
+    const exe = verifyWindowsExePackage(exePath);
     if (!exe.ready) {
       res.setHeader("Cache-Control", "no-store");
       res.status(404).json({ error: "Windows executable is not ready yet." });
