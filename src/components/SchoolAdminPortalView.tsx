@@ -6,6 +6,7 @@ import {
   GraduationCap,
   Plus,
   RefreshCw,
+  Search,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -15,7 +16,7 @@ import {
   updateInstitutionStaffMember,
   updateInstitutionStructure,
 } from '../lib/apiClient';
-import { hapticNav, hapticSelection, hapticSuccess } from '../lib/haptics';
+import { hapticError, hapticNav, hapticSelection, hapticSuccess } from '../lib/haptics';
 import {
   TEACHER_LEVEL_LABELS,
   type Institution,
@@ -45,6 +46,8 @@ export const SchoolAdminPortalView: React.FC<SchoolAdminPortalViewProps> = ({
 
   const [newDepartment, setNewDepartment] = useState('');
   const [newClass, setNewClass] = useState('');
+  const [studentSearch, setStudentSearch] = useState('');
+  const [studentCurriculum, setStudentCurriculum] = useState('ALL');
 
   const loadData = async () => {
     setLoading(true);
@@ -81,28 +84,51 @@ export const SchoolAdminPortalView: React.FC<SchoolAdminPortalViewProps> = ({
   const handleAddDepartment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!institution || !newDepartment.trim()) return;
-    const updated = Array.from(new Set([...(institution.departments || []), newDepartment.trim()]));
-    await updateInstitutionStructure(institution.id, { departments: updated });
-    setNewDepartment('');
-    setStatusMsg('Department added to institution structure.');
-    await loadData();
-    hapticSuccess();
+    setErrorMsg(null);
+    try {
+      const updated = Array.from(new Set([...(institution.departments || []), newDepartment.trim()]));
+      await updateInstitutionStructure(institution.id, { departments: updated });
+      setNewDepartment('');
+      setStatusMsg('Department added to institution structure.');
+      await loadData();
+      hapticSuccess();
+    } catch (err: unknown) {
+      hapticError();
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to add department.');
+    }
   };
 
   const handleAddClass = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!institution || !newClass.trim()) return;
-    const updated = Array.from(new Set([...(institution.classes || []), newClass.trim()]));
-    await updateInstitutionStructure(institution.id, { classes: updated });
-    setNewClass('');
-    setStatusMsg('Class cohort added to institution structure.');
-    await loadData();
-    hapticSuccess();
+    setErrorMsg(null);
+    try {
+      const updated = Array.from(new Set([...(institution.classes || []), newClass.trim()]));
+      await updateInstitutionStructure(institution.id, { classes: updated });
+      setNewClass('');
+      setStatusMsg('Class cohort added to institution structure.');
+      await loadData();
+      hapticSuccess();
+    } catch (err: unknown) {
+      hapticError();
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to add class cohort.');
+    }
   };
 
   const teachers = staffAndStudents.filter((u) => u.role === 'teacher');
   const studentAccounts = staffAndStudents.filter((u) => u.role === 'student');
   const pendingCount = staffAndStudents.filter((u) => u.verificationStatus === 'pending').length;
+
+  const normalizedStudentSearch = studentSearch.trim().toLowerCase();
+  const filteredStudents = students.filter((st) => {
+    const matchesCurr = studentCurriculum === 'ALL' || st.curriculum === studentCurriculum;
+    const matchesQuery =
+      !normalizedStudentSearch ||
+      st.fullName.toLowerCase().includes(normalizedStudentSearch) ||
+      st.gradeLevel.toLowerCase().includes(normalizedStudentSearch) ||
+      st.linkCode.toLowerCase().includes(normalizedStudentSearch);
+    return matchesCurr && matchesQuery;
+  });
 
   return (
     <div className="space-y-6">
@@ -389,13 +415,47 @@ export const SchoolAdminPortalView: React.FC<SchoolAdminPortalViewProps> = ({
 
           {/* Institutional Student Holistic Overview */}
           <div className="apple-card p-6 space-y-4">
-            <h2 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-              <GraduationCap className="w-4 h-4 text-[#37003C]" />
-              Institutional Student Records ({students.length})
-            </h2>
-            {students.length === 0 ? (
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <h2 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
+                <GraduationCap className="w-4 h-4 text-[#37003C]" />
+                Institutional Student Records ({filteredStudents.length})
+              </h2>
+              {students.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-[#6E6E73] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={studentSearch}
+                      onChange={(e) => setStudentSearch(e.target.value)}
+                      placeholder="Search learner or grade..."
+                      className="pl-8 pr-3 py-2 min-h-[40px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl w-52"
+                    />
+                  </div>
+                  <select
+                    value={studentCurriculum}
+                    onChange={(e) => {
+                      hapticSelection();
+                      setStudentCurriculum(e.target.value);
+                    }}
+                    aria-label="Filter institution students by curriculum"
+                    className="px-3.5 py-2 min-h-[40px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  >
+                    <option value="ALL">All Curricula</option>
+                    <option value="CBC">CBC</option>
+                    <option value="8-4-4">8-4-4</option>
+                    <option value="IGCSE">IGCSE</option>
+                    <option value="IB">IB</option>
+                    <option value="National Standard">National Standard</option>
+                  </select>
+                </div>
+              )}
+            </div>
+            {filteredStudents.length === 0 ? (
               <p className="text-sm text-[#6E6E73] py-4">
-                No student holistic profiles linked to this institution yet.
+                {students.length === 0
+                  ? 'No student holistic profiles linked to this institution yet.'
+                  : 'No institutional students match your filter.'}
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -410,7 +470,7 @@ export const SchoolAdminPortalView: React.FC<SchoolAdminPortalViewProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-black/[0.06]">
-                    {students.map((st) => (
+                    {filteredStudents.map((st) => (
                       <tr key={st.id} className="hover:bg-[#F5F5F7]/70 transition-colors">
                         <td className="py-3.5 pr-4">
                           <p className="font-semibold text-[#1D1D1F]">{st.fullName}</p>

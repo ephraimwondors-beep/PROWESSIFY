@@ -31,6 +31,7 @@
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
   .font-mono, .tabular-nums {
@@ -91,6 +92,22 @@
 @media print {
   .no-print {
     display: none !important;
+  }
+  body.printing-transcript .transcript-hide-on-print {
+    display: none !important;
+  }
+  body.printing-transcript .transcript-modal-backdrop {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  body.printing-transcript .transcript-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
   }
   body {
     background: #ffffff !important;

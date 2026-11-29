@@ -6,6 +6,7 @@ import {
   GraduationCap,
   Link2,
   Plus,
+  Search,
   ShieldCheck,
   Sparkles,
   Users,
@@ -203,9 +204,23 @@ export const ParentPortalView: React.FC<ParentPortalProps> = ({
                 <button
                   type="button"
                   onClick={async () => {
-                    await toggleParentalConsent(child.id, !child.parentalConsentVerified);
-                    await onRefreshStudents();
-                    hapticSuccess();
+                    setErrorMsg(null);
+                    setStatusMsg(null);
+                    try {
+                      await toggleParentalConsent(child.id, !child.parentalConsentVerified);
+                      await onRefreshStudents();
+                      hapticSuccess();
+                      setStatusMsg(
+                        !child.parentalConsentVerified
+                          ? `Verified parental consent for ${child.fullName}.`
+                          : `Updated parental consent for ${child.fullName}.`
+                      );
+                    } catch (err: unknown) {
+                      hapticError();
+                      setErrorMsg(
+                        err instanceof Error ? err.message : 'Unable to update parental consent.'
+                      );
+                    }
                   }}
                   className="px-3.5 py-2 min-h-[44px] text-xs font-semibold text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-xl hover:bg-black/[0.06] cursor-pointer whitespace-nowrap"
                 >
@@ -270,6 +285,10 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
   // Level 5 Principal staff governance
   const [institutionStaff, setInstitutionStaff] = useState<UserAccount[]>([]);
   const [loadingStaff, setLoadingStaff] = useState(false);
+
+  // Cohort roster search & curriculum filter
+  const [rosterSearch, setRosterSearch] = useState('');
+  const [rosterCurriculum, setRosterCurriculum] = useState('ALL');
 
   const loadInstitutionStaff = async () => {
     if (teacherLevel < 5 || !isVerifiedTeacher || !currentUser.institutionId) return;
@@ -359,10 +378,28 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
   };
 
   const handleAttendanceUpdate = async (studentId: string, nextRate: number) => {
-    await updateStudentProfile(studentId, { attendanceRate: nextRate });
-    await onRefreshStudents();
-    hapticSelection();
+    setErrorMsg(null);
+    try {
+      await updateStudentProfile(studentId, { attendanceRate: nextRate });
+      await onRefreshStudents();
+      hapticSelection();
+    } catch (err: unknown) {
+      hapticError();
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to update attendance rate.');
+    }
   };
+
+  const normalizedQuery = rosterSearch.trim().toLowerCase();
+  const filteredRoster = students.filter((st) => {
+    const matchesCurr = rosterCurriculum === 'ALL' || st.curriculum === rosterCurriculum;
+    const matchesSearch =
+      !normalizedQuery ||
+      st.fullName.toLowerCase().includes(normalizedQuery) ||
+      st.gradeLevel.toLowerCase().includes(normalizedQuery) ||
+      st.linkCode.toLowerCase().includes(normalizedQuery) ||
+      (st.institutionName || '').toLowerCase().includes(normalizedQuery);
+    return matchesCurr && matchesSearch;
+  });
 
   const avgAttendance =
     students.length > 0
@@ -817,17 +854,49 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
 
       {/* Cohort Student Roster */}
       <div className="apple-card p-6 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <h2 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
             <GraduationCap className="w-4 h-4 text-[#37003C]" />
-            Student Cohort Roster ({students.length})
+            Student Cohort Roster ({filteredRoster.length})
           </h2>
+          {students.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[#6E6E73] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={rosterSearch}
+                  onChange={(e) => setRosterSearch(e.target.value)}
+                  placeholder="Search name, grade, link code..."
+                  className="pl-8 pr-3 py-2 min-h-[40px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl w-56"
+                />
+              </div>
+              <select
+                value={rosterCurriculum}
+                onChange={(e) => {
+                  hapticSelection();
+                  setRosterCurriculum(e.target.value);
+                }}
+                aria-label="Filter cohort by curriculum"
+                className="px-3.5 py-2 min-h-[40px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+              >
+                <option value="ALL">All Curricula</option>
+                <option value="CBC">CBC</option>
+                <option value="8-4-4">8-4-4</option>
+                <option value="IGCSE">IGCSE</option>
+                <option value="IB">IB</option>
+                <option value="National Standard">National Standard</option>
+              </select>
+            </div>
+          )}
         </div>
 
-        {students.length === 0 ? (
+        {filteredRoster.length === 0 ? (
           <div className="py-10 text-center space-y-2">
             <p className="text-sm text-[#6E6E73]">
-              No students in your cohort yet. Link a learner using their Link Code or load the sample cohort above.
+              {students.length === 0
+                ? 'No students in your cohort yet. Link a learner using their Link Code or load the sample cohort above.'
+                : 'No cohort students match your current search or curriculum filter.'}
             </p>
           </div>
         ) : (
@@ -843,7 +912,7 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/[0.06]">
-                {students.map((st) => (
+                {filteredRoster.map((st) => (
                   <tr key={st.id} className="hover:bg-[#F5F5F7]/70 transition-colors">
                     <td className="py-3.5 pr-4">
                       <p className="font-semibold text-[#1D1D1F]">{st.fullName}</p>

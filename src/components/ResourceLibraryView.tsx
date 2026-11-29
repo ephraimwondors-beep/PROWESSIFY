@@ -36,6 +36,10 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
   const [summary, setSummary] = useState('');
   const [contentMarkdown, setContentMarkdown] = useState('');
   const [saving, setSaving] = useState(false);
+  const [formNotice, setFormNotice] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     try {
@@ -85,6 +89,7 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
   const handleCreateResource = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    setFormNotice(null);
     try {
       await addLearningResource({
         title,
@@ -102,9 +107,14 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
       setShowAddForm(false);
       await onRefresh();
       hapticSuccess();
+      setFormNotice({ type: 'success', message: 'Resource published to library.' });
     } catch (err) {
       hapticError();
-      throw err;
+      setFormNotice({
+        type: 'error',
+        message:
+          err instanceof Error && err.message ? err.message : 'Unable to publish resource.',
+      });
     } finally {
       setSaving(false);
     }
@@ -137,6 +147,25 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
           </button>
         )}
       </div>
+
+      {formNotice && (
+        <div
+          className={`p-4 rounded-2xl text-sm flex items-center justify-between gap-3 ${
+            formNotice.type === 'error'
+              ? 'bg-[#E90052]/10 border border-[#E90052]/25 text-[#A6003A]'
+              : 'bg-[#047857]/10 border border-[#047857]/25 text-[#047857]'
+          }`}
+        >
+          <span>{formNotice.message}</span>
+          <button
+            type="button"
+            onClick={() => setFormNotice(null)}
+            className="text-xs font-semibold hover:underline cursor-pointer shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {showAddForm && (
         <form onSubmit={handleCreateResource} className="apple-card p-6 space-y-4">

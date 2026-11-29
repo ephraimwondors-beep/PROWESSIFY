@@ -1,19 +1,42 @@
 import { Capacitor } from '@capacitor/core';
 import type {
+  AcademicInsightsFocusLens,
+  AcademicInsightsResponse,
   AcademicRecord,
   AccessibilityMode,
   AiDevelopmentReport,
   AuditLog,
+  CareerMilestone,
+  CareerMilestoneCategory,
+  CareerMilestoneStatus,
+  CareerMilestoneTask,
+  ChallengeCategory,
+  ChallengeLeaderboardEntry,
   CommunicationMessage,
   CurriculumSystem,
+  DailyHabit,
   DevelopmentGoal,
   ExtracurricularActivity,
+  FocusSession,
+  GlobalChallenge,
+  GoalStreakCheckin,
+  GrowthNewsletter,
+  HabitCategory,
   Institution,
   InterventionFeedback,
   LearningResource,
   LearningStyleType,
+  MentorshipPostType,
+  MentorshipStatus,
+  PeerMentorshipPost,
   PortfolioItem,
+  SkillCategory,
+  SkillProficiency,
+  SpotlightCategory,
   StudentProfile,
+  StudentSkill,
+  StudentSpotlight,
+  StudyCircle,
   SupportedLanguage,
   SystemConfig,
   TeacherLevel,
@@ -145,6 +168,43 @@ export interface RegisterAccountInput {
   teacherLevel?: TeacherLevel;
   adminPosition?: string;
   schoolRegistrationCode?: string;
+}
+
+export async function fetchSystemHealth(): Promise<{
+  status: string;
+  maintenanceMode?: boolean;
+}> {
+  return apiFetch('/api/health', { method: 'GET' });
+}
+
+export interface PublicImpactMetrics {
+  activeStudents: number;
+  partnerInstitutions: number;
+  verifiedArtifacts: number;
+}
+
+export async function fetchPublicImpact(): Promise<PublicImpactMetrics> {
+  return apiFetch<PublicImpactMetrics>('/api/public/impact', { method: 'GET' });
+}
+
+export interface RoadmapVotesResponse {
+  counts: Record<string, number>;
+  userVotes: string[];
+}
+
+export async function fetchRoadmapVotes(voterId: string): Promise<RoadmapVotesResponse> {
+  const qs = voterId ? `?voterId=${encodeURIComponent(voterId)}` : '';
+  return apiFetch<RoadmapVotesResponse>(`/api/public/roadmap-votes${qs}`, { method: 'GET' });
+}
+
+export async function toggleRoadmapVote(
+  milestoneKey: string,
+  voterId: string
+): Promise<{ milestoneKey: string; voted: boolean; count: number }> {
+  return apiFetch('/api/public/roadmap-votes', {
+    method: 'POST',
+    body: JSON.stringify({ milestoneKey, voterId }),
+  });
 }
 
 export async function fetchCurrentSession(): Promise<{
@@ -357,10 +417,16 @@ export interface StudentBundle {
   academics: AcademicRecord[];
   extracurriculars: ExtracurricularActivity[];
   goals: DevelopmentGoal[];
+  habits: DailyHabit[];
+  goalStreakCheckins: GoalStreakCheckin[];
+  skills: StudentSkill[];
+  careerMilestones: CareerMilestone[];
+  focusSessions: FocusSession[];
   portfolioItems: PortfolioItem[];
   messages: CommunicationMessage[];
   feedback: InterventionFeedback[];
   aiReports: AiDevelopmentReport[];
+  newsletters: GrowthNewsletter[];
 }
 
 export async function fetchStudentBundle(studentId: string): Promise<StudentBundle> {
@@ -489,6 +555,96 @@ export async function addPortfolioItem(
   return data.id;
 }
 
+export async function verifyPortfolioItem(
+  studentId: string,
+  itemId: string,
+  verified: boolean
+): Promise<void> {
+  await apiFetch(
+    `/api/students/${encodeURIComponent(studentId)}/portfolio/${encodeURIComponent(itemId)}/verify`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ verified }),
+    }
+  );
+}
+
+export async function deletePortfolioItem(studentId: string, itemId: string): Promise<void> {
+  await apiFetch(
+    `/api/students/${encodeURIComponent(studentId)}/portfolio/${encodeURIComponent(itemId)}`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({}),
+    }
+  );
+}
+
+export async function addStudentSkill(
+  studentId: string,
+  payload: {
+    name: string;
+    category: SkillCategory;
+    proficiency: SkillProficiency;
+    evidenceTitle?: string;
+    evidenceUrl?: string;
+    evidenceNote?: string;
+  }
+): Promise<StudentSkill> {
+  const data = await apiFetch<{ skill: StudentSkill }>(
+    `/api/students/${encodeURIComponent(studentId)}/skills`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+  return data.skill;
+}
+
+export async function updateStudentSkill(
+  studentId: string,
+  skillId: string,
+  patch: Partial<{
+    proficiency: SkillProficiency;
+    evidenceTitle: string;
+    evidenceUrl: string;
+    evidenceNote: string;
+  }>
+): Promise<StudentSkill> {
+  const data = await apiFetch<{ skill: StudentSkill }>(
+    `/api/students/${encodeURIComponent(studentId)}/skills/${encodeURIComponent(skillId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }
+  );
+  return data.skill;
+}
+
+export async function verifyStudentSkill(
+  studentId: string,
+  skillId: string,
+  verified: boolean
+): Promise<StudentSkill> {
+  const data = await apiFetch<{ skill: StudentSkill }>(
+    `/api/students/${encodeURIComponent(studentId)}/skills/${encodeURIComponent(skillId)}/verify`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ verified }),
+    }
+  );
+  return data.skill;
+}
+
+export async function deleteStudentSkill(studentId: string, skillId: string): Promise<void> {
+  await apiFetch(
+    `/api/students/${encodeURIComponent(studentId)}/skills/${encodeURIComponent(skillId)}`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({}),
+    }
+  );
+}
+
 export async function addDevelopmentGoal(
   studentId: string,
   goal: {
@@ -520,6 +676,378 @@ export async function updateGoalProgress(
       body: JSON.stringify({ progress }),
     }
   );
+}
+
+export async function deleteDevelopmentGoal(studentId: string, goalId: string): Promise<void> {
+  await apiFetch(
+    `/api/students/${encodeURIComponent(studentId)}/goals/${encodeURIComponent(goalId)}`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({}),
+    }
+  );
+}
+
+export async function toggleGoalStreakDate(
+  studentId: string,
+  payload: {
+    date: string;
+    completed?: boolean;
+    goalIds?: string[];
+    note?: string;
+  }
+): Promise<GoalStreakCheckin[]> {
+  const data = await apiFetch<{ goalStreakCheckins: GoalStreakCheckin[] }>(
+    `/api/students/${encodeURIComponent(studentId)}/goal-streak/toggle`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+  return data.goalStreakCheckins;
+}
+
+export async function addDailyHabit(
+  studentId: string,
+  habit: {
+    title: string;
+    category: HabitCategory;
+    cueOrTime: string;
+    targetDaysPerWeek: number;
+  }
+): Promise<DailyHabit> {
+  const data = await apiFetch<{ habit: DailyHabit }>(
+    `/api/students/${encodeURIComponent(studentId)}/habits`,
+    {
+      method: 'POST',
+      body: JSON.stringify(habit),
+    }
+  );
+  return data.habit;
+}
+
+export async function toggleDailyHabitDate(
+  studentId: string,
+  habitId: string,
+  date: string,
+  completed?: boolean
+): Promise<DailyHabit> {
+  const data = await apiFetch<{ habit: DailyHabit }>(
+    `/api/students/${encodeURIComponent(studentId)}/habits/${encodeURIComponent(habitId)}/toggle`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ date, completed }),
+    }
+  );
+  return data.habit;
+}
+
+export async function deleteDailyHabit(studentId: string, habitId: string): Promise<void> {
+  await apiFetch(
+    `/api/students/${encodeURIComponent(studentId)}/habits/${encodeURIComponent(habitId)}`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({}),
+    }
+  );
+}
+
+export async function addCareerMilestone(
+  studentId: string,
+  milestone: {
+    title: string;
+    careerTrack: string;
+    category: CareerMilestoneCategory;
+    targetDate: string;
+    progress?: number;
+    status?: CareerMilestoneStatus;
+    notes?: string;
+    evidenceUrl?: string;
+    tasks?: CareerMilestoneTask[];
+  }
+): Promise<CareerMilestone> {
+  const data = await apiFetch<{ milestone: CareerMilestone }>(
+    `/api/students/${encodeURIComponent(studentId)}/career-milestones`,
+    {
+      method: 'POST',
+      body: JSON.stringify(milestone),
+    }
+  );
+  return data.milestone;
+}
+
+export async function updateCareerMilestone(
+  studentId: string,
+  milestoneId: string,
+  patch: {
+    progress?: number;
+    status?: CareerMilestoneStatus;
+    notes?: string;
+    evidenceUrl?: string;
+    targetDate?: string;
+    tasks?: CareerMilestoneTask[];
+  }
+): Promise<CareerMilestone> {
+  const data = await apiFetch<{ milestone: CareerMilestone }>(
+    `/api/students/${encodeURIComponent(studentId)}/career-milestones/${encodeURIComponent(milestoneId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }
+  );
+  return data.milestone;
+}
+
+export async function deleteCareerMilestone(
+  studentId: string,
+  milestoneId: string
+): Promise<void> {
+  await apiFetch(
+    `/api/students/${encodeURIComponent(studentId)}/career-milestones/${encodeURIComponent(milestoneId)}`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({}),
+    }
+  );
+}
+
+export async function listStudyCircles(): Promise<StudyCircle[]> {
+  const data = await apiFetch<{ circles: StudyCircle[] }>('/api/study-circles', {
+    method: 'GET',
+  });
+  return data.circles;
+}
+
+export async function createStudyCircle(payload: {
+  name: string;
+  subject: string;
+  curriculum: string;
+  focusTags: string[];
+  meetingCadence: string;
+  description: string;
+  maxMembers?: number;
+}): Promise<StudyCircle> {
+  const data = await apiFetch<{ circle: StudyCircle }>('/api/study-circles', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return data.circle;
+}
+
+export async function joinStudyCircle(circleId: string): Promise<StudyCircle> {
+  const data = await apiFetch<{ circle: StudyCircle }>(
+    `/api/study-circles/${encodeURIComponent(circleId)}/join`,
+    {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }
+  );
+  return data.circle;
+}
+
+export async function leaveStudyCircle(circleId: string): Promise<StudyCircle> {
+  const data = await apiFetch<{ circle: StudyCircle }>(
+    `/api/study-circles/${encodeURIComponent(circleId)}/join`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({}),
+    }
+  );
+  return data.circle;
+}
+
+export async function deleteStudyCircle(circleId: string): Promise<void> {
+  await apiFetch(`/api/study-circles/${encodeURIComponent(circleId)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({}),
+  });
+}
+
+// --- Peer Mentorship ---
+export async function listPeerMentorshipPosts(): Promise<PeerMentorshipPost[]> {
+  const data = await apiFetch<{ posts: PeerMentorshipPost[] }>('/api/peer-mentorship', {
+    method: 'GET',
+  });
+  return data.posts;
+}
+
+export async function createPeerMentorshipPost(payload: {
+  postType: MentorshipPostType;
+  subject: string;
+  curriculum: string;
+  topicSummary: string;
+  availability: string;
+}): Promise<PeerMentorshipPost> {
+  const data = await apiFetch<{ post: PeerMentorshipPost }>('/api/peer-mentorship', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return data.post;
+}
+
+export async function acceptPeerMentorshipPost(postId: string): Promise<PeerMentorshipPost> {
+  const data = await apiFetch<{ post: PeerMentorshipPost }>(
+    `/api/peer-mentorship/${encodeURIComponent(postId)}/accept`,
+    {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }
+  );
+  return data.post;
+}
+
+export async function updatePeerMentorshipStatus(
+  postId: string,
+  status: MentorshipStatus
+): Promise<PeerMentorshipPost> {
+  const data = await apiFetch<{ post: PeerMentorshipPost }>(
+    `/api/peer-mentorship/${encodeURIComponent(postId)}/status`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }
+  );
+  return data.post;
+}
+
+export async function deletePeerMentorshipPost(postId: string): Promise<void> {
+  await apiFetch(`/api/peer-mentorship/${encodeURIComponent(postId)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({}),
+  });
+}
+
+// --- Focus Timer / Deep Work Sessions ---
+export async function logFocusSession(
+  studentId: string,
+  payload: {
+    subject: string;
+    sessionLabel: string;
+    durationMinutes: number;
+    sessionMode: FocusSession['sessionMode'];
+    completedAt?: string;
+  }
+): Promise<FocusSession> {
+  const data = await apiFetch<{ session: FocusSession }>(
+    `/api/students/${encodeURIComponent(studentId)}/focus-sessions`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+  return data.session;
+}
+
+export async function deleteFocusSession(studentId: string, sessionId: string): Promise<void> {
+  await apiFetch(
+    `/api/students/${encodeURIComponent(studentId)}/focus-sessions/${encodeURIComponent(sessionId)}`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({}),
+    }
+  );
+}
+
+// --- Student Spotlight ---
+export async function listStudentSpotlights(): Promise<StudentSpotlight[]> {
+  const data = await apiFetch<{ spotlights: StudentSpotlight[] }>('/api/student-spotlights', {
+    method: 'GET',
+  });
+  return data.spotlights;
+}
+
+export async function createStudentSpotlight(payload: {
+  title: string;
+  category: SpotlightCategory;
+  curriculum: string;
+  summary: string;
+  impactMetric: string;
+  artifactUrl?: string;
+  studentName?: string;
+}): Promise<StudentSpotlight> {
+  const data = await apiFetch<{ spotlight: StudentSpotlight }>('/api/student-spotlights', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return data.spotlight;
+}
+
+export async function toggleSpotlightApplause(spotlightId: string): Promise<StudentSpotlight> {
+  const data = await apiFetch<{ spotlight: StudentSpotlight }>(
+    `/api/student-spotlights/${encodeURIComponent(spotlightId)}/applaud`,
+    {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }
+  );
+  return data.spotlight;
+}
+
+export async function deleteStudentSpotlight(spotlightId: string): Promise<void> {
+  await apiFetch(`/api/student-spotlights/${encodeURIComponent(spotlightId)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({}),
+  });
+}
+
+// --- Global Challenges & Friendly Leaderboard ---
+export interface GlobalChallengesResponse {
+  challenges: GlobalChallenge[];
+  leaderboard: ChallengeLeaderboardEntry[];
+}
+
+export async function fetchGlobalChallenges(): Promise<GlobalChallengesResponse> {
+  return apiFetch<GlobalChallengesResponse>('/api/global-challenges', {
+    method: 'GET',
+  });
+}
+
+export async function createGlobalChallenge(payload: {
+  title: string;
+  category: ChallengeCategory;
+  weekLabel: string;
+  unitLabel: string;
+  targetValue: number;
+  xpReward: number;
+  description: string;
+  endsAt?: string;
+}): Promise<GlobalChallengesResponse> {
+  return apiFetch<GlobalChallengesResponse>('/api/global-challenges', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function joinGlobalChallenge(
+  challengeId: string
+): Promise<GlobalChallengesResponse> {
+  return apiFetch<GlobalChallengesResponse>(
+    `/api/global-challenges/${encodeURIComponent(challengeId)}/join`,
+    {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }
+  );
+}
+
+export async function updateGlobalChallengeProgress(
+  challengeId: string,
+  progressValue: number
+): Promise<GlobalChallengesResponse> {
+  return apiFetch<GlobalChallengesResponse>(
+    `/api/global-challenges/${encodeURIComponent(challengeId)}/progress`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ progressValue }),
+    }
+  );
+}
+
+export async function populateStarterSample(studentId: string): Promise<void> {
+  await apiFetch(`/api/students/${encodeURIComponent(studentId)}/starter-sample`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
 }
 
 export async function sendCommunicationMessage(
@@ -714,3 +1242,30 @@ export async function listAuditLogs(): Promise<AuditLog[]> {
   });
   return data.auditLogs;
 }
+
+export async function fetchAcademicAiInsights(params: {
+  studentId: string;
+  focusLens: AcademicInsightsFocusLens;
+  language: SupportedLanguage;
+}): Promise<AcademicInsightsResponse> {
+  return apiFetch<AcademicInsightsResponse>('/api/ai/academic-insights', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+export async function generateGrowthNewsletter(
+  studentId: string,
+  language: SupportedLanguage
+): Promise<GrowthNewsletter> {
+  const data = await apiFetch<{ newsletter: GrowthNewsletter }>(
+    `/api/students/${encodeURIComponent(studentId)}/growth-newsletter/generate`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ language }),
+    }
+  );
+  return data.newsletter;
+}
+
+

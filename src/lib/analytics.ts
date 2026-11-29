@@ -22,6 +22,19 @@ export interface TermPoint {
   isAnomalyDrop: boolean;
 }
 
+export interface GrowthBadge {
+  id: string;
+  title: string;
+  category: 'Academic' | 'Extracurricular' | 'Portfolio' | 'Goals';
+  tier: 'Bronze' | 'Silver' | 'Gold';
+  unlocked: boolean;
+  progressCurrent: number;
+  progressTarget: number;
+  progressPercent: number;
+  detail: string;
+  xpReward: number;
+}
+
 export interface HolisticMetrics {
   academicAverage: number;
   practicalCreativeScore: number;
@@ -37,6 +50,7 @@ export interface HolisticMetrics {
   cbcDistribution: Record<string, number>;
   computedXp: number;
   milestones: { id: string; title: string; unlocked: boolean; detail: string }[];
+  growthBadges: GrowthBadge[];
 }
 
 const ACHIEVEMENT_WEIGHT: Record<ExtracurricularActivity['achievementLevel'], number> = {
@@ -215,40 +229,128 @@ export function computeHolisticMetrics(
     goals.filter((g) => g.status === 'Completed').length * 100 +
     (student.xpPoints || 0);
 
-  const milestones = [
+  const exceedingCount = sortedAcademics.filter(
+    (r) => r.competencyBand === 'Exceeding Expectations' || r.percentage >= 80
+  ).length;
+  const completedGoalsCount = goals.filter((g) => g.status === 'Completed').length;
+  const verifiedTotalCount =
+    sortedAcademics.filter((a) => a.verifiedByTeacher).length +
+    extracurriculars.filter((e) => e.endorsedByTeacher).length +
+    portfolio.filter((p) => p.verifiedByInstitution).length;
+  const hasHighDistinction = extracurriculars.some(
+    (e) =>
+      e.achievementLevel === 'Regional Finalist' ||
+      e.achievementLevel === 'National / Distinction'
+  );
+
+  const clampPct = (cur: number, target: number) =>
+    Math.min(100, Math.max(0, Math.round((cur / Math.max(1, target)) * 100)));
+
+  const growthBadges: GrowthBadge[] = [
     {
       id: 'first-academic',
-      title: 'Academic Baseline Established',
+      title: 'Academic Baseline',
+      category: 'Academic',
+      tier: 'Bronze',
       unlocked: sortedAcademics.length >= 3,
-      detail: 'Log at least 3 academic assessments',
+      progressCurrent: Math.min(3, sortedAcademics.length),
+      progressTarget: 3,
+      progressPercent: clampPct(sortedAcademics.length, 3),
+      detail: 'Log at least 3 academic assessments across subjects.',
+      xpReward: 50,
+    },
+    {
+      id: 'cbc-exceeding-scholar',
+      title: 'CBC Exceeding Scholar',
+      category: 'Academic',
+      tier: 'Silver',
+      unlocked: exceedingCount >= 2,
+      progressCurrent: Math.min(2, exceedingCount),
+      progressTarget: 2,
+      progressPercent: clampPct(exceedingCount, 2),
+      detail: 'Achieve Exceeding Expectations (80%+) in 2+ assessments.',
+      xpReward: 100,
+    },
+    {
+      id: 'honor-roll-mastery',
+      title: 'Honor Roll Mastery',
+      category: 'Academic',
+      tier: 'Gold',
+      unlocked: sortedAcademics.length >= 3 && academicAverage >= 80,
+      progressCurrent: sortedAcademics.length >= 3 ? Math.min(80, academicAverage) : 0,
+      progressTarget: 80,
+      progressPercent: sortedAcademics.length >= 3 ? clampPct(academicAverage, 80) : 0,
+      detail: 'Maintain an 80%+ academic average across 3+ logged exams.',
+      xpReward: 150,
     },
     {
       id: 'holistic-explorer',
       title: 'Multidimensional Explorer',
+      category: 'Extracurricular',
+      tier: 'Bronze',
       unlocked: extracurriculars.length >= 2,
-      detail: 'Record 2+ extracurricular or talent activities',
+      progressCurrent: Math.min(2, extracurriculars.length),
+      progressTarget: 2,
+      progressPercent: clampPct(extracurriculars.length, 2),
+      detail: 'Record 2+ clubs, sports, arts, or STEM activities.',
+      xpReward: 60,
+    },
+    {
+      id: 'leadership-distinction',
+      title: 'Leadership & Distinction',
+      category: 'Extracurricular',
+      tier: 'Gold',
+      unlocked: hasHighDistinction || leadershipSocialScore >= 80,
+      progressCurrent: hasHighDistinction ? 80 : Math.min(80, leadershipSocialScore),
+      progressTarget: 80,
+      progressPercent: hasHighDistinction ? 100 : clampPct(leadershipSocialScore, 80),
+      detail: 'Earn Regional/National distinction or reach 80+ Leadership score.',
+      xpReward: 150,
     },
     {
       id: 'portfolio-builder',
-      title: 'Verified Portfolio Architect',
+      title: 'Portfolio Architect',
+      category: 'Portfolio',
+      tier: 'Silver',
       unlocked: portfolio.length >= 1,
-      detail: 'Publish a permanent project or certification',
+      progressCurrent: Math.min(1, portfolio.length),
+      progressTarget: 1,
+      progressPercent: clampPct(portfolio.length, 1),
+      detail: 'Publish a permanent project, research paper, or certificate.',
+      xpReward: 100,
     },
     {
       id: 'goal-finisher',
       title: 'Milestone Achiever',
-      unlocked: goals.some((g) => g.status === 'Completed'),
-      detail: 'Complete a personal development goal',
+      category: 'Goals',
+      tier: 'Silver',
+      unlocked: completedGoalsCount >= 1,
+      progressCurrent: Math.min(1, completedGoalsCount),
+      progressTarget: 1,
+      progressPercent: clampPct(completedGoalsCount, 1),
+      detail: 'Reach 100% completion on a personal development goal.',
+      xpReward: 120,
     },
     {
       id: 'educator-endorsed',
       title: 'Educator-Verified Excellence',
-      unlocked:
-        sortedAcademics.some((a) => a.verifiedByTeacher) ||
-        extracurriculars.some((e) => e.endorsedByTeacher),
-      detail: 'Receive teacher verification or endorsement',
+      category: 'Academic',
+      tier: 'Gold',
+      unlocked: verifiedTotalCount >= 2,
+      progressCurrent: Math.min(2, verifiedTotalCount),
+      progressTarget: 2,
+      progressPercent: clampPct(verifiedTotalCount, 2),
+      detail: 'Receive teacher verification or endorsement on 2+ records.',
+      xpReward: 150,
     },
   ];
+
+  const milestones = growthBadges.slice(0, 5).map((b) => ({
+    id: b.id,
+    title: b.title,
+    unlocked: b.unlocked,
+    detail: b.detail,
+  }));
 
   return {
     academicAverage,
@@ -265,5 +367,6 @@ export function computeHolisticMetrics(
     cbcDistribution,
     computedXp,
     milestones,
+    growthBadges,
   };
 }

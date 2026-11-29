@@ -214,6 +214,200 @@ export interface DevelopmentGoal {
   updatedAt?: unknown;
 }
 
+export type HabitCategory =
+  | 'Academic Focus'
+  | 'Reading & Research'
+  | 'Creative Practice'
+  | 'Wellness & Balance'
+  | 'Leadership & Service';
+
+export interface DailyHabit {
+  id: string;
+  studentId: string;
+  studentOwnerUid: string;
+  authorizedUids: string[];
+  title: string;
+  category: HabitCategory;
+  cueOrTime: string;
+  targetDaysPerWeek: number;
+  completedDates: string[];
+  currentStreak: number;
+  bestStreak: number;
+  createdByUid: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type CareerMilestoneCategory =
+  | 'Skill & Certification'
+  | 'Job Shadowing & Mentorship'
+  | 'Internship & Volunteering'
+  | 'University & Scholarship Prep'
+  | 'Capstone Project';
+
+export type CareerMilestoneStatus = 'Planned' | 'In Progress' | 'Completed';
+
+export interface CareerMilestoneTask {
+  id: string;
+  title: string;
+  completed: boolean;
+}
+
+export interface CareerMilestone {
+  id: string;
+  studentId: string;
+  studentOwnerUid: string;
+  authorizedUids: string[];
+  title: string;
+  careerTrack: string;
+  category: CareerMilestoneCategory;
+  targetDate: string;
+  progress: number;
+  status: CareerMilestoneStatus;
+  notes: string;
+  evidenceUrl: string;
+  tasks?: CareerMilestoneTask[];
+  createdByUid: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface StudyCircle {
+  id: string;
+  name: string;
+  subject: string;
+  curriculum: string;
+  focusTags: string[];
+  meetingCadence: string;
+  description: string;
+  maxMembers: number;
+  memberCount: number;
+  memberNames: string[];
+  isMember: boolean;
+  isLead: boolean;
+  createdByUid: string;
+  createdByName: string;
+  createdAt?: unknown;
+}
+
+export type MentorshipPostType = 'offer' | 'request';
+export type MentorshipStatus = 'Open' | 'Matched' | 'Completed';
+
+export interface PeerMentorshipPost {
+  id: string;
+  postType: MentorshipPostType;
+  subject: string;
+  curriculum: string;
+  topicSummary: string;
+  availability: string;
+  authorUid: string;
+  authorName: string;
+  partnerUid: string;
+  partnerName: string;
+  status: MentorshipStatus;
+  isAuthor: boolean;
+  isPartner: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface FocusSession {
+  id: string;
+  studentId: string;
+  studentOwnerUid: string;
+  authorizedUids: string[];
+  subject: string;
+  sessionLabel: string;
+  durationMinutes: number;
+  sessionMode: '25m Focus' | '50m Deep Block' | 'Custom';
+  completedAt: string;
+  createdByUid: string;
+  createdAt?: unknown;
+}
+
+export type SpotlightCategory =
+  | 'Academic Breakthrough'
+  | 'STEM & Engineering'
+  | 'Leadership & Community'
+  | 'Creative & Arts'
+  | 'Athletics & Resilience';
+
+export interface StudentSpotlight {
+  id: string;
+  title: string;
+  category: SpotlightCategory;
+  curriculum: string;
+  summary: string;
+  impactMetric: string;
+  artifactUrl: string;
+  studentName: string;
+  submittedByUid: string;
+  featured: boolean;
+  applauseCount: number;
+  hasApplauded: boolean;
+  isOwner: boolean;
+  createdAt?: unknown;
+}
+
+export type ChallengeCategory =
+  | 'Academic Sprint'
+  | 'Deep Work'
+  | 'STEM & Problem Solving'
+  | 'Reading & Communication'
+  | 'Community & Habits';
+
+export interface GlobalChallenge {
+  id: string;
+  title: string;
+  category: ChallengeCategory;
+  weekLabel: string;
+  unitLabel: string;
+  targetValue: number;
+  xpReward: number;
+  description: string;
+  endsAt: string;
+  participantCount: number;
+  myProgress: number;
+  myCompleted: boolean;
+  isJoined: boolean;
+  createdByUid: string;
+  createdAt?: unknown;
+}
+
+export interface ChallengeLeaderboardEntry {
+  rank: number;
+  userUid: string;
+  displayName: string;
+  totalXp: number;
+  completedChallenges: number;
+  totalProgressUnits: number;
+  isCurrentUser: boolean;
+}
+
+export type CareerSimulationScenarioType =
+  | 'University & Scholarship Interview'
+  | 'Internship & Technical Screening'
+  | 'Stakeholder Pitch & Demo'
+  | 'Team Conflict & Leadership'
+  | 'Custom Scenario';
+
+export interface CareerSimulationEvaluation {
+  clarity: number;
+  structure: number;
+  professionalTone: number;
+  evidenceAndImpact: number;
+  strengths: string[];
+  actionableImprovements: string[];
+  polishedRewrite: string;
+}
+
+export interface CareerSimulationTurn {
+  role: 'interviewer' | 'student';
+  speakerName: string;
+  text: string;
+  evaluation?: CareerSimulationEvaluation;
+}
+
 export interface PortfolioItem {
   id: string;
   studentId: string;
@@ -319,3 +513,82 @@ export interface CareerOpportunitiesResponse {
     preparationTip: string;
   }[];
 }
+
+export type AcademicInsightsFocusLens = 'all' | 'recovery' | 'assessments' | 'habits';
+
+export interface AcademicInsightSubjectSignal {
+  subject: string;
+  averagePct: number;
+  trajectory: 'Rising' | 'Steady' | 'Declining';
+  diagnosis: string;
+}
+
+export interface AcademicInsightRecommendation {
+  title: string;
+  subjectOrArea: string;
+  priority: 'High' | 'Medium' | 'Quick Win';
+  actionStep: string;
+  expectedOutcome: string;
+  suggestedTargetMetric: string;
+}
+
+export interface AcademicInsightsResponse {
+  trendDirection: 'Improving' | 'Steady' | 'Mixed' | 'Needs Attention';
+  headlineInsight: string;
+  momentumSummary: string;
+  subjectSignals: AcademicInsightSubjectSignal[];
+  recommendations: AcademicInsightRecommendation[];
+  weeklyStudyFocus: string;
+  generatedAt: string;
+}
+
+export interface GoalStreakCheckin {
+  studentId: string;
+  dateIso: string;
+  goalIds: string[];
+  note: string;
+  updatedAt?: string;
+}
+
+export type SkillCategory = 'Technical' | 'Soft Skill';
+export type SkillProficiency = 'Developing' | 'Proficient' | 'Advanced' | 'Mastery';
+
+export interface StudentSkill {
+  id: string;
+  studentId: string;
+  studentOwnerUid: string;
+  name: string;
+  category: SkillCategory;
+  proficiency: SkillProficiency;
+  evidenceTitle: string;
+  evidenceUrl: string;
+  evidenceNote: string;
+  verifiedByTeacher: boolean;
+  createdByUid: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface GrowthNewsletterMetrics {
+  deepWorkHours: number;
+  goalStreakDays: number;
+  goalsCompletedCount: number;
+  skillsDocumentedCount: number;
+}
+
+export interface GrowthNewsletter {
+  id: string;
+  studentId: string;
+  weekLabel: string;
+  headline: string;
+  editorialSummary: string;
+  milestonesReached: string[];
+  topSkillsDeveloped: string[];
+  learningRecommendations: string[];
+  weeklyMetrics: GrowthNewsletterMetrics;
+  createdAt: string;
+}
+
+
+
+

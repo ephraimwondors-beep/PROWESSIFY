@@ -24,6 +24,7 @@ import { hapticError, hapticNav, hapticSuccess } from './lib/haptics';
 import {
   createStudentProfile,
   fetchCurrentSession,
+  fetchSystemHealth,
   listAccessibleStudents,
   listLearningResources,
   loginWithEmail,
@@ -63,6 +64,7 @@ function ProwessifyAppInner() {
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
   const [resources, setResources] = useState<LearningResource[]>([]);
   const [publicView, setPublicView] = useState<PublicView>('portal');
+  const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [isOffline, setIsOffline] = useState<boolean>(
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
@@ -120,7 +122,13 @@ function ProwessifyAppInner() {
     let mounted = true;
     (async () => {
       try {
-        const session = await fetchCurrentSession();
+        const [session, health] = await Promise.all([
+          fetchCurrentSession(),
+          fetchSystemHealth().catch(() => ({ status: 'ok', maintenanceMode: false })),
+        ]);
+        if (mounted) {
+          setMaintenanceMode(Boolean(health?.maintenanceMode));
+        }
         if (mounted && session?.user?.role) {
           setUserAccount(session.user);
           setMfaVerified(Boolean(session.mfaVerified));
@@ -234,6 +242,7 @@ function ProwessifyAppInner() {
           onRegister={handlePublicRegister}
           authError={authError}
           busy={authBusy}
+          maintenanceMode={maintenanceMode}
           onNavigateDeveloper={() => navigateSurface('developer')}
         />
       </ErrorBoundary>

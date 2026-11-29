@@ -9,24 +9,38 @@ import { GoogleGenAI, Type } from "@google/genai";
 import {
   buildAuthorizedUids,
   clip,
+  computeHabitStreaks,
   createStudentRecord,
   db,
   formatTeacherMeta,
   getDeveloperConfig,
+  getGlobalChallengesSnapshot,
+  getGoalStreakCheckinsForStudent,
+  getGrowthNewslettersForStudent,
   getOrCreateSessionSecret,
+  getStudentSkillsForStudent,
   hashSecret,
   insertAuditLog,
+  listPeerMentorshipPosts,
+  listStudentSpotlightsForUser,
+  listStudyCirclesForUser,
   mapAcademicRow,
   mapAiReportRow,
   mapAuditLogRow,
+  mapCareerMilestoneRow,
+  mapDailyHabitRow,
   mapExtracurricularRow,
   mapFeedbackRow,
+  mapFocusSessionRow,
   mapGoalRow,
+  mapGrowthNewsletterRow,
   mapInstitutionRow,
   mapMessageRow,
+  mapPeerMentorshipRow,
   mapPortfolioRow,
   mapResourceRow,
   mapStudentRow,
+  mapStudentSkillRow,
   mapUserRow,
   newId,
   nowIso,
@@ -39,7 +53,18 @@ import {
   BLUEPRINT_LIMITS,
   TEACHER_LEVEL_LABELS,
   TEACHER_LEVEL_PERMISSIONS,
+  type CareerMilestoneCategory,
+  type CareerMilestoneStatus,
+  type CareerMilestoneTask,
+  type ChallengeCategory,
   type CurriculumSystem,
+  type FocusSession,
+  type HabitCategory,
+  type MentorshipPostType,
+  type MentorshipStatus,
+  type SkillCategory,
+  type SkillProficiency,
+  type SpotlightCategory,
   type StudentProfile,
   type TeacherLevel,
   type UserAccount,
@@ -613,8 +638,146 @@ async function startServer() {
   app.set("trust proxy", 1);
   app.use(express.json({ limit: "15mb" }));
 
+  app.use("/api", (req, res, next) => {
+    const origin = req.headers.origin;
+    const allowedOrigins = new Set([
+      "https://localhost",
+      "http://localhost",
+      "capacitor://localhost",
+      "ionic://localhost",
+    ]);
+    const isLocalDesktopOrigin =
+      typeof origin === "string" &&
+      (/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) || /^http:\/\/localhost:\d+$/.test(origin));
+    if (origin && (allowedOrigins.has(origin) || isLocalDesktopOrigin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+      res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization, X-Requested-With, X-Prowessify-Dev-Token"
+      );
+      res.setHeader(
+        "Access-Control-Expose-Headers",
+        "Content-Length, Content-Disposition, Content-Type"
+      );
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS");
+    }
+    if (req.method === "OPTIONS") {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
   app.get("/api/health", (_req, res) => {
-    res.json({ status: "ok", service: "prowessify-api", database: "sqlite" });
+    const cfg = getDeveloperConfig();
+    res.json({
+      status: "ok",
+      service: "prowessify-api",
+      database: "sqlite",
+      maintenanceMode: Boolean(cfg.maintenanceMode),
+    });
+  });
+
+  app.get("/api/public/impact", (_req, res) => {
+    const studentRow = db
+      .prepare("SELECT COUNT(*) as total FROM students")
+      .get() as { total: number };
+    const institutionRow = db
+      .prepare("SELECT COUNT(*) as total FROM institutions")
+      .get() as { total: number };
+    const artifactRow = db
+      .prepare("SELECT COUNT(*) as total FROM portfolio_items")
+      .get() as { total: number };
+
+    res.json({
+      activeStudents: Number(studentRow?.total ?? 0),
+      partnerInstitutions: Number(institutionRow?.total ?? 0),
+      verifiedArtifacts: Number(artifactRow?.total ?? 0),
+    });
+  });
+
+  const ROADMAP_MILESTONE_KEYS = new Set([
+    "v12-core",
+    "win-exe-offline",
+    "android-apk-sync",
+    "bulk-knec-importer",
+    "cross-platform-desktop",
+    "scholarship-dossiers",
+  ]);
+
+  app.get("/api/public/roadmap-votes", (req, res) => {
+    const rawVoterId = typeof req.query.voterId === "string" ? req.query.voterId.trim() : "";
+    const voterId = /^[A-Za-z0-9_-]{8,64}$/.test(rawVoterId) ? rawVoterId : "";
+
+    const rows = db
+      .prepare("SELECT milestone_key, COUNT(*) as total FROM roadmap_votes GROUP BY milestone_key")
+      .all() as Array<{ milestone_key: string; total: number }>;
+
+    const counts: Record<string, number> = {};
+    for (const key of ROADMAP_MILESTONE_KEYS) {
+      counts[key] = 0;
+    }
+    for (const row of rows) {
+      if (ROADMAP_MILESTONE_KEYS.has(row.milestone_key)) {
+        counts[row.milestone_key] = Number(row.total ?? 0);
+      }
+    }
+
+    let userVotes: string[] = [];
+    if (voterId) {
+      const votedRows = db
+        .prepare("SELECT milestone_key FROM roadmap_votes WHERE voter_id = ?")
+        .all(voterId) as Array<{ milestone_key: string }>;
+      userVotes = votedRows
+        .map((r) => r.milestone_key)
+        .filter((k) => ROADMAP_MILESTONE_KEYS.has(k));
+    }
+
+    res.json({ counts, userVotes });
+  });
+
+  app.post("/api/public/roadmap-votes", (req, res) => {
+    const milestoneKey =
+      typeof req.body?.milestoneKey === "string" ? req.body.milestoneKey.trim() : "";
+    const voterId = typeof req.body?.voterId === "string" ? req.body.voterId.trim() : "";
+
+    if (!ROADMAP_MILESTONE_KEYS.has(milestoneKey)) {
+      res.status(400).json({ error: "Invalid roadmap milestone key." });
+      return;
+    }
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(voterId)) {
+      res.status(400).json({ error: "Valid voter identifier is required." });
+      return;
+    }
+
+    const existing = db
+      .prepare("SELECT 1 FROM roadmap_votes WHERE milestone_key = ? AND voter_id = ?")
+      .get(milestoneKey, voterId);
+
+    let voted = false;
+    if (existing) {
+      db.prepare("DELETE FROM roadmap_votes WHERE milestone_key = ? AND voter_id = ?").run(
+        milestoneKey,
+        voterId
+      );
+      voted = false;
+    } else {
+      db.prepare(
+        "INSERT INTO roadmap_votes (milestone_key, voter_id, created_at) VALUES (?, ?, ?)"
+      ).run(milestoneKey, voterId, nowIso());
+      voted = true;
+    }
+
+    const countRow = db
+      .prepare("SELECT COUNT(*) as total FROM roadmap_votes WHERE milestone_key = ?")
+      .get(milestoneKey) as { total: number };
+
+    res.json({
+      milestoneKey,
+      voted,
+      count: Number(countRow?.total ?? 0),
+    });
   });
 
   const ensureDownloadPackagesReady = () => {
@@ -654,58 +817,82 @@ async function startServer() {
 
   ensureDownloadPackagesReady();
 
-  const verifyApkPackage = (filePath: string): { ready: boolean; sizeBytes: number } => {
+  const sha256Cache = new Map<string, { sig: string; hash: string }>();
+  const computeFileSha256 = (filePath: string, size: number, mtimeMs: number): string => {
+    const sig = `${size}:${mtimeMs}`;
+    const cached = sha256Cache.get(filePath);
+    if (cached && cached.sig === sig) {
+      return cached.hash;
+    }
+    const hash = crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+    sha256Cache.set(filePath, { sig, hash });
+    return hash;
+  };
+
+  const verifyApkPackage = (
+    filePath: string
+  ): { ready: boolean; sizeBytes: number; sha256: string } => {
     try {
-      if (!fs.existsSync(filePath)) return { ready: false, sizeBytes: 0 };
+      if (!fs.existsSync(filePath)) return { ready: false, sizeBytes: 0, sha256: "" };
       const stat = fs.statSync(filePath);
       if (!stat.isFile() || stat.size < 1_000_000) {
-        return { ready: false, sizeBytes: 0 };
+        return { ready: false, sizeBytes: 0, sha256: "" };
       }
       const fd = fs.openSync(filePath, "r");
       try {
         const buf = Buffer.alloc(2);
         const bytesRead = fs.readSync(fd, buf, 0, 2, 0);
         if (bytesRead < 2 || buf[0] !== 0x50 || buf[1] !== 0x4b) {
-          return { ready: false, sizeBytes: 0 };
+          return { ready: false, sizeBytes: 0, sha256: "" };
         }
       } finally {
         fs.closeSync(fd);
       }
-      return { ready: true, sizeBytes: stat.size };
+      return {
+        ready: true,
+        sizeBytes: stat.size,
+        sha256: computeFileSha256(filePath, stat.size, stat.mtimeMs),
+      };
     } catch {
-      return { ready: false, sizeBytes: 0 };
+      return { ready: false, sizeBytes: 0, sha256: "" };
     }
   };
 
-  const verifyWindowsExePackage = (filePath: string): { ready: boolean; sizeBytes: number } => {
+  const verifyWindowsExePackage = (
+    filePath: string
+  ): { ready: boolean; sizeBytes: number; sha256: string } => {
     try {
-      if (!fs.existsSync(filePath)) return { ready: false, sizeBytes: 0 };
+      if (!fs.existsSync(filePath)) return { ready: false, sizeBytes: 0, sha256: "" };
       const stat = fs.statSync(filePath);
       if (!stat.isFile() || stat.size < 30_000) {
-        return { ready: false, sizeBytes: 0 };
+        return { ready: false, sizeBytes: 0, sha256: "" };
       }
       const fd = fs.openSync(filePath, "r");
       try {
         const header = Buffer.alloc(64);
         const bytesRead = fs.readSync(fd, header, 0, 64, 0);
         if (bytesRead < 64 || header[0] !== 0x4d || header[1] !== 0x5a) {
-          return { ready: false, sizeBytes: 0 };
+          return { ready: false, sizeBytes: 0, sha256: "" };
         }
         const peOffset = header.readUInt32LE(60);
         if (peOffset + 4 > stat.size) {
-          return { ready: false, sizeBytes: 0 };
+          return { ready: false, sizeBytes: 0, sha256: "" };
         }
         const peSig = Buffer.alloc(4);
         fs.readSync(fd, peSig, 0, 4, peOffset);
         if (peSig[0] !== 0x50 || peSig[1] !== 0x45 || peSig[2] !== 0x00 || peSig[3] !== 0x00) {
-          return { ready: false, sizeBytes: 0 };
+          return { ready: false, sizeBytes: 0, sha256: "" };
         }
       } finally {
         fs.closeSync(fd);
       }
-      return { ready: true, sizeBytes: stat.size };
+      return {
+        ready: true,
+        sizeBytes: stat.size,
+        sha256: computeFileSha256(filePath, stat.size, stat.mtimeMs),
+      };
     } catch {
-      return { ready: false, sizeBytes: 0 };
+      return { ready: false, sizeBytes: 0, sha256: "" };
     }
   };
 
@@ -717,15 +904,18 @@ async function startServer() {
     const exe = verifyWindowsExePackage(exePath);
     res.setHeader("Cache-Control", "no-store");
     res.json({
+      version: "1.2.0",
       android: {
         ready: apk.ready,
         filename: "Prowessify.apk",
         sizeBytes: apk.sizeBytes,
+        sha256: apk.sha256,
       },
       windows: {
         ready: exe.ready,
         filename: "Prowessify-Windows.exe",
         sizeBytes: exe.sizeBytes,
+        sha256: exe.sha256,
       },
     });
   });
@@ -742,6 +932,8 @@ async function startServer() {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Accel-Buffering", "no");
     res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Accept-Ranges", "bytes");
+    res.setHeader("Access-Control-Expose-Headers", "Content-Length, Content-Disposition");
     res.setHeader("Content-Type", "application/vnd.android.package-archive");
     res.setHeader("Content-Length", String(apk.sizeBytes));
     res.setHeader("Content-Disposition", 'attachment; filename="Prowessify.apk"');
@@ -760,37 +952,12 @@ async function startServer() {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Accel-Buffering", "no");
     res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Accept-Ranges", "bytes");
+    res.setHeader("Access-Control-Expose-Headers", "Content-Length, Content-Disposition");
     res.setHeader("Content-Type", "application/vnd.microsoft.portable-executable");
     res.setHeader("Content-Length", String(exe.sizeBytes));
     res.setHeader("Content-Disposition", 'attachment; filename="Prowessify-Windows.exe"');
     res.sendFile(exePath);
-  });
-
-  app.use("/api", (req, res, next) => {
-    const origin = req.headers.origin;
-    const allowedOrigins = new Set([
-      "https://localhost",
-      "http://localhost",
-      "capacitor://localhost",
-      "ionic://localhost",
-    ]);
-    const isLocalDesktopOrigin =
-      typeof origin === "string" &&
-      (/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) || /^http:\/\/localhost:\d+$/.test(origin));
-    if (origin && (allowedOrigins.has(origin) || isLocalDesktopOrigin)) {
-      res.setHeader("Access-Control-Allow-Origin", origin);
-      res.setHeader("Access-Control-Allow-Credentials", "true");
-      res.setHeader(
-        "Access-Control-Allow-Headers",
-        "Content-Type, Authorization, X-Requested-With, X-Prowessify-Dev-Token"
-      );
-      res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS");
-    }
-    if (req.method === "OPTIONS") {
-      res.status(204).end();
-      return;
-    }
-    next();
   });
 
   app.use("/api", requireCsrfOrBearer);
@@ -1403,6 +1570,24 @@ async function startServer() {
         .all(student.id) as Record<string, unknown>[]
     ).map((r) => mapGoalRow(r, student));
 
+    const habits = (
+      db
+        .prepare("SELECT * FROM daily_habits WHERE student_id = ? ORDER BY created_at ASC")
+        .all(student.id) as Record<string, unknown>[]
+    ).map((r) => mapDailyHabitRow(r, student));
+
+    const careerMilestones = (
+      db
+        .prepare("SELECT * FROM career_milestones WHERE student_id = ? ORDER BY target_date ASC, created_at ASC")
+        .all(student.id) as Record<string, unknown>[]
+    ).map((r) => mapCareerMilestoneRow(r, student));
+
+    const focusSessions = (
+      db
+        .prepare("SELECT * FROM focus_sessions WHERE student_id = ? ORDER BY completed_at DESC, created_at DESC")
+        .all(student.id) as Record<string, unknown>[]
+    ).map((r) => mapFocusSessionRow(r, student));
+
     const portfolioItems = (
       db
         .prepare("SELECT * FROM portfolio_items WHERE student_id = ? ORDER BY date_completed DESC")
@@ -1427,10 +1612,20 @@ async function startServer() {
         .all(student.id) as Record<string, unknown>[]
     ).map((r) => mapAiReportRow(r, student));
 
+    const goalStreakCheckins = getGoalStreakCheckinsForStudent(student.id);
+    const skills = getStudentSkillsForStudent(student.id);
+    const newsletters = getGrowthNewslettersForStudent(student.id);
+
     return res.json({
       academics,
       extracurriculars,
       goals,
+      habits,
+      goalStreakCheckins,
+      skills,
+      newsletters,
+      careerMilestones,
+      focusSessions,
       portfolioItems,
       messages,
       feedback,
@@ -1621,6 +1816,189 @@ async function startServer() {
     return res.status(201).json({ id });
   });
 
+  app.patch("/api/students/:id/portfolio/:itemId/verify", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (!isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Only educators may verify portfolio artifacts." });
+    }
+    const verified = req.body?.verified !== false;
+    db.prepare(
+      "UPDATE portfolio_items SET verified_by_institution = ? WHERE id = ? AND student_id = ?"
+    ).run(verified ? 1 : 0, req.params.itemId, student.id);
+    return res.json({ ok: true });
+  });
+
+  app.delete("/api/students/:id/portfolio/:itemId", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Forbidden." });
+    }
+    db.prepare("DELETE FROM portfolio_items WHERE id = ? AND student_id = ?").run(
+      req.params.itemId,
+      student.id
+    );
+    return res.json({ ok: true });
+  });
+
+  app.post("/api/students/:id/skills", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Not authorized to document skills for this student." });
+    }
+
+    const body = req.body ?? {};
+    const name = clip(body.name, 80);
+    if (!name) {
+      return res.status(400).json({ error: "Skill name is required." });
+    }
+    const category: SkillCategory = body.category === "Soft Skill" ? "Soft Skill" : "Technical";
+    const rawProf = String(body.proficiency || "Proficient");
+    const proficiency: SkillProficiency =
+      rawProf === "Developing" ||
+      rawProf === "Proficient" ||
+      rawProf === "Advanced" ||
+      rawProf === "Mastery"
+        ? rawProf
+        : "Proficient";
+    const evidenceTitle = clip(body.evidenceTitle, 120);
+    const rawEvidenceUrl = clip(body.evidenceUrl, BLUEPRINT_LIMITS.URL_MAX);
+    const evidenceUrl = rawEvidenceUrl ? sanitizeHttpUrl(rawEvidenceUrl) : "";
+    if (rawEvidenceUrl && !evidenceUrl) {
+      return res.status(400).json({ error: "Evidence URL must start with http:// or https://." });
+    }
+    const evidenceNote = clip(body.evidenceNote, 300);
+
+    const id = newId();
+    const now = nowIso();
+    const educator = isEducatorForStudent(user, student);
+
+    db.prepare(
+      `INSERT INTO student_skills (
+        id, student_id, student_owner_uid, name, category, proficiency,
+        evidence_title, evidence_url, evidence_note, verified_by_teacher,
+        created_by_uid, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      id,
+      student.id,
+      student.ownerUid,
+      name,
+      category,
+      proficiency,
+      evidenceTitle,
+      evidenceUrl,
+      evidenceNote,
+      educator ? 1 : 0,
+      user.uid,
+      now,
+      now
+    );
+
+    const created = db
+      .prepare("SELECT * FROM student_skills WHERE id = ? AND student_id = ?")
+      .get(id, student.id) as Record<string, unknown>;
+    return res.status(201).json({ skill: mapStudentSkillRow(created) });
+  });
+
+  app.patch("/api/students/:id/skills/:skillId", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Not authorized to update skills for this student." });
+    }
+
+    const existing = db
+      .prepare("SELECT * FROM student_skills WHERE id = ? AND student_id = ?")
+      .get(req.params.skillId, student.id) as Record<string, unknown> | undefined;
+    if (!existing) {
+      return res.status(404).json({ error: "Skill record not found." });
+    }
+
+    const body = req.body ?? {};
+    const rawProf = String(body.proficiency ?? existing.proficiency);
+    const proficiency: SkillProficiency =
+      rawProf === "Developing" ||
+      rawProf === "Proficient" ||
+      rawProf === "Advanced" ||
+      rawProf === "Mastery"
+        ? rawProf
+        : "Proficient";
+    const evidenceTitle =
+      body.evidenceTitle !== undefined
+        ? clip(body.evidenceTitle, 120)
+        : String(existing.evidence_title || "");
+    let evidenceUrl = String(existing.evidence_url || "");
+    if (body.evidenceUrl !== undefined) {
+      const rawUrl = clip(body.evidenceUrl, BLUEPRINT_LIMITS.URL_MAX);
+      evidenceUrl = rawUrl ? sanitizeHttpUrl(rawUrl) : "";
+      if (rawUrl && !evidenceUrl) {
+        return res.status(400).json({ error: "Evidence URL must start with http:// or https://." });
+      }
+    }
+    const evidenceNote =
+      body.evidenceNote !== undefined
+        ? clip(body.evidenceNote, 300)
+        : String(existing.evidence_note || "");
+
+    db.prepare(
+      `UPDATE student_skills
+       SET proficiency = ?, evidence_title = ?, evidence_url = ?, evidence_note = ?, updated_at = ?
+       WHERE id = ? AND student_id = ?`
+    ).run(
+      proficiency,
+      evidenceTitle,
+      evidenceUrl,
+      evidenceNote,
+      nowIso(),
+      req.params.skillId,
+      student.id
+    );
+
+    const updated = db
+      .prepare("SELECT * FROM student_skills WHERE id = ? AND student_id = ?")
+      .get(req.params.skillId, student.id) as Record<string, unknown>;
+    return res.json({ skill: mapStudentSkillRow(updated) });
+  });
+
+  app.patch("/api/students/:id/skills/:skillId/verify", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (!isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Only educators may verify documented skills." });
+    }
+    const verified = req.body?.verified !== false;
+    db.prepare(
+      "UPDATE student_skills SET verified_by_teacher = ?, updated_at = ? WHERE id = ? AND student_id = ?"
+    ).run(verified ? 1 : 0, nowIso(), req.params.skillId, student.id);
+    const updated = db
+      .prepare("SELECT * FROM student_skills WHERE id = ? AND student_id = ?")
+      .get(req.params.skillId, student.id) as Record<string, unknown> | undefined;
+    if (!updated) return res.status(404).json({ error: "Skill record not found." });
+    return res.json({ skill: mapStudentSkillRow(updated) });
+  });
+
+  app.delete("/api/students/:id/skills/:skillId", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Forbidden." });
+    }
+    db.prepare("DELETE FROM student_skills WHERE id = ? AND student_id = ?").run(
+      req.params.skillId,
+      student.id
+    );
+    return res.json({ ok: true });
+  });
+
   app.post("/api/students/:id/goals", requireAuth, (req: AuthedRequest, res) => {
     const user = req.authUser!;
     const student = getStudentById(req.params.id);
@@ -1662,10 +2040,1388 @@ async function startServer() {
     }
     const progress = Math.max(0, Math.min(100, Math.round(Number(req.body?.progress || 0))));
     const status = progress >= 100 ? "Completed" : "Active";
+    const now = nowIso();
     db.prepare(
       "UPDATE goals SET progress = ?, status = ?, updated_at = ? WHERE id = ? AND student_id = ?"
-    ).run(progress, status, nowIso(), req.params.goalId, student.id);
+    ).run(progress, status, now, req.params.goalId, student.id);
+
+    // Automatically record today's goal check-in when forward progress is logged
+    if (progress > 0) {
+      const todayIso = now.slice(0, 10);
+      const existing = db
+        .prepare("SELECT goal_ids_json, note FROM goal_streak_checkins WHERE student_id = ? AND checkin_date = ?")
+        .get(student.id, todayIso) as { goal_ids_json?: string; note?: string } | undefined;
+      let goalIds: string[] = [];
+      if (existing?.goal_ids_json) {
+        try {
+          const parsed = JSON.parse(existing.goal_ids_json);
+          if (Array.isArray(parsed)) goalIds = parsed.map(String);
+        } catch {
+          goalIds = [];
+        }
+      }
+      if (!goalIds.includes(req.params.goalId)) {
+        goalIds.push(req.params.goalId);
+      }
+      db.prepare(
+        `INSERT INTO goal_streak_checkins (student_id, checkin_date, goal_ids_json, note, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(student_id, checkin_date) DO UPDATE SET
+           goal_ids_json = excluded.goal_ids_json,
+           updated_at = excluded.updated_at`
+      ).run(student.id, todayIso, JSON.stringify(goalIds.slice(0, 20)), existing?.note || "", now);
+    }
+
     return res.json({ ok: true });
+  });
+
+  app.delete("/api/students/:id/goals/:goalId", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (!canUserAccessStudent(user, student)) {
+      return res.status(403).json({ error: "Forbidden." });
+    }
+    db.prepare("DELETE FROM goals WHERE id = ? AND student_id = ?").run(
+      req.params.goalId,
+      student.id
+    );
+    return res.json({ ok: true });
+  });
+
+  app.post("/api/students/:id/goal-streak/toggle", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Not authorized to update goal streak check-ins for this student." });
+    }
+
+    const body = req.body ?? {};
+    const now = nowIso();
+    const rawDate = typeof body.date === "string" ? body.date.trim() : now.slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+      return res.status(400).json({ error: "Date must be formatted as YYYY-MM-DD." });
+    }
+    const maxAllowedDate = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    if (rawDate > maxAllowedDate) {
+      return res.status(400).json({ error: "Cannot log goal completion for a future date." });
+    }
+
+    const existing = db
+      .prepare("SELECT * FROM goal_streak_checkins WHERE student_id = ? AND checkin_date = ?")
+      .get(student.id, rawDate) as Record<string, unknown> | undefined;
+
+    const shouldComplete =
+      typeof body.completed === "boolean" ? body.completed : !Boolean(existing);
+
+    if (!shouldComplete) {
+      db.prepare("DELETE FROM goal_streak_checkins WHERE student_id = ? AND checkin_date = ?").run(
+        student.id,
+        rawDate
+      );
+      return res.json({ goalStreakCheckins: getGoalStreakCheckinsForStudent(student.id) });
+    }
+
+    const goalIds = Array.isArray(body.goalIds)
+      ? body.goalIds
+          .map((id: unknown) => clip(String(id ?? ""), 120))
+          .filter(Boolean)
+          .slice(0, 20)
+      : [];
+    const note = clip(body.note, 200);
+
+    db.prepare(
+      `INSERT INTO goal_streak_checkins (student_id, checkin_date, goal_ids_json, note, updated_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(student_id, checkin_date) DO UPDATE SET
+         goal_ids_json = excluded.goal_ids_json,
+         note = excluded.note,
+         updated_at = excluded.updated_at`
+    ).run(student.id, rawDate, JSON.stringify(goalIds), note, now);
+
+    return res.json({ goalStreakCheckins: getGoalStreakCheckinsForStudent(student.id) });
+  });
+
+  const ALLOWED_HABIT_CATEGORIES = new Set<HabitCategory>([
+    "Academic Focus",
+    "Reading & Research",
+    "Creative Practice",
+    "Wellness & Balance",
+    "Leadership & Service",
+  ]);
+
+  app.post("/api/students/:id/habits", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Not authorized to create daily habits for this student." });
+    }
+    const body = req.body ?? {};
+    const title = clip(body.title, 100);
+    if (!title) {
+      return res.status(400).json({ error: "Habit title is required." });
+    }
+    const rawCategory = String(body.category || "Academic Focus") as HabitCategory;
+    const category: HabitCategory = ALLOWED_HABIT_CATEGORIES.has(rawCategory)
+      ? rawCategory
+      : "Academic Focus";
+    const cueOrTime = clip(body.cueOrTime, 60) || "Daily";
+    const targetDaysPerWeek = Math.max(
+      1,
+      Math.min(7, Math.round(Number(body.targetDaysPerWeek || 5)))
+    );
+
+    const id = newId();
+    const now = nowIso();
+    db.prepare(
+      `INSERT INTO daily_habits (
+        id, student_id, student_owner_uid, title, category, cue_or_time,
+        target_days_per_week, completed_dates_json, created_by_uid, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      id,
+      student.id,
+      student.ownerUid,
+      title,
+      category,
+      cueOrTime,
+      targetDaysPerWeek,
+      JSON.stringify([]),
+      user.uid,
+      now,
+      now
+    );
+
+    const created = db
+      .prepare("SELECT * FROM daily_habits WHERE id = ? AND student_id = ?")
+      .get(id, student.id) as Record<string, unknown>;
+    return res.status(201).json({ habit: mapDailyHabitRow(created, student) });
+  });
+
+  app.patch("/api/students/:id/habits/:habitId/toggle", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Not authorized to update daily habits for this student." });
+    }
+
+    const habitRow = db
+      .prepare("SELECT * FROM daily_habits WHERE id = ? AND student_id = ?")
+      .get(req.params.habitId, student.id) as Record<string, unknown> | undefined;
+    if (!habitRow) {
+      return res.status(404).json({ error: "Daily habit not found." });
+    }
+
+    const rawDate =
+      typeof req.body?.date === "string" ? req.body.date.trim() : nowIso().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+      return res.status(400).json({ error: "Date must be formatted as YYYY-MM-DD." });
+    }
+
+    let existingDates: string[] = [];
+    try {
+      const parsed = JSON.parse(String(habitRow.completed_dates_json || "[]"));
+      if (Array.isArray(parsed)) existingDates = parsed.map(String);
+    } catch {
+      existingDates = [];
+    }
+
+    const dateSet = new Set(existingDates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)));
+    const shouldComplete =
+      typeof req.body?.completed === "boolean" ? req.body.completed : !dateSet.has(rawDate);
+
+    if (shouldComplete) {
+      dateSet.add(rawDate);
+    } else {
+      dateSet.delete(rawDate);
+    }
+
+    // Keep up to the most recent 180 check-in dates bounded
+    const { completedDates } = computeHabitStreaks(Array.from(dateSet));
+    const boundedDates = completedDates.slice(-180);
+
+    db.prepare(
+      "UPDATE daily_habits SET completed_dates_json = ?, updated_at = ? WHERE id = ? AND student_id = ?"
+    ).run(JSON.stringify(boundedDates), nowIso(), req.params.habitId, student.id);
+
+    const updated = db
+      .prepare("SELECT * FROM daily_habits WHERE id = ? AND student_id = ?")
+      .get(req.params.habitId, student.id) as Record<string, unknown>;
+    return res.json({ habit: mapDailyHabitRow(updated, student) });
+  });
+
+  app.delete("/api/students/:id/habits/:habitId", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Not authorized to delete daily habits for this student." });
+    }
+    db.prepare("DELETE FROM daily_habits WHERE id = ? AND student_id = ?").run(
+      req.params.habitId,
+      student.id
+    );
+    return res.json({ ok: true });
+  });
+
+  const ALLOWED_CAREER_MILESTONE_CATEGORIES = new Set<CareerMilestoneCategory>([
+    "Skill & Certification",
+    "Job Shadowing & Mentorship",
+    "Internship & Volunteering",
+    "University & Scholarship Prep",
+    "Capstone Project",
+  ]);
+
+  const ALLOWED_CAREER_MILESTONE_STATUSES = new Set<CareerMilestoneStatus>([
+    "Planned",
+    "In Progress",
+    "Completed",
+  ]);
+
+  const sanitizeMilestoneTasks = (raw: unknown): CareerMilestoneTask[] => {
+    if (!Array.isArray(raw)) return [];
+    const out: CareerMilestoneTask[] = [];
+    for (const item of raw.slice(0, 15)) {
+      if (!item || typeof item !== "object") continue;
+      const obj = item as Record<string, unknown>;
+      const title = clip(String(obj.title ?? ""), 140);
+      if (!title) continue;
+      out.push({
+        id: clip(String(obj.id ?? ""), 32) || newId(),
+        title,
+        completed: Boolean(obj.completed),
+      });
+    }
+    return out;
+  };
+
+  app.post("/api/students/:id/career-milestones", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Not authorized to create career milestones for this student." });
+    }
+
+    const body = req.body ?? {};
+    const title = clip(body.title, 120);
+    if (!title) {
+      return res.status(400).json({ error: "Milestone title is required." });
+    }
+
+    const careerTrack = clip(body.careerTrack, 80) || "General Pathway";
+    const rawCat = String(body.category || "Skill & Certification") as CareerMilestoneCategory;
+    const category: CareerMilestoneCategory = ALLOWED_CAREER_MILESTONE_CATEGORIES.has(rawCat)
+      ? rawCat
+      : "Skill & Certification";
+    const rawTarget = typeof body.targetDate === "string" ? body.targetDate.trim() : "";
+    const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(rawTarget)
+      ? rawTarget
+      : new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
+    const tasks = sanitizeMilestoneTasks(body.tasks);
+    const derivedTaskProgress =
+      tasks.length > 0
+        ? Math.round((tasks.filter((t) => t.completed).length / tasks.length) * 100)
+        : 0;
+    const progress =
+      body.progress !== undefined
+        ? Math.max(0, Math.min(100, Math.round(Number(body.progress || 0))))
+        : derivedTaskProgress;
+    const rawStatus = String(body.status || (progress >= 100 ? "Completed" : progress > 0 ? "In Progress" : "Planned")) as CareerMilestoneStatus;
+    const status: CareerMilestoneStatus =
+      progress >= 100
+        ? "Completed"
+        : ALLOWED_CAREER_MILESTONE_STATUSES.has(rawStatus)
+          ? rawStatus
+          : "Planned";
+    const notes = clip(body.notes, 500);
+    const evidenceUrl = sanitizeHttpUrl(body.evidenceUrl);
+
+    const id = newId();
+    const now = nowIso();
+    db.prepare(
+      `INSERT INTO career_milestones (
+        id, student_id, student_owner_uid, title, career_track, category, target_date,
+        progress, status, notes, evidence_url, tasks_json, created_by_uid, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      id,
+      student.id,
+      student.ownerUid,
+      title,
+      careerTrack,
+      category,
+      targetDate,
+      progress,
+      status,
+      notes,
+      evidenceUrl,
+      JSON.stringify(tasks),
+      user.uid,
+      now,
+      now
+    );
+
+    const created = db
+      .prepare("SELECT * FROM career_milestones WHERE id = ? AND student_id = ?")
+      .get(id, student.id) as Record<string, unknown>;
+    return res.status(201).json({ milestone: mapCareerMilestoneRow(created, student) });
+  });
+
+  app.patch("/api/students/:id/career-milestones/:milestoneId", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Not authorized to update career milestones for this student." });
+    }
+
+    const existing = db
+      .prepare("SELECT * FROM career_milestones WHERE id = ? AND student_id = ?")
+      .get(req.params.milestoneId, student.id) as Record<string, unknown> | undefined;
+    if (!existing) {
+      return res.status(404).json({ error: "Career milestone not found." });
+    }
+
+    const body = req.body ?? {};
+    const hasTasksUpdate = Array.isArray(body.tasks);
+    const nextTasks = hasTasksUpdate
+      ? sanitizeMilestoneTasks(body.tasks)
+      : mapCareerMilestoneRow(existing, student).tasks || [];
+
+    const nextProgress =
+      body.progress !== undefined
+        ? Math.max(0, Math.min(100, Math.round(Number(body.progress))))
+        : hasTasksUpdate && nextTasks.length > 0
+          ? Math.round((nextTasks.filter((t) => t.completed).length / nextTasks.length) * 100)
+          : Number(existing.progress || 0);
+
+    let nextStatus: CareerMilestoneStatus = String(existing.status || "Planned") as CareerMilestoneStatus;
+    if (nextProgress >= 100) {
+      nextStatus = "Completed";
+    } else if (
+      typeof body.status === "string" &&
+      ALLOWED_CAREER_MILESTONE_STATUSES.has(body.status as CareerMilestoneStatus)
+    ) {
+      nextStatus = body.status as CareerMilestoneStatus;
+    } else if (body.progress !== undefined || (hasTasksUpdate && nextTasks.length > 0)) {
+      nextStatus = nextProgress > 0 ? "In Progress" : "Planned";
+    }
+
+    const nextNotes = body.notes !== undefined ? clip(body.notes, 500) : String(existing.notes || "");
+    const nextEvidence =
+      body.evidenceUrl !== undefined
+        ? sanitizeHttpUrl(body.evidenceUrl)
+        : String(existing.evidence_url || "");
+    const nextTargetDate =
+      typeof body.targetDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.targetDate.trim())
+        ? body.targetDate.trim()
+        : String(existing.target_date);
+
+    db.prepare(
+      `UPDATE career_milestones
+       SET progress = ?, status = ?, notes = ?, evidence_url = ?, target_date = ?, tasks_json = ?, updated_at = ?
+       WHERE id = ? AND student_id = ?`
+    ).run(
+      nextProgress,
+      nextStatus,
+      nextNotes,
+      nextEvidence,
+      nextTargetDate,
+      JSON.stringify(nextTasks),
+      nowIso(),
+      req.params.milestoneId,
+      student.id
+    );
+
+    const updated = db
+      .prepare("SELECT * FROM career_milestones WHERE id = ? AND student_id = ?")
+      .get(req.params.milestoneId, student.id) as Record<string, unknown>;
+    return res.json({ milestone: mapCareerMilestoneRow(updated, student) });
+  });
+
+  app.delete("/api/students/:id/career-milestones/:milestoneId", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Not authorized to delete career milestones for this student." });
+    }
+    db.prepare("DELETE FROM career_milestones WHERE id = ? AND student_id = ?").run(
+      req.params.milestoneId,
+      student.id
+    );
+    return res.json({ ok: true });
+  });
+
+  // --- PEER-LED STUDY CIRCLES ---
+  app.get("/api/study-circles", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    return res.json({ circles: listStudyCirclesForUser(user.uid) });
+  });
+
+  app.post("/api/study-circles", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const body = req.body ?? {};
+    const name = clip(body.name, 100);
+    if (!name) {
+      return res.status(400).json({ error: "Study circle name is required." });
+    }
+    const subject = clip(body.subject, 60) || "General Studies";
+    const curriculum = clip(body.curriculum, 40) || "All Curricula";
+    const meetingCadence = clip(body.meetingCadence, 80) || "Weekly · Sat 10:00 AM";
+    const description = clip(body.description, 400) || `Peer study circle focused on ${subject}.`;
+    const maxMembers = Math.max(2, Math.min(30, Math.round(Number(body.maxMembers || 16))));
+    const focusTags: string[] = Array.isArray(body.focusTags)
+      ? body.focusTags
+          .slice(0, 8)
+          .map((t: unknown) => clip(String(t), 32))
+          .filter(Boolean)
+      : [];
+
+    const id = newId();
+    const now = nowIso();
+    db.prepare(
+      `INSERT INTO study_circles (
+        id, name, subject, curriculum, focus_tags_json, meeting_cadence,
+        description, max_members, created_by_uid, created_by_name, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      id,
+      name,
+      subject,
+      curriculum,
+      JSON.stringify(focusTags),
+      meetingCadence,
+      description,
+      maxMembers,
+      user.uid,
+      clip(user.displayName, 80) || "Student Lead",
+      now
+    );
+
+    db.prepare(
+      `INSERT INTO study_circle_members (circle_id, user_uid, display_name, role, joined_at)
+       VALUES (?, ?, ?, ?, ?)`
+    ).run(id, user.uid, clip(user.displayName, 80) || "Student Lead", "lead", now);
+
+    const created = listStudyCirclesForUser(user.uid).find((c) => c.id === id);
+    return res.status(201).json({ circle: created });
+  });
+
+  app.post("/api/study-circles/:circleId/join", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const circleRow = db
+      .prepare("SELECT id, max_members FROM study_circles WHERE id = ?")
+      .get(req.params.circleId) as { id?: string; max_members?: number } | undefined;
+    if (!circleRow?.id) {
+      return res.status(404).json({ error: "Study circle not found." });
+    }
+
+    const existingMember = db
+      .prepare("SELECT 1 FROM study_circle_members WHERE circle_id = ? AND user_uid = ?")
+      .get(circleRow.id, user.uid);
+    if (!existingMember) {
+      const countRow = db
+        .prepare("SELECT COUNT(*) AS count FROM study_circle_members WHERE circle_id = ?")
+        .get(circleRow.id) as { count: number };
+      const cap = Math.max(2, Math.min(30, Number(circleRow.max_members || 16)));
+      if ((countRow?.count ?? 0) >= cap) {
+        return res.status(409).json({ error: "This study circle has reached capacity." });
+      }
+      db.prepare(
+        `INSERT INTO study_circle_members (circle_id, user_uid, display_name, role, joined_at)
+         VALUES (?, ?, ?, ?, ?)`
+      ).run(circleRow.id, user.uid, clip(user.displayName, 80) || "Student Peer", "member", nowIso());
+    }
+
+    const updated = listStudyCirclesForUser(user.uid).find((c) => c.id === circleRow.id);
+    return res.json({ circle: updated });
+  });
+
+  app.delete("/api/study-circles/:circleId/join", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const circleRow = db
+      .prepare("SELECT id FROM study_circles WHERE id = ?")
+      .get(req.params.circleId) as { id?: string } | undefined;
+    if (!circleRow?.id) {
+      return res.status(404).json({ error: "Study circle not found." });
+    }
+    db.prepare("DELETE FROM study_circle_members WHERE circle_id = ? AND user_uid = ?").run(
+      circleRow.id,
+      user.uid
+    );
+    const updated = listStudyCirclesForUser(user.uid).find((c) => c.id === circleRow.id);
+    return res.json({ circle: updated });
+  });
+
+  app.delete("/api/study-circles/:circleId", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const circleRow = db
+      .prepare("SELECT id, created_by_uid FROM study_circles WHERE id = ?")
+      .get(req.params.circleId) as { id?: string; created_by_uid?: string } | undefined;
+    if (!circleRow?.id) {
+      return res.status(404).json({ error: "Study circle not found." });
+    }
+    if (circleRow.created_by_uid !== user.uid && user.role !== "platform_owner") {
+      return res.status(403).json({ error: "Only the circle creator may remove this study circle." });
+    }
+    db.prepare("DELETE FROM study_circles WHERE id = ?").run(circleRow.id);
+    return res.json({ ok: true });
+  });
+
+  // --- Peer Mentorship Module ---
+  app.get("/api/peer-mentorship", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    return res.json({ posts: listPeerMentorshipPosts(user.uid) });
+  });
+
+  app.post("/api/peer-mentorship", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const body = req.body ?? {};
+    const postType: MentorshipPostType = body.postType === "request" ? "request" : "offer";
+    const subject = clip(body.subject, BLUEPRINT_LIMITS.SUBJECT_MAX);
+    const curriculum = clip(body.curriculum || "All Curricula", 40) || "All Curricula";
+    const topicSummary = clip(body.topicSummary, BLUEPRINT_LIMITS.NOTES_MAX);
+    const availability = clip(body.availability, 80) || "Flexible · After school";
+
+    if (!subject || !topicSummary) {
+      return res
+        .status(400)
+        .json({ error: "Subject and topic summary are required for mentorship posts." });
+    }
+
+    const id = newId();
+    const now = nowIso();
+    db.prepare(
+      `INSERT INTO peer_mentorship_posts (
+        id, post_type, subject, curriculum, topic_summary, availability,
+        author_uid, author_name, partner_uid, partner_name, status, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      id,
+      postType,
+      subject,
+      curriculum,
+      topicSummary,
+      availability,
+      user.uid,
+      clip(user.displayName, 80) || "Learner",
+      "",
+      "",
+      "Open",
+      now,
+      now
+    );
+
+    const row = db
+      .prepare("SELECT * FROM peer_mentorship_posts WHERE id = ?")
+      .get(id) as Record<string, unknown>;
+    return res.status(201).json({ post: mapPeerMentorshipRow(row, user.uid) });
+  });
+
+  app.post("/api/peer-mentorship/:postId/accept", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const row = db
+      .prepare("SELECT * FROM peer_mentorship_posts WHERE id = ?")
+      .get(req.params.postId) as Record<string, unknown> | undefined;
+    if (!row) {
+      return res.status(404).json({ error: "Mentorship post not found." });
+    }
+    if (String(row.author_uid) === user.uid) {
+      return res.status(400).json({ error: "You cannot match with your own mentorship post." });
+    }
+    if (String(row.status) !== "Open") {
+      return res.status(409).json({ error: "This mentorship post is already matched or completed." });
+    }
+
+    const now = nowIso();
+    db.prepare(
+      `UPDATE peer_mentorship_posts
+       SET partner_uid = ?, partner_name = ?, status = 'Matched', updated_at = ?
+       WHERE id = ?`
+    ).run(user.uid, clip(user.displayName, 80) || "Peer Learner", now, String(row.id));
+
+    const updated = db
+      .prepare("SELECT * FROM peer_mentorship_posts WHERE id = ?")
+      .get(String(row.id)) as Record<string, unknown>;
+    return res.json({ post: mapPeerMentorshipRow(updated, user.uid) });
+  });
+
+  app.patch("/api/peer-mentorship/:postId/status", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const row = db
+      .prepare("SELECT * FROM peer_mentorship_posts WHERE id = ?")
+      .get(req.params.postId) as Record<string, unknown> | undefined;
+    if (!row) {
+      return res.status(404).json({ error: "Mentorship post not found." });
+    }
+    const isParticipant =
+      String(row.author_uid) === user.uid ||
+      (String(row.partner_uid) !== "" && String(row.partner_uid) === user.uid);
+    if (!isParticipant && user.role !== "platform_owner") {
+      return res
+        .status(403)
+        .json({ error: "Only the post author or matched peer may update mentorship status." });
+    }
+
+    const requested = String(req.body?.status ?? "");
+    const nextStatus: MentorshipStatus =
+      requested === "Completed" ? "Completed" : requested === "Open" ? "Open" : "Matched";
+    if (nextStatus === "Matched" && !String(row.partner_uid)) {
+      return res.status(400).json({ error: "Cannot set status to Matched without a matched peer." });
+    }
+
+    const nextPartnerUid = nextStatus === "Open" ? "" : String(row.partner_uid);
+    const nextPartnerName = nextStatus === "Open" ? "" : String(row.partner_name);
+    db.prepare(
+      `UPDATE peer_mentorship_posts
+       SET status = ?, partner_uid = ?, partner_name = ?, updated_at = ?
+       WHERE id = ?`
+    ).run(nextStatus, nextPartnerUid, nextPartnerName, nowIso(), String(row.id));
+
+    const updated = db
+      .prepare("SELECT * FROM peer_mentorship_posts WHERE id = ?")
+      .get(String(row.id)) as Record<string, unknown>;
+    return res.json({ post: mapPeerMentorshipRow(updated, user.uid) });
+  });
+
+  app.delete("/api/peer-mentorship/:postId", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const row = db
+      .prepare("SELECT id, author_uid FROM peer_mentorship_posts WHERE id = ?")
+      .get(req.params.postId) as { id?: string; author_uid?: string } | undefined;
+    if (!row?.id) {
+      return res.status(404).json({ error: "Mentorship post not found." });
+    }
+    if (row.author_uid !== user.uid && user.role !== "platform_owner") {
+      return res.status(403).json({ error: "Only the post author may delete this mentorship post." });
+    }
+    db.prepare("DELETE FROM peer_mentorship_posts WHERE id = ?").run(row.id);
+    return res.json({ ok: true });
+  });
+
+  // --- Deep Work Focus Timer Sessions ---
+  app.post("/api/students/:id/focus-sessions", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Not authorized to log focus sessions for this student." });
+    }
+
+    const body = req.body ?? {};
+    const subject = clip(body.subject, 80) || "General Study";
+    const sessionLabel = clip(body.sessionLabel, 140) || `${subject} Deep Work`;
+    const durationMinutes = Math.max(1, Math.min(180, Math.round(Number(body.durationMinutes || 25))));
+    const rawMode = String(body.sessionMode ?? "25m Focus");
+    const sessionMode: FocusSession["sessionMode"] =
+      rawMode === "50m Deep Block" || rawMode === "Custom" ? rawMode : "25m Focus";
+    const completedAt = clip(body.completedAt, 40) || nowIso();
+
+    const id = newId();
+    const now = nowIso();
+    db.prepare(
+      `INSERT INTO focus_sessions (
+        id, student_id, student_owner_uid, subject, session_label,
+        duration_minutes, session_mode, completed_at, created_by_uid, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      id,
+      student.id,
+      student.ownerUid,
+      subject,
+      sessionLabel,
+      durationMinutes,
+      sessionMode,
+      completedAt,
+      user.uid,
+      now
+    );
+
+    const created = db
+      .prepare("SELECT * FROM focus_sessions WHERE id = ?")
+      .get(id) as Record<string, unknown>;
+    return res.status(201).json({ session: mapFocusSessionRow(created, student) });
+  });
+
+  app.delete("/api/students/:id/focus-sessions/:sessionId", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Not authorized." });
+    }
+    const existing = db
+      .prepare("SELECT id FROM focus_sessions WHERE id = ? AND student_id = ?")
+      .get(req.params.sessionId, student.id) as { id?: string } | undefined;
+    if (!existing?.id) {
+      return res.status(404).json({ error: "Focus session not found." });
+    }
+    db.prepare("DELETE FROM focus_sessions WHERE id = ? AND student_id = ?").run(
+      req.params.sessionId,
+      student.id
+    );
+    return res.json({ ok: true });
+  });
+
+  // --- Student Spotlight Community Recognition ---
+  const VALID_SPOTLIGHT_CATS: SpotlightCategory[] = [
+    "Academic Breakthrough",
+    "STEM & Engineering",
+    "Leadership & Community",
+    "Creative & Arts",
+    "Athletics & Resilience",
+  ];
+
+  app.get("/api/student-spotlights", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    return res.json({ spotlights: listStudentSpotlightsForUser(user.uid) });
+  });
+
+  app.post("/api/student-spotlights", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const body = req.body ?? {};
+    const title = clip(body.title, BLUEPRINT_LIMITS.TITLE_MAX);
+    const summary = clip(body.summary, BLUEPRINT_LIMITS.NOTES_MAX);
+    const impactMetric = clip(body.impactMetric, 120);
+    const curriculum = clip(body.curriculum || "All Curricula", 40) || "All Curricula";
+    const rawCat = String(body.category ?? "");
+    const category: SpotlightCategory = VALID_SPOTLIGHT_CATS.includes(rawCat as SpotlightCategory)
+      ? (rawCat as SpotlightCategory)
+      : "STEM & Engineering";
+    const rawUrl = String(body.artifactUrl ?? "").trim();
+    const artifactUrl = sanitizeHttpUrl(rawUrl);
+    if (rawUrl && !artifactUrl) {
+      return res.status(400).json({ error: "Project link must be a valid http(s) URL." });
+    }
+    if (!title || !summary || !impactMetric) {
+      return res
+        .status(400)
+        .json({ error: "Title, achievement highlight, and summary are required." });
+    }
+
+    const canNominatePeer =
+      user.role === "teacher" || user.role === "school_admin" || user.role === "platform_owner";
+    const studentName =
+      canNominatePeer && clip(body.studentName, 80)
+        ? clip(body.studentName, 80)
+        : clip(user.displayName, 80) || "Prowessify Learner";
+
+    const id = newId();
+    const now = nowIso();
+    db.prepare(
+      `INSERT INTO student_spotlights (
+        id, title, category, curriculum, summary, impact_metric, artifact_url,
+        student_name, submitted_by_uid, featured, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      id,
+      title,
+      category,
+      curriculum,
+      summary,
+      impactMetric,
+      artifactUrl,
+      studentName,
+      user.uid,
+      0,
+      now
+    );
+
+    const created = listStudentSpotlightsForUser(user.uid).find((s) => s.id === id);
+    return res.status(201).json({ spotlight: created });
+  });
+
+  app.post("/api/student-spotlights/:spotlightId/applaud", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const existing = db
+      .prepare("SELECT id FROM student_spotlights WHERE id = ?")
+      .get(req.params.spotlightId) as { id?: string } | undefined;
+    if (!existing?.id) {
+      return res.status(404).json({ error: "Student spotlight not found." });
+    }
+
+    const already = db
+      .prepare("SELECT 1 AS ok FROM student_spotlight_applause WHERE spotlight_id = ? AND user_uid = ?")
+      .get(existing.id, user.uid) as { ok?: number } | undefined;
+
+    if (already?.ok) {
+      db.prepare("DELETE FROM student_spotlight_applause WHERE spotlight_id = ? AND user_uid = ?").run(
+        existing.id,
+        user.uid
+      );
+    } else {
+      db.prepare(
+        "INSERT OR IGNORE INTO student_spotlight_applause (spotlight_id, user_uid, created_at) VALUES (?, ?, ?)"
+      ).run(existing.id, user.uid, nowIso());
+    }
+
+    const updated = listStudentSpotlightsForUser(user.uid).find((s) => s.id === existing.id);
+    return res.json({ spotlight: updated });
+  });
+
+  app.delete("/api/student-spotlights/:spotlightId", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const existing = db
+      .prepare("SELECT id, submitted_by_uid FROM student_spotlights WHERE id = ?")
+      .get(req.params.spotlightId) as { id?: string; submitted_by_uid?: string } | undefined;
+    if (!existing?.id) {
+      return res.status(404).json({ error: "Student spotlight not found." });
+    }
+    if (existing.submitted_by_uid !== user.uid && user.role !== "platform_owner") {
+      return res.status(403).json({ error: "Only the submitter may remove this spotlight." });
+    }
+    db.prepare("DELETE FROM student_spotlights WHERE id = ?").run(existing.id);
+    return res.json({ ok: true });
+  });
+
+  // --- Global Challenges & Friendly Leaderboard ---
+  const VALID_CHALLENGE_CATS: ChallengeCategory[] = [
+    "Academic Sprint",
+    "Deep Work",
+    "STEM & Problem Solving",
+    "Reading & Communication",
+    "Community & Habits",
+  ];
+
+  app.get("/api/global-challenges", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    return res.json(getGlobalChallengesSnapshot(user.uid));
+  });
+
+  app.post("/api/global-challenges", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    if (
+      user.role !== "teacher" &&
+      user.role !== "school_admin" &&
+      user.role !== "platform_owner"
+    ) {
+      return res
+        .status(403)
+        .json({ error: "Only educators and administrators can publish new weekly missions." });
+    }
+    const body = req.body ?? {};
+    const title = clip(body.title, BLUEPRINT_LIMITS.TITLE_MAX);
+    const description = clip(body.description, BLUEPRINT_LIMITS.NOTES_MAX);
+    const weekLabel = clip(body.weekLabel, 40) || "Weekly Mission";
+    const unitLabel = clip(body.unitLabel, 24) || "tasks";
+    const targetValue = Math.max(1, Math.min(500, Math.round(Number(body.targetValue || 5))));
+    const xpReward = Math.max(25, Math.min(300, Math.round(Number(body.xpReward || 100))));
+    const endsAt =
+      clip(body.endsAt, 20) || new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+    const rawCat = String(body.category ?? "");
+    const category: ChallengeCategory = VALID_CHALLENGE_CATS.includes(rawCat as ChallengeCategory)
+      ? (rawCat as ChallengeCategory)
+      : "Academic Sprint";
+
+    if (!title || !description) {
+      return res.status(400).json({ error: "Mission title and description are required." });
+    }
+
+    const id = newId();
+    const now = nowIso();
+    db.prepare(
+      `INSERT INTO global_challenges (
+        id, title, category, week_label, unit_label, target_value, xp_reward,
+        description, ends_at, created_by_uid, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      id,
+      title,
+      category,
+      weekLabel,
+      unitLabel,
+      targetValue,
+      xpReward,
+      description,
+      endsAt,
+      user.uid,
+      now
+    );
+
+    return res.status(201).json(getGlobalChallengesSnapshot(user.uid));
+  });
+
+  app.post("/api/global-challenges/:challengeId/join", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const challenge = db
+      .prepare("SELECT id FROM global_challenges WHERE id = ?")
+      .get(req.params.challengeId) as { id?: string } | undefined;
+    if (!challenge?.id) {
+      return res.status(404).json({ error: "Challenge not found." });
+    }
+
+    db.prepare(
+      `INSERT OR IGNORE INTO global_challenge_entries (
+        challenge_id, user_uid, display_name, progress_value, completed, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?)`
+    ).run(challenge.id, user.uid, clip(user.displayName, 80) || "Learner", 0, 0, nowIso());
+
+    return res.json(getGlobalChallengesSnapshot(user.uid));
+  });
+
+  app.patch(
+    "/api/global-challenges/:challengeId/progress",
+    requireAuth,
+    (req: AuthedRequest, res) => {
+      const user = req.authUser!;
+      const challenge = db
+        .prepare("SELECT id, target_value FROM global_challenges WHERE id = ?")
+        .get(req.params.challengeId) as { id?: string; target_value?: number } | undefined;
+      if (!challenge?.id) {
+        return res.status(404).json({ error: "Challenge not found." });
+      }
+
+      const targetValue = Math.max(1, Number(challenge.target_value || 1));
+      const rawProgress = Number(req.body?.progressValue);
+      if (!Number.isFinite(rawProgress)) {
+        return res.status(400).json({ error: "A valid progress number is required." });
+      }
+      const nextProgress = Math.max(0, Math.min(targetValue, Math.round(rawProgress)));
+      const completed = nextProgress >= targetValue ? 1 : 0;
+      const now = nowIso();
+      const displayName = clip(user.displayName, 80) || "Learner";
+
+      db.prepare(
+        `INSERT INTO global_challenge_entries (
+          challenge_id, user_uid, display_name, progress_value, completed, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(challenge_id, user_uid) DO UPDATE SET
+          display_name = excluded.display_name,
+          progress_value = excluded.progress_value,
+          completed = excluded.completed,
+          updated_at = excluded.updated_at`
+      ).run(challenge.id, user.uid, displayName, nextProgress, completed, now);
+
+      return res.json(getGlobalChallengesSnapshot(user.uid));
+    }
+  );
+
+  app.post("/api/students/:id/starter-sample", requireAuth, (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const student = getStudentById(req.params.id);
+    if (!student) return res.status(404).json({ error: "Student not found." });
+    if (student.ownerUid !== user.uid && !isEducatorForStudent(user, student)) {
+      return res.status(403).json({ error: "Not authorized to populate starter data for this student." });
+    }
+
+    const existingCount = db
+      .prepare("SELECT COUNT(*) AS count FROM academics WHERE student_id = ?")
+      .get(student.id) as { count: number };
+    if (existingCount.count > 0) {
+      return res.status(409).json({ error: "This student profile already has academic records." });
+    }
+
+    const now = nowIso();
+    const insertAcad = db.prepare(
+      `INSERT INTO academics (
+        id, student_id, student_owner_uid, subject, title, assessment_type, curriculum_system,
+        competency_band, score, max_score, percentage, term, recorded_at,
+        entered_by_uid, entered_by_role, verified_by_teacher, teacher_notes, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+
+    const starterAcademics = [
+      {
+        subject: "Mathematics",
+        title: "Term 1 Diagnostic & Applied Reasoning",
+        type: "Exam",
+        band: "Meeting Expectations",
+        score: 76,
+        term: "2026 Term 1",
+        date: "2026-03-14",
+      },
+      {
+        subject: "Integrated Science",
+        title: "Hands-On Inquiry & Lab Report",
+        type: "Lab Practical",
+        band: "Exceeding Expectations",
+        score: 88,
+        term: "2026 Term 1",
+        date: "2026-03-22",
+      },
+      {
+        subject: "English & Literature",
+        title: "Structured Argument Essay",
+        type: "Assignment",
+        band: "Meeting Expectations",
+        score: 79,
+        term: "2026 Term 2",
+        date: "2026-07-04",
+      },
+      {
+        subject: "Computer Studies",
+        title: "Community Prototype Design Rubric",
+        type: "Project",
+        band: "Exceeding Expectations",
+        score: 91,
+        term: "2026 Term 2",
+        date: "2026-07-18",
+      },
+    ];
+
+    for (const a of starterAcademics) {
+      insertAcad.run(
+        newId(),
+        student.id,
+        student.ownerUid,
+        a.subject,
+        a.title,
+        a.type,
+        student.curriculum || "CBC",
+        a.band,
+        a.score,
+        100,
+        a.score,
+        a.term,
+        a.date,
+        user.uid,
+        "student",
+        0,
+        "",
+        now,
+        now
+      );
+    }
+
+    db.prepare(
+      `INSERT INTO extracurriculars (
+        id, student_id, student_owner_uid, title, category, role, achievement_level,
+        hours_per_week, consistency_score, evidence_note, evidence_url, date_achieved,
+        endorsed_by_teacher, entered_by_uid, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      newId(),
+      student.id,
+      student.ownerUid,
+      "STEM Makers & Applied Science Club",
+      "STEM & Competitions",
+      "Project Coordinator",
+      "School Recognition",
+      4,
+      8,
+      "Coordinated weekly peer prototyping sprints and documented experiment logs.",
+      "",
+      "2026-07-12",
+      0,
+      user.uid,
+      now,
+      now
+    );
+
+    db.prepare(
+      `INSERT INTO extracurriculars (
+        id, student_id, student_owner_uid, title, category, role, achievement_level,
+        hours_per_week, consistency_score, evidence_note, evidence_url, date_achieved,
+        endorsed_by_teacher, entered_by_uid, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      newId(),
+      student.id,
+      student.ownerUid,
+      "Peer Study Circle & Debate Society",
+      "Leadership",
+      "Discussion Lead",
+      "School Recognition",
+      3,
+      9,
+      "Facilitated weekly structured revision discussions across STEM and humanities.",
+      "",
+      "2026-06-28",
+      0,
+      user.uid,
+      now,
+      now
+    );
+
+    db.prepare(
+      `INSERT INTO portfolio_items (
+        id, student_id, student_owner_uid, title, item_type, summary,
+        skills_demonstrated_json, artifact_url, issued_by, date_completed,
+        verified_by_institution, created_by_uid, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      newId(),
+      student.id,
+      student.ownerUid,
+      "Applied Science & Data Modeling Starter Project",
+      "Project",
+      "Documented hypothesis, structured experiment metrics, and practical presentation slides.",
+      JSON.stringify(["Scientific Method", "Data Analysis", "Technical Presentation"]),
+      "",
+      student.institutionName || "Independent Learner",
+      "2026-07-20",
+      0,
+      user.uid,
+      now
+    );
+
+    const existingSkills = db
+      .prepare("SELECT COUNT(*) AS count FROM student_skills WHERE student_id = ?")
+      .get(student.id) as { count: number };
+    if ((existingSkills?.count ?? 0) === 0) {
+      const insertSkill = db.prepare(
+        `INSERT INTO student_skills (
+          id, student_id, student_owner_uid, name, category, proficiency,
+          evidence_title, evidence_url, evidence_note, verified_by_teacher,
+          created_by_uid, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      insertSkill.run(
+        newId(),
+        student.id,
+        student.ownerUid,
+        "Python & Quantitative Data Modeling",
+        "Technical",
+        "Advanced",
+        "Applied Science Notebook & Dataset Charts",
+        "https://github.com",
+        "Cleaned experimental lab CSV datasets and plotted trendlines for Term 2 science fair.",
+        0,
+        user.uid,
+        now,
+        now
+      );
+      insertSkill.run(
+        newId(),
+        student.id,
+        student.ownerUid,
+        "Structured Presentation & Peer Coaching",
+        "Soft Skill",
+        "Proficient",
+        "STEM Debate & Peer Study Circle Facilitation",
+        "https://docs.google.com",
+        "Led 25-minute peer revision briefings and structured Q&A summaries for classmates.",
+        0,
+        user.uid,
+        now,
+        now
+      );
+    }
+
+    const starterGoalId = newId();
+    db.prepare(
+      `INSERT INTO goals (
+        id, student_id, student_owner_uid, title, dimension, target_metric,
+        progress, status, due_date, owner_uid, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      starterGoalId,
+      student.id,
+      student.ownerUid,
+      "Build consistent weekly revision and applied lab portfolio",
+      "Academic Mastery",
+      "Complete 4 verified practical rubrics above 80%",
+      30,
+      "Active",
+      "2026-12-15",
+      user.uid,
+      now,
+      now
+    );
+
+    const existingStreakCount = db
+      .prepare("SELECT COUNT(*) AS count FROM goal_streak_checkins WHERE student_id = ?")
+      .get(student.id) as { count: number };
+    if ((existingStreakCount?.count ?? 0) === 0) {
+      const insertStreak = db.prepare(
+        `INSERT OR IGNORE INTO goal_streak_checkins (
+          student_id, checkin_date, goal_ids_json, note, updated_at
+        ) VALUES (?, ?, ?, ?, ?)`
+      );
+      for (const offset of [-3, -2, -1, 0]) {
+        const dIso = new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+        insertStreak.run(
+          student.id,
+          dIso,
+          JSON.stringify([starterGoalId]),
+          offset === 0 ? "Reviewed lab rubric and completed daily revision target" : "Met daily goal block",
+          now
+        );
+      }
+    }
+
+    const existingHabits = db
+      .prepare("SELECT COUNT(*) AS count FROM daily_habits WHERE student_id = ?")
+      .get(student.id) as { count: number };
+    if ((existingHabits?.count ?? 0) === 0) {
+      const todayIso = now.slice(0, 10);
+      const yesterdayIso = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+      const twoDaysAgoIso = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+      const insertHabit = db.prepare(
+        `INSERT INTO daily_habits (
+          id, student_id, student_owner_uid, title, category, cue_or_time,
+          target_days_per_week, completed_dates_json, created_by_uid, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      insertHabit.run(
+        newId(),
+        student.id,
+        student.ownerUid,
+        "25 min focused problem-solving sprint",
+        "Academic Focus",
+        "After school",
+        5,
+        JSON.stringify([twoDaysAgoIso, yesterdayIso]),
+        user.uid,
+        now,
+        now
+      );
+      insertHabit.run(
+        newId(),
+        student.id,
+        student.ownerUid,
+        "Read 15 pages beyond class notes",
+        "Reading & Research",
+        "Evening",
+        6,
+        JSON.stringify([twoDaysAgoIso, yesterdayIso, todayIso]),
+        user.uid,
+        now,
+        now
+      );
+    }
+
+    const existingMilestones = db
+      .prepare("SELECT COUNT(*) AS count FROM career_milestones WHERE student_id = ?")
+      .get(student.id) as { count: number };
+    if ((existingMilestones?.count ?? 0) === 0) {
+      const plus30 = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+      const plus90 = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
+      const insertMilestone = db.prepare(
+        `INSERT INTO career_milestones (
+          id, student_id, student_owner_uid, title, career_track, category, target_date,
+          progress, status, notes, evidence_url, tasks_json, created_by_uid, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      insertMilestone.run(
+        newId(),
+        student.id,
+        student.ownerUid,
+        "Complete foundational data modeling & Python notebook badge",
+        "Applied Engineering & Data Science",
+        "Skill & Certification",
+        plus30,
+        67,
+        "In Progress",
+        "Completed modules 1-3; preparing capstone data exploration notebook.",
+        "",
+        JSON.stringify([
+          { id: newId(), title: "Finish modules 1–3 data wrangling exercises", completed: true },
+          { id: newId(), title: "Publish clean exploratory analysis charts", completed: true },
+          { id: newId(), title: "Submit capstone notebook for mentor review", completed: false },
+        ]),
+        user.uid,
+        now,
+        now
+      );
+      insertMilestone.run(
+        newId(),
+        student.id,
+        student.ownerUid,
+        "Arrange 1-day job shadow with university lab or local engineer",
+        "Applied Engineering & Data Science",
+        "Job Shadowing & Mentorship",
+        plus90,
+        0,
+        "Planned",
+        "Prepare 5 informational interview questions on university prerequisites.",
+        "",
+        JSON.stringify([
+          { id: newId(), title: "Shortlist 3 local engineering mentors or university labs", completed: false },
+          { id: newId(), title: "Draft 5 informational interview questions", completed: false },
+          { id: newId(), title: "Log reflection summary after shadow day", completed: false },
+        ]),
+        user.uid,
+        now,
+        now
+      );
+    }
+
+    const existingFocus = db
+      .prepare("SELECT COUNT(*) AS count FROM focus_sessions WHERE student_id = ?")
+      .get(student.id) as { count: number };
+    if ((existingFocus?.count ?? 0) === 0) {
+      const yesterdayAt = new Date(Date.now() - 86_400_000).toISOString();
+      const insertFocus = db.prepare(
+        `INSERT INTO focus_sessions (
+          id, student_id, student_owner_uid, subject, session_label,
+          duration_minutes, session_mode, completed_at, created_by_uid, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      insertFocus.run(
+        newId(),
+        student.id,
+        student.ownerUid,
+        "Mathematics",
+        "Functions & Problem Set Practice",
+        25,
+        "25m Focus",
+        yesterdayAt,
+        user.uid,
+        now
+      );
+      insertFocus.run(
+        newId(),
+        student.id,
+        student.ownerUid,
+        "Computer Studies",
+        "Algorithm Tracing & Pseudocode Drill",
+        25,
+        "25m Focus",
+        now,
+        user.uid,
+        now
+      );
+    }
+
+    const existingNewsletters = db
+      .prepare("SELECT COUNT(*) AS count FROM growth_newsletters WHERE student_id = ?")
+      .get(student.id) as { count: number };
+    if ((existingNewsletters?.count ?? 0) === 0) {
+      const weekLabel = `Week of ${now.slice(0, 10)}`;
+      db.prepare(
+        `INSERT INTO growth_newsletters (
+          id, student_id, week_label, headline, editorial_summary,
+          milestones_json, top_skills_json, recommendations_json,
+          weekly_metrics_json, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(
+        newId(),
+        student.id,
+        weekLabel,
+        `${student.fullName.split(" ")[0]}'s Weekly Growth Dispatch: Building Lab & STEM Momentum`,
+        `You combined steady problem-solving sprints with documented technical and leadership skills this week. Keep chaining focused 25-minute blocks to turn your recent momentum into Term 3 mastery.`,
+        JSON.stringify([
+          "Logged 50 minutes of Deep Work across Mathematics and Computer Studies",
+          "Maintained a 4-day Goal Streak on your Applied Lab Portfolio goal",
+          "60% progress on foundational Data Modeling & Python notebook badge",
+        ]),
+        JSON.stringify([
+          "Python & Quantitative Data Modeling (Advanced)",
+          "Structured Presentation & Peer Coaching (Proficient)",
+          "Mathematics Problem Solving & Algorithmic Tracing",
+        ]),
+        JSON.stringify([
+          "Schedule two 25-minute Focus Timer blocks on Physics Practicals using visual diagrams to boost hands-on accuracy.",
+          "Attach a brief reflection note to your next lab dataset notebook in Skills Portfolio before teacher review.",
+          "Practice explaining one calculus or computer science concept aloud in Study Circles to reinforce retention.",
+        ]),
+        JSON.stringify({
+          deepWorkHours: 0.8,
+          goalStreakDays: 4,
+          goalsCompletedCount: 0,
+          skillsDocumentedCount: 2,
+        }),
+        now
+      );
+    }
+
+    return res.status(201).json({ ok: true });
   });
 
   app.post("/api/students/:id/messages", requireAuth, (req: AuthedRequest, res) => {
@@ -2630,6 +4386,639 @@ Query: ${searchQuery}`;
       return res.status(500).json({ error: message });
     }
   });
+
+  // 7. Career AI Simulation & Communication Feedback Endpoint (gemini-4-hydrogen)
+  app.post("/api/ai/career-simulation", requireAuth, async (req, res) => {
+    const started = Date.now();
+    aiTelemetry.totalRequests += 1;
+    aiTelemetry.careerRequests += 1;
+    try {
+      const body = req.body ?? {};
+      const action = body.action === "evaluate" ? "evaluate" : "start";
+      const scenarioType = clip(body.scenarioType, 80) || "Internship & Technical Screening";
+      const scenarioPrompt = clip(body.scenarioPrompt, 600);
+      const studentResponse = clip(body.studentResponse, 2000);
+      const student = body.student ?? {};
+      const language = body.language;
+      const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+
+      if (!scenarioPrompt) {
+        return res.status(400).json({ error: "A scenario or role prompt is required." });
+      }
+      if (action === "evaluate" && !studentResponse) {
+        return res.status(400).json({ error: "Please enter your response before requesting feedback." });
+      }
+
+      const ai = getAiClient();
+      aiTelemetry.lastModelUsed = "gemini-4-hydrogen";
+      const langName = language === "sw" ? "Kiswahili" : language === "fr" ? "French" : "English";
+
+      if (action === "start") {
+        const prompt = `Create the opening turn of a realistic career simulation in ${langName}.
+Scenario Type: ${scenarioType}
+User Prompt / Context: ${scenarioPrompt}
+Learner Context: ${JSON.stringify({
+          fullName: clip(student.fullName, 80) || "Student",
+          gradeLevel: clip(student.gradeLevel, 40) || "Secondary",
+          curriculum: clip(student.curriculum, 40) || "General",
+          interests: Array.isArray(student.interests) ? student.interests.slice(0, 6) : [],
+          talents: Array.isArray(student.talents) ? student.talents.slice(0, 6) : [],
+        })}
+
+Adopt a realistic industry interviewer, scholarship panelist, or workplace stakeholder persona. Give a brief 2-sentence scene setup and pose one clear, specific opening prompt or challenge for the student to answer professionally.`;
+
+        const response = await ai.models.generateContent({
+          model: "gemini-4-hydrogen",
+          contents: prompt,
+          config: {
+            systemInstruction:
+              "You are a supportive yet realistic Industry Interviewer and Career Communication Coach. Output strictly valid JSON matching the schema.",
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                interviewerPersona: { type: Type.STRING },
+                scenarioBrief: { type: Type.STRING },
+                openingPrompt: { type: Type.STRING },
+              },
+              required: ["interviewerPersona", "scenarioBrief", "openingPrompt"],
+            },
+          },
+        });
+
+        aiTelemetry.recentLatencyMs = [...aiTelemetry.recentLatencyMs.slice(-19), Date.now() - started];
+        const parsed = JSON.parse((response.text ?? "{}").trim());
+        return res.json(parsed);
+      }
+
+      const conversationSummary = history
+        .map((m: { speakerName?: string; role?: string; text?: string }) =>
+          `${clip(m.speakerName || m.role, 40)}: ${clip(m.text, 500)}`
+        )
+        .join("\n");
+
+      const evalPrompt = `Evaluate the student's professional communication response in ${langName} during this career simulation, then respond in-character with a realistic follow-up question.
+
+Scenario Type: ${scenarioType}
+Scenario Prompt: ${scenarioPrompt}
+Prior Conversation:
+${conversationSummary || "(Opening turn)"}
+
+Latest Student Response:
+${studentResponse}
+
+Score clarity, structure (e.g., STAR / logical framing), professional tone, and evidence/impact from 0 to 100. Provide 2-3 specific strengths, 2-3 concrete actionable communication improvements, a concise polished rewrite of their response showing stronger executive/professional phrasing, and a realistic next follow-up reply/question from the interviewer persona.`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-4-hydrogen",
+        contents: evalPrompt,
+        config: {
+          systemInstruction:
+            "You are a Senior Career Communication Coach and Industry Interviewer. Output strictly valid JSON matching the requested schema.",
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              interviewerReply: { type: Type.STRING },
+              evaluation: {
+                type: Type.OBJECT,
+                properties: {
+                  clarity: { type: Type.NUMBER },
+                  structure: { type: Type.NUMBER },
+                  professionalTone: { type: Type.NUMBER },
+                  evidenceAndImpact: { type: Type.NUMBER },
+                  strengths: { type: Type.ARRAY, items: { type: Type.STRING } },
+                  actionableImprovements: { type: Type.ARRAY, items: { type: Type.STRING } },
+                  polishedRewrite: { type: Type.STRING },
+                },
+                required: [
+                  "clarity",
+                  "structure",
+                  "professionalTone",
+                  "evidenceAndImpact",
+                  "strengths",
+                  "actionableImprovements",
+                  "polishedRewrite",
+                ],
+              },
+            },
+            required: ["interviewerReply", "evaluation"],
+          },
+        },
+      });
+
+      aiTelemetry.recentLatencyMs = [...aiTelemetry.recentLatencyMs.slice(-19), Date.now() - started];
+      const parsed = JSON.parse((response.text ?? "{}").trim());
+      return res.json(parsed);
+    } catch (err: unknown) {
+      aiTelemetry.errorCount += 1;
+      const message = err instanceof Error ? err.message : "Failed to run Career AI Simulation.";
+      aiTelemetry.recentErrors = [
+        { timestamp: new Date().toISOString(), endpoint: "/api/ai/career-simulation", message },
+        ...aiTelemetry.recentErrors.slice(0, 9),
+      ];
+      return res.status(500).json({ error: message });
+    }
+  });
+
+  // 8. AI Insights: Academic Trends & Actionable Improvement Plan (gemini-4-hydrogen)
+  app.post("/api/ai/academic-insights", requireAuth, async (req: AuthedRequest, res) => {
+    const started = Date.now();
+    aiTelemetry.totalRequests += 1;
+    aiTelemetry.analyzeRequests += 1;
+    try {
+      const user = req.authUser!;
+      const body = req.body ?? {};
+      const studentId = clip(body.studentId, 120);
+      if (!studentId) {
+        return res.status(400).json({ error: "studentId is required." });
+      }
+
+      const student = getStudentById(studentId);
+      if (!student) {
+        return res.status(404).json({ error: "Student profile not found." });
+      }
+      if (!canUserAccessStudent(user, student)) {
+        return res.status(403).json({ error: "Forbidden." });
+      }
+
+      const focusLens =
+        body.focusLens === "recovery" ||
+        body.focusLens === "assessments" ||
+        body.focusLens === "habits"
+          ? body.focusLens
+          : "all";
+      const language = body.language;
+      const langName = language === "sw" ? "Kiswahili" : language === "fr" ? "French" : "English";
+
+      const academics = (
+        db
+          .prepare("SELECT * FROM academics WHERE student_id = ? ORDER BY recorded_at ASC")
+          .all(student.id) as Record<string, unknown>[]
+      ).map((r) => mapAcademicRow(r, student));
+
+      if (academics.length === 0) {
+        return res.status(400).json({
+          error: "Log at least one academic assessment before generating AI Insights.",
+        });
+      }
+
+      const goals = (
+        db
+          .prepare("SELECT * FROM goals WHERE student_id = ? ORDER BY created_at DESC LIMIT 12")
+          .all(student.id) as Record<string, unknown>[]
+      ).map((r) => mapGoalRow(r, student));
+
+      const habits = (
+        db
+          .prepare("SELECT * FROM daily_habits WHERE student_id = ? ORDER BY created_at ASC LIMIT 12")
+          .all(student.id) as Record<string, unknown>[]
+      ).map((r) => mapDailyHabitRow(r, student));
+
+      const focusSessions = (
+        db
+          .prepare("SELECT * FROM focus_sessions WHERE student_id = ? ORDER BY completed_at DESC LIMIT 30")
+          .all(student.id) as Record<string, unknown>[]
+      ).map((r) => mapFocusSessionRow(r, student));
+
+      // Compute grounded academic trend statistics server-side
+      const subjectMap = new Map<string, number[]>();
+      const termMap = new Map<string, number[]>();
+      const typeMap = new Map<string, number[]>();
+      for (const rec of academics) {
+        const sArr = subjectMap.get(rec.subject) ?? [];
+        sArr.push(rec.percentage);
+        subjectMap.set(rec.subject, sArr);
+
+        const tArr = termMap.get(rec.term) ?? [];
+        tArr.push(rec.percentage);
+        termMap.set(rec.term, tArr);
+
+        const aArr = typeMap.get(rec.assessmentType) ?? [];
+        aArr.push(rec.percentage);
+        typeMap.set(rec.assessmentType, aArr);
+      }
+
+      const subjectStats = Array.from(subjectMap.entries()).map(([subject, scores]) => {
+        const avg = Math.round(scores.reduce((sum, v) => sum + v, 0) / scores.length);
+        const latest = Math.round(scores[scores.length - 1]);
+        const prev = scores.length > 1 ? Math.round(scores[scores.length - 2]) : latest;
+        return {
+          subject,
+          assessmentsCount: scores.length,
+          averagePct: avg,
+          latestPct: latest,
+          deltaFromPrevious: latest - prev,
+        };
+      });
+
+      const termStats = Array.from(termMap.entries()).map(([term, scores]) => ({
+        term,
+        averagePct: Math.round(scores.reduce((sum, v) => sum + v, 0) / scores.length),
+        assessmentsCount: scores.length,
+      }));
+
+      const assessmentTypeStats = Array.from(typeMap.entries()).map(([assessmentType, scores]) => ({
+        assessmentType,
+        averagePct: Math.round(scores.reduce((sum, v) => sum + v, 0) / scores.length),
+        count: scores.length,
+      }));
+
+      const totalFocusMinutes = focusSessions.reduce((sum, s) => sum + s.durationMinutes, 0);
+      const focusBySubject: Record<string, number> = {};
+      for (const s of focusSessions) {
+        focusBySubject[s.subject] = (focusBySubject[s.subject] ?? 0) + s.durationMinutes;
+      }
+
+      const lensInstruction =
+        focusLens === "recovery"
+          ? "Prioritize subjects with the lowest averages or sharpest downward trend deltas and provide concrete recovery drills."
+          : focusLens === "assessments"
+            ? "Focus specifically on performance gaps across assessment formats (Exams vs Assignments vs Projects vs Lab Practicals)."
+            : focusLens === "habits"
+              ? "Focus on connecting daily habits, Deep Work focus session allocation, and goal deadlines to academic momentum."
+              : "Provide a balanced synthesis across overall academic trajectory, subject strengths/gaps, assessment formats, and study habits.";
+
+      const prompt = `Analyze this student's real longitudinal academic trends and study habits, then produce personalized, actionable recommendations in ${langName}.
+Analysis Lens: ${focusLens} — ${lensInstruction}
+
+LEARNER PROFILE:
+${JSON.stringify({
+  fullName: student.fullName,
+  gradeLevel: student.gradeLevel,
+  curriculum: student.curriculum,
+  learningStyle: student.learningStyle,
+  interests: student.interests,
+  accessibilityNeeds: student.accessibilityNeeds,
+})}
+
+TERM PROGRESSION:
+${JSON.stringify(termStats)}
+
+SUBJECT TRAJECTORIES:
+${JSON.stringify(subjectStats)}
+
+ASSESSMENT TYPE AVERAGES:
+${JSON.stringify(assessmentTypeStats)}
+
+RECENT ASSESSMENTS (up to 25):
+${JSON.stringify(
+  academics.slice(-25).map((a) => ({
+    subject: a.subject,
+    title: a.title,
+    assessmentType: a.assessmentType,
+    percentage: a.percentage,
+    term: a.term,
+    recordedAt: a.recordedAt,
+  }))
+)}
+
+STUDY SESSIONS & HABITS:
+${JSON.stringify({
+  totalDeepWorkMinutes: totalFocusMinutes,
+  focusMinutesBySubject: focusBySubject,
+  activeGoals: goals.slice(0, 8).map((g) => ({
+    title: g.title,
+    dimension: g.dimension,
+    progress: g.progress,
+    status: g.status,
+    dueDate: g.dueDate,
+  })),
+  dailyHabits: habits.slice(0, 8).map((h) => ({
+    title: h.title,
+    category: h.category,
+    currentStreak: h.currentStreak,
+    targetDaysPerWeek: h.targetDaysPerWeek,
+  })),
+})}
+
+Requirements:
+- Ground every observation strictly in the provided subject scores, term progression, assessment formats, and study session counts.
+- Return 3 to 5 subjectSignals (using exact subject names from the data).
+- Return 3 to 4 concrete, personalized recommendations tailored to the student's ${student.learningStyle} learning style. Each recommendation must include a specific actionStep, expectedOutcome, and a concise suggestedTargetMetric suitable for creating a personal development goal.`;
+
+      const ai = getAiClient();
+      const model = getDeveloperConfig().aiModel || "gemini-4-hydrogen";
+      aiTelemetry.lastModelUsed = model;
+
+      const response = await ai.models.generateContent({
+        model,
+        contents: prompt,
+        config: {
+          systemInstruction:
+            "You are Prowessify's Academic Growth Strategist. Output strictly valid JSON matching the schema. Be concrete, encouraging, evidence-referenced, and never fabricate scores that are not in the input.",
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              trendDirection: {
+                type: Type.STRING,
+                enum: ["Improving", "Steady", "Mixed", "Needs Attention"],
+              },
+              headlineInsight: { type: Type.STRING },
+              momentumSummary: { type: Type.STRING },
+              subjectSignals: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    subject: { type: Type.STRING },
+                    averagePct: { type: Type.NUMBER },
+                    trajectory: {
+                      type: Type.STRING,
+                      enum: ["Rising", "Steady", "Declining"],
+                    },
+                    diagnosis: { type: Type.STRING },
+                  },
+                  required: ["subject", "averagePct", "trajectory", "diagnosis"],
+                },
+              },
+              recommendations: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    title: { type: Type.STRING },
+                    subjectOrArea: { type: Type.STRING },
+                    priority: {
+                      type: Type.STRING,
+                      enum: ["High", "Medium", "Quick Win"],
+                    },
+                    actionStep: { type: Type.STRING },
+                    expectedOutcome: { type: Type.STRING },
+                    suggestedTargetMetric: { type: Type.STRING },
+                  },
+                  required: [
+                    "title",
+                    "subjectOrArea",
+                    "priority",
+                    "actionStep",
+                    "expectedOutcome",
+                    "suggestedTargetMetric",
+                  ],
+                },
+              },
+              weeklyStudyFocus: { type: Type.STRING },
+            },
+            required: [
+              "trendDirection",
+              "headlineInsight",
+              "momentumSummary",
+              "subjectSignals",
+              "recommendations",
+              "weeklyStudyFocus",
+            ],
+          },
+        },
+      });
+
+      aiTelemetry.recentLatencyMs = [...aiTelemetry.recentLatencyMs.slice(-19), Date.now() - started];
+      const parsed = JSON.parse((response.text ?? "{}").trim());
+      return res.json({
+        ...parsed,
+        generatedAt: new Date().toISOString(),
+      });
+    } catch (err: unknown) {
+      aiTelemetry.errorCount += 1;
+      const message = err instanceof Error ? err.message : "Failed to generate AI Insights.";
+      aiTelemetry.recentErrors = [
+        { timestamp: new Date().toISOString(), endpoint: "/api/ai/academic-insights", message },
+        ...aiTelemetry.recentErrors.slice(0, 9),
+      ];
+      return res.status(500).json({ error: message });
+    }
+  });
+
+  // 9. Weekly Growth Newsletter Generation & Delivery Endpoint (gemini-4-hydrogen)
+  app.post(
+    "/api/students/:id/growth-newsletter/generate",
+    requireAuth,
+    async (req: AuthedRequest, res) => {
+      const started = Date.now();
+      aiTelemetry.totalRequests += 1;
+      aiTelemetry.analyzeRequests += 1;
+      try {
+        const user = req.authUser!;
+        const student = getStudentById(req.params.id);
+        if (!student) {
+          return res.status(404).json({ error: "Student profile not found." });
+        }
+        if (!canUserAccessStudent(user, student)) {
+          return res.status(403).json({ error: "Forbidden." });
+        }
+
+        const language = req.body?.language;
+        const langName =
+          language === "sw" ? "Kiswahili" : language === "fr" ? "French" : "English";
+
+        const academics = (
+          db
+            .prepare("SELECT * FROM academics WHERE student_id = ? ORDER BY recorded_at DESC LIMIT 20")
+            .all(student.id) as Record<string, unknown>[]
+        ).map((r) => mapAcademicRow(r, student));
+
+        const goals = (
+          db
+            .prepare("SELECT * FROM goals WHERE student_id = ? ORDER BY updated_at DESC LIMIT 12")
+            .all(student.id) as Record<string, unknown>[]
+        ).map((r) => mapGoalRow(r, student));
+
+        const careerMilestones = (
+          db
+            .prepare("SELECT * FROM career_milestones WHERE student_id = ? ORDER BY target_date ASC LIMIT 12")
+            .all(student.id) as Record<string, unknown>[]
+        ).map((r) => mapCareerMilestoneRow(r, student));
+
+        const skills = getStudentSkillsForStudent(student.id);
+        const checkins = getGoalStreakCheckinsForStudent(student.id);
+
+        const focusSessions = (
+          db
+            .prepare("SELECT * FROM focus_sessions WHERE student_id = ? ORDER BY completed_at DESC LIMIT 25")
+            .all(student.id) as Record<string, unknown>[]
+        ).map((r) => mapFocusSessionRow(r, student));
+
+        const habits = (
+          db
+            .prepare("SELECT * FROM daily_habits WHERE student_id = ? ORDER BY created_at ASC LIMIT 10")
+            .all(student.id) as Record<string, unknown>[]
+        ).map((r) => mapDailyHabitRow(r, student));
+
+        const totalDeepWorkMinutes = focusSessions.reduce((s, f) => s + f.durationMinutes, 0);
+        const deepWorkHours = Number((totalDeepWorkMinutes / 60).toFixed(1));
+        const goalsCompletedCount =
+          goals.filter((g) => g.status === "Completed").length +
+          careerMilestones.filter((m) => m.status === "Completed").length;
+        const streakStats = computeHabitStreaks(checkins.map((c) => c.dateIso));
+
+        const now = nowIso();
+        const weekLabel = `Week of ${now.slice(0, 10)}`;
+
+        const prompt = `Write a concise, motivating Weekly Growth Newsletter in ${langName} for this student to be delivered directly in their dashboard.
+
+STUDENT:
+${JSON.stringify({
+  fullName: student.fullName,
+  gradeLevel: student.gradeLevel,
+  curriculum: student.curriculum,
+  learningStyle: student.learningStyle,
+  interests: student.interests,
+  talents: student.talents,
+})}
+
+WEEKLY METRICS:
+${JSON.stringify({
+  deepWorkHours,
+  focusSessionsCount: focusSessions.length,
+  goalStreakDays: streakStats.currentStreak,
+  goalsCompletedCount,
+  skillsDocumentedCount: skills.length,
+})}
+
+PERSONAL GOALS & CAREER MILESTONES:
+${JSON.stringify({
+  goals: goals.slice(0, 6).map((g) => ({ title: g.title, progress: g.progress, status: g.status })),
+  careerMilestones: careerMilestones.slice(0, 6).map((m) => ({
+    title: m.title,
+    track: m.careerTrack,
+    progress: m.progress,
+    status: m.status,
+  })),
+})}
+
+DOCUMENTED SKILLS:
+${JSON.stringify(
+  skills.slice(0, 8).map((s) => ({
+    name: s.name,
+    category: s.category,
+    proficiency: s.proficiency,
+    verified: s.verifiedByTeacher,
+  }))
+)}
+
+RECENT ACADEMICS & HABITS:
+${JSON.stringify({
+  academics: academics.slice(0, 10).map((a) => ({
+    subject: a.subject,
+    assessmentType: a.assessmentType,
+    percentage: a.percentage,
+    term: a.term,
+  })),
+  habits: habits.slice(0, 6).map((h) => ({
+    title: h.title,
+    currentStreak: h.currentStreak,
+  })),
+})}
+
+Requirements:
+- Ground milestonesReached strictly in the student's actual goals, career milestones, focus sessions, and streaks (2 to 4 concise bullets).
+- Ground topSkillsDeveloped strictly in the student's documented skills, talents, and top subjects (2 to 4 concise bullets).
+- Provide 3 concrete, personalized learningRecommendations tailored to the student's ${student.learningStyle} style and academic records for the upcoming week.`;
+
+        const ai = getAiClient();
+        const model = getDeveloperConfig().aiModel || "gemini-4-hydrogen";
+        aiTelemetry.lastModelUsed = model;
+
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            systemInstruction:
+              "You are Prowessify's Weekly Learning Editor. Output strictly valid JSON matching the schema. Be warm, specific, grounded in the student's real records, and never fabricate achievements.",
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                headline: { type: Type.STRING },
+                editorialSummary: { type: Type.STRING },
+                milestonesReached: { type: Type.ARRAY, items: { type: Type.STRING } },
+                topSkillsDeveloped: { type: Type.ARRAY, items: { type: Type.STRING } },
+                learningRecommendations: { type: Type.ARRAY, items: { type: Type.STRING } },
+              },
+              required: [
+                "headline",
+                "editorialSummary",
+                "milestonesReached",
+                "topSkillsDeveloped",
+                "learningRecommendations",
+              ],
+            },
+          },
+        });
+
+        aiTelemetry.recentLatencyMs = [
+          ...aiTelemetry.recentLatencyMs.slice(-19),
+          Date.now() - started,
+        ];
+
+        const parsed = JSON.parse((response.text ?? "{}").trim()) as {
+          headline?: string;
+          editorialSummary?: string;
+          milestonesReached?: string[];
+          topSkillsDeveloped?: string[];
+          learningRecommendations?: string[];
+        };
+
+        const id = newId();
+        const metricsObj = {
+          deepWorkHours,
+          goalStreakDays: streakStats.currentStreak,
+          goalsCompletedCount,
+          skillsDocumentedCount: skills.length,
+        };
+
+        db.prepare(
+          `INSERT INTO growth_newsletters (
+            id, student_id, week_label, headline, editorial_summary,
+            milestones_json, top_skills_json, recommendations_json,
+            weekly_metrics_json, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          id,
+          student.id,
+          weekLabel,
+          clip(parsed.headline, 160) || `${student.fullName}'s Weekly Growth Digest`,
+          clip(parsed.editorialSummary, 600) ||
+            "Your weekly snapshot of milestones, skills developed, and recommended focus areas.",
+          JSON.stringify(
+            Array.isArray(parsed.milestonesReached)
+              ? parsed.milestonesReached.slice(0, 5).map((x) => clip(String(x), 180))
+              : []
+          ),
+          JSON.stringify(
+            Array.isArray(parsed.topSkillsDeveloped)
+              ? parsed.topSkillsDeveloped.slice(0, 5).map((x) => clip(String(x), 160))
+              : []
+          ),
+          JSON.stringify(
+            Array.isArray(parsed.learningRecommendations)
+              ? parsed.learningRecommendations.slice(0, 5).map((x) => clip(String(x), 220))
+              : []
+          ),
+          JSON.stringify(metricsObj),
+          now
+        );
+
+        const row = db
+          .prepare("SELECT * FROM growth_newsletters WHERE id = ?")
+          .get(id) as Record<string, unknown>;
+        return res.status(201).json({ newsletter: mapGrowthNewsletterRow(row) });
+      } catch (err: unknown) {
+        aiTelemetry.errorCount += 1;
+        const message =
+          err instanceof Error ? err.message : "Failed to generate weekly Growth Newsletter.";
+        aiTelemetry.recentErrors = [
+          {
+            timestamp: new Date().toISOString(),
+            endpoint: "/api/students/:id/growth-newsletter/generate",
+            message,
+          },
+          ...aiTelemetry.recentErrors.slice(0, 9),
+        ];
+        return res.status(500).json({ error: message });
+      }
+    }
+  );
 
   // Serve Vite in dev or static dist in production
   const isProd = process.env.NODE_ENV === "production";
