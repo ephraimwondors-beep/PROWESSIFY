@@ -1,0 +1,1194 @@
+# PROWESSIFY — COMPREHENSIVE ENGINEERING AUDIT, SECURITY HARDENING, ARCHITECTURAL IMPROVEMENT AND PRODUCTION READINESS
+
+## 1. YOUR ROLE AND OBJECTIVE
+
+Act as a senior full-stack software engineer, application security engineer, database architect, AI systems engineer, quality assurance engineer and technical product architect.
+
+You are working on an existing software project called **PROWESSIFY**.
+
+Your task is to conduct a comprehensive technical review of the existing codebase, identify weaknesses, and implement the necessary improvements directly in the existing project.
+
+This is NOT a request to create a new application, replace the current design, or generate a separate prototype.
+
+You must work with the existing implementation.
+
+Your primary objective is to transform PROWESSIFY into a more secure, reliable, maintainable, scalable and trustworthy educational development platform while preserving its existing functionality, identity, architecture and intended user experiences.
+
+**Critical instruction: Do not unnecessarily rewrite, remove, rename or simplify existing functionality. Understand the current implementation before modifying it.**
+
+Where functionality already exists, improve it rather than duplicating it.
+
+Where functionality is incomplete, implement it properly.
+
+Where a feature cannot safely be completed without additional infrastructure or configuration, explain exactly what is missing instead of pretending it has been completed.
+
+---
+
+# 2. UNDERSTAND THE EXISTING PROWESSIFY ARCHITECTURE
+
+Before making changes, inspect the entire repository.
+
+Pay particular attention to:
+
+- Frontend components and routing.
+- Backend API routes and middleware.
+- Authentication and authorization.
+- Database schema and data-access functions.
+- Student records and relationships.
+- Parent, teacher and school administrator permissions.
+- Developer console and platform-owner functionality.
+- AI integration and report generation.
+- Analytics and holistic scoring.
+- Mobile and desktop configurations.
+- Environment variables and application configuration.
+- Existing build scripts, dependencies and deployment configuration.
+
+The existing application uses a technology stack that includes:
+
+- React.
+- TypeScript.
+- Vite.
+- Tailwind CSS.
+- Node.js.
+- Express.
+- SQLite.
+- Google Gemini through the Google GenAI SDK.
+- Progressive Web App functionality.
+- Capacitor for Android packaging.
+- Electron for Windows desktop packaging.
+
+Verify the current implementation rather than assuming these technologies or configurations have remained unchanged.
+
+Do not migrate technologies simply because another stack is more fashionable.
+
+Preserve the existing application structure unless there is a demonstrable technical reason to change it.
+
+## Existing product experiences
+
+PROWESSIFY has two major application surfaces:
+
+### A. General application
+
+This is the experience used by the people interacting with the educational platform.
+
+It includes distinct experiences for:
+
+- Students.
+- Parents and guardians.
+- Teachers.
+- School administrators.
+- Other institutionally authorised users.
+
+These experiences must remain appropriately separated by permissions and responsibilities.
+
+### B. Developer console
+
+This is the private platform-management experience intended for the platform owner/developer.
+
+It includes functionality such as:
+
+- Platform-owner authentication.
+- User management.
+- Institution management.
+- Account verification.
+- Platform configuration.
+- Audit logs.
+- AI configuration and monitoring.
+- System administration.
+
+The developer console is NOT another student dashboard.
+
+It must remain a privileged management environment with substantially stronger security controls than ordinary accounts.
+
+Do not merge these two application surfaces or weaken the separation between them.
+
+---
+
+# 3. PRIORITY ONE: COMPREHENSIVE AUTHENTICATION AND AUTHORIZATION HARDENING
+
+Security must be enforced by the backend, not merely by frontend visibility rules.
+
+A user being unable to see a button does not mean they are unable to call the associated API endpoint.
+
+Review every authenticated API route.
+
+## 3.1 Suspended account enforcement
+
+A serious weakness identified in the existing implementation is that the authentication middleware verifies the session token and retrieves the user, but does not consistently enforce account status.
+
+Implement proper server-side account-status enforcement.
+
+Requirements:
+
+1. Every authenticated request must verify that the account is active.
+2. Suspended accounts must be rejected by the backend, even when they possess an otherwise valid session token.
+3. Disabled, deleted or otherwise invalid accounts must not retain API access.
+4. The frontend must also reflect the account's status.
+5. Account suspension should invalidate or revoke existing sessions wherever the session architecture supports it.
+6. A user whose account has been suspended must receive an appropriate error response.
+7. The developer console must be able to suspend and reactivate accounts through properly authorised operations.
+8. Account-status changes must be recorded in the audit log.
+
+Do not rely exclusively on frontend checks.
+
+Add automated tests demonstrating that a suspended account cannot access protected endpoints using an old valid token.
+
+## 3.2 Role-based access control
+
+Create or strengthen a consistent role-based authorization system.
+
+Clearly define permissions for:
+
+- Platform owner.
+- School administrator.
+- Principal.
+- Teacher.
+- Student.
+- Parent or guardian.
+
+Requirements:
+
+1. Define exactly which actions each role can perform.
+2. Verify permissions on the server for every sensitive operation.
+3. Prevent privilege escalation through manipulated request bodies.
+4. Prevent students from assigning themselves teacher or administrator permissions.
+5. Prevent teachers from accessing unrelated institutions.
+6. Prevent parents from accessing student records unless an authorised relationship exists.
+7. Prevent ordinary institutional administrators from accessing platform-owner functionality.
+8. Prevent one institution from accessing another institution's confidential records.
+9. Ensure that account roles cannot be modified by users who do not have permission to do so.
+10. Ensure that authorization checks are reusable and consistent rather than being implemented differently in every endpoint.
+
+Use a centralized authorization approach where appropriate.
+
+## 3.3 Institution isolation
+
+Implement strict institution-level data isolation.
+
+For every request involving institutional records:
+
+- Verify the user's institution.
+- Verify the user's role.
+- Verify their institutional verification status where required.
+- Verify the target student's or staff member's institutional relationship.
+- Reject unauthorized cross-institution access.
+
+Do not trust institution IDs supplied by the frontend without validating them against the authenticated user.
+
+Create tests for attempts to access records belonging to another institution.
+
+## 3.4 Session security
+
+Review the current HMAC-signed session implementation.
+
+Improve it where necessary.
+
+Requirements:
+
+- Use strong cryptographic secrets from environment variables.
+- Never hardcode production secrets.
+- Validate token signatures securely.
+- Enforce expiration.
+- Reject malformed or tampered tokens.
+- Avoid leaking authentication tokens in logs.
+- Implement safe logout and session invalidation.
+- Consider session rotation after authentication and privilege changes.
+- Prevent session fixation.
+- Ensure production cookies use appropriate Secure, HttpOnly and SameSite settings if cookie-based authentication is used.
+- Avoid insecure local-storage token handling where a safer architecture is practical.
+
+Do not introduce a second authentication system unnecessarily.
+
+## 3.5 Rate limiting and brute-force protection
+
+Implement rate limiting for sensitive endpoints, especially:
+
+- Login.
+- Developer login.
+- Developer MFA verification.
+- Password recovery.
+- Developer bootstrap.
+- Student linking.
+- Account registration.
+
+Requirements:
+
+1. Apply reasonable request limits.
+2. Introduce temporary lockouts or progressive delays for repeated failed authentication attempts.
+3. Record suspicious activity.
+4. Avoid revealing whether an email address belongs to an existing account.
+5. Ensure rate limiting is implemented in a way that remains meaningful when deployed beyond a single local process.
+6. Avoid permanently locking legitimate users out because of a small number of mistakes.
+
+---
+
+# 4. PRIORITY TWO: PROTECT STUDENT DATA AND PARENTAL CONSENT
+
+PROWESSIFY handles potentially sensitive information about learners, including minors.
+
+This requires a privacy-first architecture.
+
+## 4.1 Parental consent must be genuine
+
+A weakness identified in the existing student-creation endpoint is that the request body can supply a parental-consent verification value.
+
+A student or ordinary user must not be able to mark parental consent as verified merely by sending a boolean value.
+
+Implement a proper consent workflow.
+
+Requirements:
+
+1. Separate consent status from the ordinary student profile.
+2. Only an appropriately authenticated and authorised parent or guardian may establish consent.
+3. Verify that the parent or guardian is actually linked to the relevant student.
+4. Record who provided consent.
+5. Record the date and time.
+6. Record the consent method and relevant consent version.
+7. Record whether consent is pending, granted, withdrawn or otherwise invalid.
+8. Prevent students from changing their own consent status.
+9. Prevent teachers from granting parental consent on behalf of guardians.
+10. Prevent a platform owner from casually marking consent as granted without a documented and authorised process.
+11. Support consent withdrawal.
+12. Ensure that withdrawal triggers the appropriate restrictions on future processing.
+
+A consent status must never be treated as verified simply because a frontend form was completed.
+
+Where applicable, design the system to support the Kenyan Data Protection Act, 2019, its relevant regulations and the requirements concerning children's personal data.
+
+Do not claim legal compliance simply because these technical controls exist.
+
+Flag any processes that require review by a qualified privacy professional.
+
+## 4.2 Student data access
+
+Review every endpoint that reads, creates, modifies or deletes student information.
+
+The following data categories require appropriate authorization:
+
+- Academic assessments.
+- Extracurricular records.
+- Learning preferences.
+- Accessibility needs.
+- Student biographies.
+- Attendance.
+- Development goals.
+- Study habits.
+- Focus sessions.
+- Portfolios.
+- Parent-teacher communications.
+- AI reports.
+- Career information.
+- Personal identifiers.
+
+Implement least-privilege access.
+
+A user should receive only the information required for their role.
+
+Do not expose all student data simply because the user is linked to a student.
+
+For example:
+
+- A student should be able to manage permitted parts of their own profile.
+- A parent should have access to information appropriate to their verified relationship and permissions.
+- A teacher should only access students they are authorised to teach or supervise.
+- A school administrator should only access information within their institutional responsibilities.
+- A platform owner should have controlled administrative access, with sensitive access appropriately audited.
+
+## 4.3 Student linking security
+
+Review the existing student-linking system.
+
+The current implementation uses short student-linking codes.
+
+Improve it with:
+
+- Cryptographically secure random code generation.
+- Expiration timestamps.
+- Single-use or explicitly controlled reuse.
+- Rate limiting.
+- Brute-force protection.
+- Secure code storage where practical.
+- Revocation.
+- Audit logging.
+- Verification of the identity and role of the person attempting to link.
+- Clear handling of already-linked accounts.
+
+Prevent a random individual from gaining access to a student profile through guessing or obtaining an old linking code.
+
+## 4.4 Data minimisation and retention
+
+Do not collect information merely because the database can store it.
+
+Implement sensible data-retention principles.
+
+Requirements:
+
+- Collect only necessary information.
+- Avoid unnecessarily exposing personal information in API responses.
+- Provide appropriate account-data export functionality where applicable.
+- Provide secure deletion or de-identification workflows where appropriate.
+- Document retention rules.
+- Avoid permanently retaining sensitive information without a legitimate purpose.
+- Ensure deletion workflows consider related academic records, AI reports, portfolios and linked accounts.
+
+Do not delete educational records indiscriminately. Implement appropriate retention and legal-review considerations.
+
+---
+
+# 5. PRIORITY THREE: SECURE THE DEVELOPER CONSOLE
+
+The developer console controls the platform and must be treated as a high-privilege environment.
+
+Review the existing platform-owner bootstrap, password login and MFA PIN implementation.
+
+## 5.1 Developer authentication
+
+Requirements:
+
+1. Developer authentication must be completely separate from ordinary student authentication at the authorization level.
+2. Only the designated platform owner should be able to access privileged functions.
+3. Do not allow ordinary registration to create platform-owner accounts.
+4. Bootstrap must be possible only when no platform owner exists, unless a secure recovery process is explicitly implemented.
+5. Once the platform owner has been established, bootstrap must be permanently disabled through ordinary public requests.
+6. Verify the platform-owner identity server-side.
+7. Ensure the MFA process cannot be bypassed by calling API endpoints directly.
+8. Implement rate limiting and brute-force protection.
+9. Use secure password hashing.
+10. Use a cryptographically appropriate mechanism for storing and verifying the MFA PIN.
+11. Do not store plaintext PINs.
+12. Ensure the PIN cannot be reset by ordinary users.
+13. Provide a secure recovery strategy that does not introduce a hidden backdoor.
+
+If the existing PIN-based MFA is insufficient for production security, explain the limitations and recommend a stronger second factor, such as an authenticator application or another appropriate MFA method.
+
+Do not silently remove the existing developer authentication flow.
+
+## 5.2 Developer permissions
+
+Review every developer endpoint.
+
+Ensure that:
+
+- User-management operations require platform-owner authorization.
+- Institution verification requires platform-owner authorization.
+- System configuration changes require platform-owner authorization.
+- AI configuration changes require platform-owner authorization.
+- Audit-log access is restricted.
+- Ordinary users cannot invoke developer operations.
+- A frontend route guard is not treated as sufficient authorization.
+
+## 5.3 Audit logging
+
+Improve audit logging.
+
+Record sensitive events, including:
+
+- Login failures and suspicious authentication activity.
+- Successful developer logins.
+- MFA changes.
+- Account suspension and reactivation.
+- Role changes.
+- Institution verification.
+- Institution configuration changes.
+- Student record access where appropriate.
+- Consent changes.
+- AI configuration changes.
+- Sensitive data exports.
+- Administrative actions.
+
+Each audit record should include appropriate information:
+
+- Actor ID.
+- Actor role.
+- Action.
+- Target type.
+- Target identifier.
+- Timestamp.
+- Relevant metadata.
+- Request context where appropriate.
+
+Never store passwords, tokens, MFA PINs or other authentication secrets in audit logs.
+
+Protect audit records against unauthorized alteration or deletion.
+
+---
+
+# 6. PRIORITY FOUR: VALIDATE AND IMPROVE THE HOLISTIC SCORING SYSTEM
+
+PROWESSIFY is not supposed to be merely another examination-results management application.
+
+Its purpose is to understand learner development across different dimensions.
+
+The existing implementation calculates holistic metrics using weighted dimensions, including academic performance, extracurricular activities, leadership and consistency.
+
+This is a useful starting point, but fixed weights must not be treated as scientifically validated measurements.
+
+## 6.1 Separate measurement from interpretation
+
+Clearly distinguish between:
+
+1. Raw recorded information.
+2. Calculated metrics.
+3. AI-generated interpretation.
+4. Recommendations.
+5. Human-verified conclusions.
+
+For example, an academic average is a calculation.
+
+A statement that a learner has difficulty understanding a particular concept is an interpretation that requires supporting evidence.
+
+A recommendation to change teaching methods is a suggested intervention.
+
+These must never be presented as equivalent levels of certainty.
+
+## 6.2 Improve scoring transparency
+
+For every calculated metric:
+
+- Document the formula.
+- Document its inputs.
+- Document its weighting.
+- Explain why the metric exists.
+- Identify missing information.
+- Explain how missing data affects the result.
+- Prevent incomplete records from producing misleadingly confident scores.
+
+Do not automatically treat missing extracurricular information as zero achievement.
+
+Do not punish learners for opportunities they have not had access to.
+
+Account for differences in school resources, access to extracurricular activities, assessment methods and curriculum structures.
+
+## 6.3 Avoid misleading comparisons
+
+Do not rank students against each other using a simplistic universal score.
+
+If comparisons are implemented, ensure they are appropriate to the context.
+
+For example:
+
+- Compare learners within a relevant educational stage.
+- Account for different curricula.
+- Avoid comparing incompatible assessments.
+- Explain the limitations of comparisons.
+- Avoid exposing individual student performance publicly.
+
+A learner's development should primarily be assessed against their own progress and relevant educational objectives.
+
+## 6.4 Make the metrics interpretable
+
+Where possible, replace opaque scores with understandable indicators.
+
+Examples:
+
+- Improvement over time.
+- Areas of demonstrated strength.
+- Areas requiring additional support.
+- Consistency of engagement.
+- Evidence of skill development.
+- Completed learning goals.
+- Demonstrated achievements.
+
+Every significant metric should have an explanation available to the user.
+
+Do not invent scientific validity or educational research to justify arbitrary weights.
+
+---
+
+# 7. PRIORITY FIVE: MAKE THE AI ENGINE MORE RELIABLE AND RESPONSIBLE
+
+The AI functionality is one of PROWESSIFY's most important components.
+
+It must be developed as a responsible educational assistance system rather than an unrestricted chatbot that makes authoritative judgments about learners.
+
+Review every Gemini integration, prompt, API call, report-generation function and AI-related database operation.
+
+## 7.1 AI input control
+
+Only send the minimum information required for a particular AI task.
+
+Do not automatically send a student's entire profile to Gemini for every request.
+
+Implement task-specific input selection.
+
+Examples:
+
+- Academic analysis should receive relevant academic records.
+- Study recommendations should receive relevant study patterns and goals.
+- Career guidance should receive relevant interests, skills and preferences.
+- Extracurricular analysis should receive relevant activities and achievements.
+
+Avoid transmitting unnecessary personal identifiers.
+
+Do not send passwords, authentication tokens, private parent communications or unrelated sensitive information to AI services.
+
+## 7.2 AI output reliability
+
+Every AI-generated report must:
+
+- Identify the information it used.
+- Distinguish observed facts from inferred patterns.
+- Explain uncertainty.
+- Avoid unsupported conclusions.
+- Avoid inventing academic records or achievements.
+- Avoid presenting guesses as verified facts.
+- Provide understandable recommendations.
+- Identify when insufficient data exists.
+
+AI-generated conclusions should be traceable to relevant records.
+
+Where possible, structure outputs using validated schemas rather than relying entirely on free-form text.
+
+Validate AI responses before saving or displaying them.
+
+Handle malformed responses, missing fields, model errors and timeouts gracefully.
+
+## 7.3 Learning-difficulty identification
+
+This feature requires particular care.
+
+PROWESSIFY should be able to identify patterns that may indicate a learner needs additional support.
+
+However, it must not diagnose dyslexia, ADHD, autism, intellectual disability or other medical or developmental conditions.
+
+Implement the following distinction:
+
+**Allowed system behaviour:**
+
+- Identify repeated difficulties in a particular subject.
+- Identify declining performance.
+- Identify gaps in demonstrated understanding.
+- Highlight patterns that may warrant additional educational support.
+- Suggest possible teaching or study interventions.
+- Recommend that a qualified educator investigate persistent difficulties.
+- Track whether an intervention appears to improve outcomes.
+
+**Disallowed system behaviour:**
+
+- Diagnosing a learner.
+- Assigning medical labels.
+- Claiming that a particular learning disability has been confirmed.
+- Making high-stakes educational decisions autonomously.
+- Treating AI-generated predictions as established facts.
+
+Use language such as:
+
+"Your recent assessments suggest that fractions may require additional practice."
+
+Avoid language such as:
+
+"You have dyscalculia."
+
+## 7.4 Human oversight
+
+Make it clear when a report is AI-generated.
+
+Where recommendations could materially affect a student's educational experience, provide an appropriate human-review process.
+
+Teachers and authorised educators should be able to:
+
+- Review AI recommendations.
+- Accept or reject them.
+- Add professional observations.
+- Record interventions.
+- Record intervention outcomes.
+
+AI should support educators and learners, not replace their judgment.
+
+## 7.5 AI fairness
+
+Evaluate whether the system could disadvantage learners because of:
+
+- Socioeconomic background.
+- School resources.
+- Disability or accessibility needs.
+- Language differences.
+- Different curricula.
+- Unequal access to technology.
+- Different opportunities for extracurricular participation.
+
+Do not assume that a lack of recorded achievements means a lack of ability.
+
+Avoid using demographic characteristics as shortcuts for predicting intelligence, ability or potential.
+
+Document limitations and provide mechanisms for correcting inaccurate information.
+
+## 7.6 AI security and cost management
+
+Implement:
+
+- Secure Gemini API-key handling through environment variables.
+- Server-side AI calls where appropriate.
+- Input validation.
+- Output validation.
+- Request-size limits.
+- Timeouts.
+- Error handling.
+- Usage monitoring.
+- Rate limits.
+- Cost tracking where available.
+- Protection against prompt injection.
+
+Do not expose the Gemini API key in frontend code.
+
+Do not allow user-generated content to override system instructions or obtain unauthorized data.
+
+Ensure AI requests cannot retrieve another student's information through manipulated identifiers.
+
+## 7.7 AI report management
+
+For saved AI reports, preserve:
+
+- Report ID.
+- Student ID.
+- Generation timestamp.
+- Model identifier where available.
+- Relevant input-data references.
+- Report type.
+- Report status.
+- Review status.
+- Human reviewer where applicable.
+- Recommendations.
+- Limitations and uncertainty.
+
+Do not silently overwrite old reports.
+
+Provide an appropriate report-history mechanism so changes in recommendations can be tracked over time.
+
+---
+
+# 8. PRIORITY SIX: DATABASE AND SCALABILITY IMPROVEMENTS
+
+The existing SQLite database is acceptable for an early-stage application, but the architecture should not prevent PROWESSIFY from growing.
+
+Do not migrate the database without a concrete reason.
+
+Instead, prepare the existing system for future growth.
+
+## 8.1 Database integrity
+
+Review:
+
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Indexes.
+- Cascading deletion rules.
+- Data types.
+- Null handling.
+- JSON serialization.
+- Database migrations.
+- Transaction handling.
+
+Ensure that related records cannot become inconsistent.
+
+Examples:
+
+- An academic record must belong to a valid student.
+- An AI report must reference a valid student.
+- A parent link must reference valid accounts.
+- A portfolio record must not be attached to an unrelated student.
+- An institution must not be accidentally duplicated when uniqueness is required.
+
+## 8.2 Performance
+
+Identify inefficient database queries.
+
+Pay particular attention to:
+
+- Student listing.
+- Student bundles.
+- Institution user listings.
+- Academic history.
+- AI report history.
+- Audit logs.
+
+Add indexes where they materially improve query performance.
+
+Avoid retrieving every student's records and filtering them only in application memory when the database can enforce the relevant conditions.
+
+Implement pagination for potentially large collections.
+
+Do not load unlimited audit logs, users, academic records or student data into a single response.
+
+## 8.3 Future database migration
+
+Keep database access sufficiently separated from application business logic so that SQLite can eventually be replaced by PostgreSQL or another appropriate production database.
+
+Document the migration considerations.
+
+Do not introduce unnecessary abstractions or a new ORM solely for appearance.
+
+## 8.4 Data backup and recovery
+
+Implement or document:
+
+- Database backup procedures.
+- Backup validation.
+- Restore procedures.
+- Backup frequency.
+- Secure backup storage.
+- Recovery expectations.
+
+Do not claim the system has reliable backups unless an actual backup and restore process has been implemented and tested.
+
+---
+
+# 9. PRIORITY SEVEN: ERROR HANDLING, VALIDATION AND API QUALITY
+
+Review every API endpoint for proper request validation.
+
+Implement consistent validation for:
+
+- Emails.
+- Passwords.
+- Numeric scores.
+- Dates.
+- IDs.
+- Institution information.
+- Student information.
+- Array lengths.
+- Text lengths.
+- URLs.
+- AI request payloads.
+
+Requirements:
+
+1. Reject invalid data.
+2. Reject unexpected types.
+3. Prevent invalid numbers such as NaN and Infinity from entering calculations or the database.
+4. Enforce reasonable maximum request sizes.
+5. Prevent excessively long strings.
+6. Validate date formats.
+7. Prevent invalid scores and impossible assessment values.
+8. Use parameterized SQL queries.
+9. Return consistent error structures.
+10. Never expose internal stack traces or sensitive implementation details in production responses.
+
+Use a centralized error-handling approach where practical.
+
+Distinguish between validation errors, authentication errors, authorization errors, missing resources, rate-limit errors and internal server errors.
+
+---
+
+# 10. PRIORITY EIGHT: AUTOMATED TESTING AND QUALITY ASSURANCE
+
+The project needs a proper testing foundation.
+
+Do not consider the work complete merely because TypeScript compiles or the application opens.
+
+Introduce an appropriate testing framework compatible with the existing stack.
+
+Create tests for critical application behaviour.
+
+## 10.1 Authentication tests
+
+Test:
+
+- Successful login.
+- Invalid login.
+- Expired tokens.
+- Tampered tokens.
+- Suspended accounts.
+- Disabled accounts.
+- Logout.
+- Developer login.
+- Developer MFA.
+- Bootstrap restrictions.
+- Brute-force protections.
+
+## 10.2 Authorization tests
+
+Test:
+
+- Students accessing their own records.
+- Students attempting to access another student's records.
+- Parents accessing linked students.
+- Parents accessing unrelated students.
+- Teachers accessing assigned students.
+- Teachers attempting cross-institution access.
+- School administrators accessing their institution.
+- School administrators attempting platform-owner operations.
+- Ordinary users attempting developer endpoints.
+
+## 10.3 Consent tests
+
+Test:
+
+- Student creation without verified consent.
+- Attempts to forge consent values.
+- Parent consent verification.
+- Unauthorized consent changes.
+- Consent withdrawal.
+- Invalid parent-student relationships.
+
+## 10.4 Data integrity tests
+
+Test:
+
+- Academic record creation.
+- Academic record verification.
+- Student linking.
+- Extracurricular records.
+- Development goals.
+- Portfolio records.
+- AI report creation.
+- Invalid foreign keys.
+- Deletion behaviour.
+
+## 10.5 AI tests
+
+Use mocked AI responses where necessary.
+
+Test:
+
+- Valid AI responses.
+- Malformed responses.
+- Missing fields.
+- Unsupported conclusions.
+- Timeouts.
+- API failures.
+- Excessively large requests.
+- Prompt injection attempts.
+- Unauthorized student IDs.
+- Incomplete student data.
+
+## 10.6 Build and deployment checks
+
+Ensure that:
+
+- TypeScript checking succeeds.
+- Production builds succeed.
+- Tests run successfully.
+- Existing Android build configuration remains functional.
+- Existing Windows build configuration remains functional.
+- PWA functionality remains functional.
+- Environment variables are documented.
+- No secrets are committed to the repository.
+
+Add a genuine linting configuration rather than treating TypeScript compilation as linting.
+
+Do not delete existing scripts without replacing their functionality.
+
+---
+
+# 11. PRIORITY NINE: IMPROVE THE DEVELOPMENT WORKFLOW
+
+Improve maintainability without disrupting the application.
+
+Requirements:
+
+1. Organise code consistently.
+2. Avoid unnecessary duplicated business logic.
+3. Use reusable backend authorization helpers.
+4. Keep database access consistent.
+5. Maintain TypeScript type safety.
+6. Avoid unnecessary `any` types.
+7. Improve error messages.
+8. Document important architectural decisions.
+9. Create or update the root README.
+10. Document how to run the application locally.
+11. Document environment variables.
+12. Document database initialization.
+13. Document how to run tests.
+14. Document production build commands.
+15. Document Android and Windows packaging procedures.
+
+Create an `.env.example` containing placeholder variable names only.
+
+Never insert actual API keys, passwords, database credentials or secrets into the example file.
+
+Ensure sensitive environment files are excluded from version control.
+
+---
+
+# 12. PRIORITY TEN: PRESERVE AND IMPROVE THE USER EXPERIENCE
+
+Security and backend improvements must not unnecessarily damage the existing interface.
+
+Preserve PROWESSIFY's existing:
+
+- Branding.
+- Layout.
+- Navigation.
+- Visual identity.
+- Responsive design.
+- Student workspace.
+- Parent portal.
+- Teacher portal.
+- School administrator portal.
+- Developer console.
+- Existing educational features.
+
+Do not redesign the entire interface unless a particular change is necessary to support the engineering improvements.
+
+However, improve the user experience where required.
+
+Examples:
+
+- Display a clear message when an account is suspended.
+- Explain when parental consent is pending.
+- Explain when an AI report is unavailable.
+- Show when information is incomplete.
+- Clearly distinguish verified academic records from unverified records.
+- Clearly label AI-generated insights.
+- Explain the meaning of calculated metrics.
+- Provide appropriate loading, empty and error states.
+- Make permission restrictions understandable without revealing sensitive security details.
+
+Maintain accessibility and mobile responsiveness.
+
+---
+
+# 13. KENYAN EDUCATIONAL CONTEXT
+
+PROWESSIFY is intended to serve learners and educational institutions, including those in Kenya.
+
+Do not assume that every institution follows the same curriculum or uses the same assessment structure.
+
+Preserve and improve support for different educational contexts.
+
+Where applicable, support:
+
+- CBC.
+- Different grade levels.
+- Different assessment formats.
+- Institutional differences.
+- Different learning environments.
+- Accessibility requirements.
+- English and Kiswahili support.
+
+Do not hardcode Kenyan educational structures so rigidly that the platform cannot accommodate other educational systems.
+
+Ensure that the system distinguishes between curriculum-specific information and general learner-development information.
+
+Do not assume that all schools have equal access to devices, internet connectivity or extracurricular opportunities.
+
+---
+
+# 14. IMPLEMENTATION RULES
+
+These instructions are mandatory.
+
+### Rule 1: Inspect before editing
+
+Read the relevant files and understand how they connect before making changes.
+
+Do not blindly replace existing files.
+
+### Rule 2: Fix the actual implementation
+
+If a security weakness exists in backend middleware, fix the backend middleware.
+
+Do not merely hide the relevant frontend button.
+
+### Rule 3: Preserve existing functionality
+
+Do not remove features simply because they are difficult to maintain.
+
+If a feature must change, preserve its underlying purpose and explain the change.
+
+### Rule 4: Avoid unnecessary dependencies
+
+Only introduce new libraries when they solve a genuine problem.
+
+Prefer the existing technology stack where practical.
+
+### Rule 5: Do not fabricate completion
+
+Do not claim a feature is secure, compliant, tested or production-ready without appropriate implementation and verification.
+
+### Rule 6: Do not invent secrets
+
+Never generate fake production credentials, API keys or security secrets and present them as configured.
+
+Use environment variables and clearly documented setup instructions.
+
+### Rule 7: Handle migrations safely
+
+If the database schema must change:
+
+- Create a migration.
+- Preserve existing records.
+- Provide safe defaults.
+- Avoid destructive changes.
+- Test migration against an existing database.
+- Explain any required manual steps.
+
+### Rule 8: Work incrementally
+
+Implement changes in logical groups.
+
+After each group:
+
+- Run relevant tests.
+- Check TypeScript.
+- Check the build.
+- Resolve regressions.
+- Confirm existing functionality still works.
+
+### Rule 9: Do not weaken security to make tests pass
+
+If a test fails because a permission check correctly blocks an unauthorized action, do not remove the permission check.
+
+Fix the test or the authorized workflow appropriately.
+
+### Rule 10: Be transparent about limitations
+
+If something requires external infrastructure, legal review, deployment configuration, credentials or manual intervention, state that explicitly.
+
+---
+
+# 15. REQUIRED IMPLEMENTATION ORDER
+
+Follow this order to reduce risk.
+
+**PHASE 1 — Repository assessment**
+
+- Inspect the repository.
+- Map the architecture.
+- Identify critical weaknesses.
+- Identify dependencies between components.
+- Produce a concise implementation plan.
+
+**PHASE 2 — Critical security fixes**
+
+- Authentication middleware.
+- Suspended-account enforcement.
+- Role-based authorization.
+- Institution isolation.
+- Student-data authorization.
+- Consent enforcement.
+- Student-linking security.
+- Developer-console protection.
+
+**PHASE 3 — Data protection and reliability**
+
+- Input validation.
+- Error handling.
+- Database integrity.
+- Audit logging.
+- Session management.
+- Rate limiting.
+
+**PHASE 4 — AI reliability**
+
+- Gemini integration review.
+- Data minimisation.
+- Prompt security.
+- Output validation.
+- Educational uncertainty handling.
+- Human oversight.
+- AI report traceability.
+
+**PHASE 5 — Analytics and educational validity**
+
+- Review scoring formulas.
+- Improve transparency.
+- Handle incomplete data.
+- Prevent misleading comparisons.
+- Document metric limitations.
+
+**PHASE 6 — Testing and maintainability**
+
+- Add automated tests.
+- Improve linting.
+- Improve documentation.
+- Improve migration and backup procedures.
+
+**PHASE 7 — Final verification**
+
+- Run all available tests.
+- Run TypeScript checks.
+- Run production builds.
+- Check application startup.
+- Check existing workflows.
+- Report unresolved issues.
+
+If the environment has practical execution limits, prioritise the highest-risk security issues first. Do not pretend all phases have been completed when they have not.
+
+---
+
+# 16. FINAL DELIVERABLES
+
+When finished, provide a detailed engineering report containing:
+
+## A. Changes implemented
+
+List the actual files modified and explain what changed in each.
+
+## B. Security improvements
+
+Identify which vulnerabilities were addressed and how they were addressed.
+
+## C. Database changes
+
+Explain schema changes, migrations, indexes and data-preservation measures.
+
+## D. AI improvements
+
+Explain how AI input selection, response validation, prompt security, uncertainty and human oversight were improved.
+
+## E. Testing results
+
+Provide actual results for:
+
+- TypeScript checking.
+- Linting.
+- Unit tests.
+- Integration tests.
+- Production builds.
+- Relevant authorization tests.
+
+Do not fabricate test results.
+
+## F. Outstanding risks
+
+List everything that remains incomplete, including issues requiring external configuration, infrastructure or legal review.
+
+## G. Manual actions required
+
+Explain any steps I must perform myself, such as:
+
+- Setting environment variables.
+- Configuring production secrets.
+- Configuring an external database.
+- Setting up a secure email service.
+- Configuring backups.
+- Configuring production hosting.
+- Setting up stronger MFA.
+
+## H. Production readiness assessment
+
+Give an honest assessment of the application's readiness.
+
+Separate:
+
+- Implemented and verified.
+- Implemented but not fully tested.
+- Partially implemented.
+- Not implemented.
+- Requires external configuration.
+- Requires professional review.
+
+---
+
+# 17. THE MOST IMPORTANT PRODUCT PRINCIPLE
+
+Never lose sight of what PROWESSIFY is intended to become.
+
+PROWESSIFY is intended to help learners understand their development, discover their strengths, identify areas where they need support, build skills and make informed decisions about their future.
+
+It should not become an application that reduces every learner to a score.
+
+It should not treat examination performance as the only measure of ability.
+
+It should not allow AI to make unsupported judgments about a learner's intelligence, potential or future.
+
+It should not expose children's personal information unnecessarily.
+
+It should help students, parents and educators make better decisions using reliable information.
+
+**The goal is not merely to build a platform with many features. The goal is to build a platform that can be trusted with the responsibility of helping people understand and develop their potential.**
+
+Begin by inspecting the existing repository. Then implement the improvements systematically, preserving all working functionality and reporting honestly on what you have and have not completed.

@@ -143,8 +143,8 @@ export const GrowthNewsletterPanel: React.FC<GrowthNewsletterPanelProps> = ({
             <button
               type="button"
               onClick={handleGenerate}
-              disabled={generating}
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+              disabled={generating || !student.parentalConsentVerified}
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               {generating ? (
                 <>
@@ -154,13 +154,23 @@ export const GrowthNewsletterPanel: React.FC<GrowthNewsletterPanelProps> = ({
               ) : (
                 <>
                   <Sparkles className="w-3.5 h-3.5 text-[#00FF85]" />
-                  {activeIssue ? 'Generate New Edition' : "Generate This Week's Edition"}
+                  {!student.parentalConsentVerified
+                    ? 'Awaiting Parental Consent'
+                    : activeIssue
+                      ? 'Generate New Edition'
+                      : "Generate This Week's Edition"}
                 </>
               )}
             </button>
           )}
         </div>
       </div>
+
+      {!student.parentalConsentVerified && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300/70 text-xs text-amber-900">
+          <span className="font-bold">Parental Consent Required:</span> AI-generated weekly Growth Newsletters unlock once a linked Parent/Guardian grants data consent.
+        </div>
+      )}
 
       {localError && (
         <div className="p-4 rounded-2xl bg-[#E90052]/8 border border-[#E90052]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

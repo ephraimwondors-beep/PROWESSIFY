@@ -206,13 +206,21 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             credentials: 'include',
             headers: getClientSessionHeaders(),
             body: JSON.stringify({
+              studentId: student.id,
               audioBase64: base64Audio,
               mimeType,
               promptHint: `Transcribe this student study question about ${subject} (${student.curriculum}).`,
             }),
           });
           const data = await resp.json();
-          if (!resp.ok) throw new Error(data.error || 'Audio transcription failed.');
+          if (!resp.ok) {
+            if (resp.status === 412 || data.code === 'PARENTAL_CONSENT_REQUIRED') {
+              throw new Error(
+                'Parental Consent Required: A linked Parent/Guardian must grant data consent before AI voice transcription can run.'
+              );
+            }
+            throw new Error(data.error || 'Audio transcription failed.');
+          }
           const transcript = typeof data.transcript === 'string' ? data.transcript.trim() : '';
           if (transcript) {
             hapticSuccess();
@@ -264,6 +272,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         credentials: 'include',
         headers: getClientSessionHeaders(),
         body: JSON.stringify({
+          studentId: student.id,
           student,
           mode,
           subject,
@@ -276,7 +285,14 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         }),
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Tutor request failed.');
+      if (!resp.ok) {
+        if (resp.status === 412 || data.code === 'PARENTAL_CONSENT_REQUIRED') {
+          throw new Error(
+            'Parental Consent Required: A linked Parent/Guardian must grant data consent before using the AI Tutor.'
+          );
+        }
+        throw new Error(data.error || 'Tutor request failed.');
+      }
       const safeSources: GroundedSource[] = Array.isArray(data.sources)
         ? data.sources.filter(
             (s: unknown): s is GroundedSource =>
@@ -326,12 +342,20 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         credentials: 'include',
         headers: getClientSessionHeaders(),
         body: JSON.stringify({
+          studentId: student.id,
           prompt: videoPrompt.trim(),
           aspectRatio: videoAspectRatio,
         }),
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Educational video synthesis failed.');
+      if (!resp.ok) {
+        if (resp.status === 412 || data.code === 'PARENTAL_CONSENT_REQUIRED') {
+          throw new Error(
+            'Parental Consent Required: A linked Parent/Guardian must grant consent before generating AI video explainers.'
+          );
+        }
+        throw new Error(data.error || 'Educational video synthesis failed.');
+      }
 
       const mimeType = typeof data.mimeType === 'string' ? data.mimeType : 'video/mp4';
       if (typeof data.data === 'string' && data.data.length > 0) {
@@ -565,6 +589,12 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
           )}
           <div ref={threadEndRef} />
         </div>
+
+        {!student.parentalConsentVerified && (
+          <div className="p-3 bg-amber-50 border border-amber-300/70 rounded-xl text-xs text-amber-900 font-medium">
+            Parental Consent Required: External Gemini AI Tutoring &amp; Video synthesis are locked until a linked Parent/Guardian grants consent.
+          </div>
+        )}
 
         {error && (
           <div className="p-3 bg-[#E90052]/10 border border-[#E90052]/20 rounded-xl text-xs text-[#E90052] font-medium">
@@ -803,6 +833,7 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
         credentials: 'include',
         headers: getClientSessionHeaders(),
         body: JSON.stringify({
+          studentId: student.id,
           student,
           academics,
           extracurriculars,
@@ -811,7 +842,14 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
         }),
       });
       const result = await resp.json();
-      if (!resp.ok) throw new Error(result.error || 'Failed to match opportunities.');
+      if (!resp.ok) {
+        if (resp.status === 412 || result.code === 'PARENTAL_CONSENT_REQUIRED') {
+          throw new Error(
+            'Parental Consent Required: A linked Parent/Guardian must grant consent before discovering AI career pathways.'
+          );
+        }
+        throw new Error(result.error || 'Failed to match opportunities.');
+      }
       setData(result);
       hapticSuccess();
     } catch (err: unknown) {
@@ -832,6 +870,7 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
         credentials: 'include',
         headers: getClientSessionHeaders(),
         body: JSON.stringify({
+          studentId: student.id,
           query: queryText.trim(),
           student,
           regionPreference,
@@ -839,7 +878,14 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
         }),
       });
       const result = await resp.json();
-      if (!resp.ok) throw new Error(result.error || 'Live search verification failed.');
+      if (!resp.ok) {
+        if (resp.status === 412 || result.code === 'PARENTAL_CONSENT_REQUIRED') {
+          throw new Error(
+            'Parental Consent Required: A linked Parent/Guardian must grant consent before running AI-grounded search.'
+          );
+        }
+        throw new Error(result.error || 'Live search verification failed.');
+      }
       const safeSources: GroundedSource[] = Array.isArray(result.sources)
         ? result.sources.filter(
             (s: unknown): s is GroundedSource =>
@@ -909,6 +955,12 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
           </button>
         </div>
       </div>
+
+      {!student.parentalConsentVerified && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300/70 text-xs text-amber-900">
+          <span className="font-bold">Parental Consent Required:</span> External Gemini AI career discovery and live web grounding are paused until a linked Parent/Guardian grants data consent.
+        </div>
+      )}
 
       {/* Live Google Search Verification Panel */}
       <div className="apple-card p-6 space-y-4">

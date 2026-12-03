@@ -1,0 +1,75 @@
+{
+  "version": "1.2.0",
+  "versionCode": 2,
+  "releasedAt": "2026-12-02T18:00:00.000Z",
+  "minSupportedAndroidVersion": "1.0.0",
+  "minSupportedWindowsVersion": "1.0.0",
+  "android": {
+    "packageId": "com.prowessify.app",
+    "minSdkVersion": 24,
+    "minOsLabel": "Android 7.0 (API 24+)",
+    "recommendedOsLabel": "Android 10+ (ARM64 / x86_64)",
+    "architecture": "Universal (arm64-v8a, armeabi-v7a, x86_64)",
+    "filename": "Prowessify.apk"
+  },
+  "windows": {
+    "appId": "com.prowessify.desktop",
+    "minOsLabel": "Windows 10 (1809+) or Windows 11",
+    "architecture": "x64",
+    "filename": "Prowessify-Windows.exe"
+  },
+  "releaseHistory": [
+    {
+      "version": "1.2.0",
+      "versionCode": 2,
+      "channel": "stable",
+      "publishedAt": "2026-12-02T18:00:00.000Z",
+      "notes": {
+        "features": [
+          "Full Firebase Authentication & Identity Centre across Web, Android, and Windows Desktop.",
+          "Native Android shell with role-adaptive thumb navigation, offline learning vault, and safe conflict resolution.",
+          "Hardened Windows Electron desktop shell with sidebar navigation, tray menu, keyboard shortcuts, and native file workflows.",
+          "Public Download Centre (/download) with automatic OS detection and in-browser SHA-256 verification."
+        ],
+        "improvements": [
+          "Synced semantic versioning across release manifest, updater checks, and Developer Console.",
+          "Added idempotent offline mutation replay tokens to prevent duplicate submissions after reconnect."
+        ],
+        "bugFixes": [
+          "Resolved Workbox chunk precaching limits and manual chunk splitting on Vite 8.",
+          "Fixed verified Platform Owner token bootstrap state transitions."
+        ],
+        "securityUpdates": [
+          "Enabled Android network security configuration blocking cleartext HTTP in production.",
+          "Restricted Electron IPC channels, disabled Node integration, and enforced renderer CSP."
+        ],
+        "knownIssues": [
+          "Windows binaries built in CI or without an EV Authenticode certificate require confirming SmartScreen 'More info -> Run anyway'.",
+          "Android APK signed with a preview keystore in sandbox environments requires allowing 'Install unknown apps' on sideloaded devices."
+        ]
+      }
+    },
+    {
+      "version": "1.1.0",
+      "versionCode": 1,
+      "channel": "stable",
+      "publishedAt": "2026-11-18T12:00:00.000Z",
+      "notes": {
+        "features": [
+          "Completed Phases 1–7 (100-feature Prowessify educational ecosystem expansion).",
+          "Added Practical Intelligence Labs, Career Reality Simulator, and Institutional Intelligence Suite."
+        ],
+        "improvements": [
+          "Expanded offline mutation queueing and accessible high-contrast / dyslexia reading modes."
+        ],
+        "bugFixes": [
+          "Improved CSV/PDF report exports and student portfolio endorsement validation."
+        ],
+        "securityUpdates": [
+          "Strengthened role-based classroom boundaries and institution tenant isolation."
+        ],
+        "knownIssues": []
+      }
+    }
+  ]
+}

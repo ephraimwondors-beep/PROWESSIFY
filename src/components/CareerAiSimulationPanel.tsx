@@ -86,12 +86,20 @@ export const CareerAiSimulationPanel: React.FC<CareerAiSimulationPanelProps> = (
           action: 'start',
           scenarioType,
           scenarioPrompt: scenarioPrompt.trim(),
+          studentId: student.id,
           student,
           language,
         }),
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Failed to launch career simulation.');
+      if (!resp.ok) {
+        if (resp.status === 412 || data.code === 'PARENTAL_CONSENT_REQUIRED') {
+          throw new Error(
+            'Parental Consent Required: A linked Parent/Guardian must grant data consent before AI Career Simulation can run.'
+          );
+        }
+        throw new Error(data.error || 'Failed to launch career simulation.');
+      }
 
       const persona =
         typeof data.interviewerPersona === 'string' && data.interviewerPersona.trim()
@@ -140,12 +148,20 @@ export const CareerAiSimulationPanel: React.FC<CareerAiSimulationPanelProps> = (
             speakerName: t.speakerName,
             text: t.text,
           })),
+          studentId: student.id,
           student,
           language,
         }),
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Failed to evaluate simulation response.');
+      if (!resp.ok) {
+        if (resp.status === 412 || data.code === 'PARENTAL_CONSENT_REQUIRED') {
+          throw new Error(
+            'Parental Consent Required: A linked Parent/Guardian must grant data consent before AI Career Simulation can run.'
+          );
+        }
+        throw new Error(data.error || 'Failed to evaluate simulation response.');
+      }
 
       const evaluation: CareerSimulationEvaluation | undefined = data.evaluation;
       const nextReply =
@@ -217,6 +233,12 @@ export const CareerAiSimulationPanel: React.FC<CareerAiSimulationPanelProps> = (
           </button>
         )}
       </div>
+
+      {!student.parentalConsentVerified && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300/70 text-xs text-amber-900">
+          <span className="font-bold">Parental Consent Required:</span> External Gemini AI coaching is paused until a linked Parent/Guardian grants consent in the Parent Portal.
+        </div>
+      )}
 
       {/* Scenario Setup */}
       <form

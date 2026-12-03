@@ -3,16 +3,28 @@ import {
   AlertTriangle,
   ArrowLeft,
   BookOpen,
+  Building2,
+  CheckCircle2,
   Download,
+  HeartHandshake,
   LayoutDashboard,
   LogOut,
+  Mail,
+  Moon,
+  RefreshCw,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
+  Sun,
+  UserCheck,
+  X,
 } from 'lucide-react';
+import { AccountSecurityCenterModal, type SecurityCenterTab } from './components/auth/AccountSecurityCenterModal';
+import { ProgressiveOnboardingWizard } from './components/auth/ProgressiveOnboardingWizard';
 import { DeveloperConsoleApp } from './components/DeveloperConsoleApp';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ParentPortalView, TeacherPortalView } from './components/ParentTeacherPortals';
-import { PublicAuthView } from './components/PublicAuthView';
+import { PublicAuthView, type PublicAccountCategory } from './components/PublicAuthView';
 import { DownloadAppsPanel, OfflineIndicator, PWAInstallButton } from './components/PWAComponents';
 import { isDesktopApp } from './lib/apiClient';
 import { Capacitor } from '@capacitor/core';
@@ -20,9 +32,11 @@ import { ResourceLibraryView } from './components/ResourceLibraryView';
 import { SchoolAdminPortalView } from './components/SchoolAdminPortalView';
 import { StudentWorkspace } from './components/StudentWorkspace';
 import { t } from './i18n/translations';
-import { hapticError, hapticNav, hapticSuccess } from './lib/haptics';
+import { hapticError, hapticNav, hapticSelection, hapticSuccess } from './lib/haptics';
 import {
+  cancelAccountDeletion,
   createStudentProfile,
+  exchangeFirebaseToken,
   fetchCurrentSession,
   fetchSystemHealth,
   listAccessibleStudents,
@@ -31,14 +45,33 @@ import {
   logoutSession,
   registerWithEmail,
   requestPasswordReset,
+  syncFirebaseVerification,
   updateUserPreferences,
+  updateUserProfileSettings,
   type RegisterAccountInput,
 } from './lib/apiClient';
+import {
+  firebaseRefreshCurrentUserToken,
+  firebaseRegisterWithEmail,
+  firebaseResendVerificationEmail,
+  firebaseRollbackCreatedUser,
+  firebaseSignInWithEmail,
+  firebaseSignInWithGoogle,
+  isFirebaseConfigured,
+  syncUserIdentityMirror,
+} from './lib/firebase';
+import {
+  fetchPublicSystemStatus,
+  flushOfflineQueue,
+  getOfflineQueue,
+} from './lib/expansionApiClient';
 import type {
   AccessibilityMode,
+  AccessibilityPreferences,
   LearningResource,
   StudentProfile,
   SupportedLanguage,
+  ThemePreference,
   UserAccount,
 } from './types/prowessify';
 
@@ -52,6 +85,15 @@ function getInitialSurface(): AppSurface {
   return 'public';
 }
 
+function resolveDarkPreference(pref: ThemePreference): boolean {
+  if (pref === 'dark') return true;
+  if (pref === 'light') return false;
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  return false;
+}
+
 function ProwessifyAppInner() {
   const [surface, setSurface] = useState<AppSurface>(getInitialSurface);
   const [authReady, setAuthReady] = useState(false);
@@ -59,6 +101,13 @@ function ProwessifyAppInner() {
   const [mfaVerified, setMfaVerified] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+
+  const [guestTheme, setGuestTheme] = useState<ThemePreference>(() => {
+    if (typeof window !== 'undefined' && window.localStorage.getItem('prowessify_theme') === 'dark') {
+      return 'dark';
+    }
+    return 'light';
+  });
 
   const [students, setStudents] = useState<StudentProfile[]>([]);
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
@@ -68,6 +117,25 @@ function ProwessifyAppInner() {
   const [isOffline, setIsOffline] = useState<boolean>(
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(() => getOfflineQueue().length);
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [activeIncidents, setActiveIncidents] = useState<
+    { id: string; title: string; severity: string; status: string; publicSummary: string; openedAt: string }[]
+  >([]);
+  const [a11yPrefs, setA11yPrefs] = useState<AccessibilityPreferences | null>(null);
+
+  // Identity lifecycle UI states
+  const [verifyBannerDismissed, setVerifyBannerDismissed] = useState(false);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
+  const [forceShowOnboarding, setForceShowOnboarding] = useState(false);
+  const [showSecurityModal, setShowSecurityModal] = useState(false);
+  const [securityTab, setSecurityTab] = useState<SecurityCenterTab>('profile');
+  const [deletionBusy, setDeletionBusy] = useState(false);
+
+  const activeThemePref: ThemePreference = userAccount?.themeMode || guestTheme;
+  const isDarkTheme = resolveDarkPreference(activeThemePref);
 
   const navigateSurface = (target: AppSurface) => {
     hapticNav();
@@ -79,33 +147,92 @@ function ProwessifyAppInner() {
   };
 
   useEffect(() => {
+    const syncQueueAndFlush = async () => {
+      setPendingSyncCount(getOfflineQueue().length);
+      if (typeof navigator !== 'undefined' && navigator.onLine && getOfflineQueue().length > 0) {
+        await flushOfflineQueue().catch(() => undefined);
+        setPendingSyncCount(getOfflineQueue().length);
+      }
+    };
     const onPopState = () => setSurface(getInitialSurface());
-    const onOnline = () => setIsOffline(false);
+    const onOnline = () => {
+      setIsOffline(false);
+      void syncQueueAndFlush();
+    };
     const onOffline = () => setIsOffline(true);
+    const onQueueChange = () => setPendingSyncCount(getOfflineQueue().length);
+    const onA11yPrefs = (evt: Event) => {
+      const detail = (evt as CustomEvent<AccessibilityPreferences>).detail;
+      if (detail) setA11yPrefs(detail);
+    };
     window.addEventListener('popstate', onPopState);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+    window.addEventListener('prowessify:offline-queue-change', onQueueChange);
+    window.addEventListener('prowessify:a11y-prefs', onA11yPrefs);
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+      void syncQueueAndFlush();
+    }
     return () => {
       window.removeEventListener('popstate', onPopState);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+      window.removeEventListener('prowessify:offline-queue-change', onQueueChange);
+      window.removeEventListener('prowessify:a11y-prefs', onA11yPrefs);
     };
   }, []);
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.remove('a11y-high-contrast', 'a11y-dyslexia');
-    if (userAccount?.accessibilityMode === 'high-contrast') {
+    const highContrastOn = userAccount?.accessibilityMode === 'high-contrast' || Boolean(a11yPrefs?.highContrast);
+    const dyslexiaOn = userAccount?.accessibilityMode === 'dyslexia-friendly' || Boolean(a11yPrefs?.dyslexiaFont);
+    if (highContrastOn) {
       root.classList.add('a11y-high-contrast');
-    } else if (userAccount?.accessibilityMode === 'dyslexia-friendly') {
+    }
+    if (dyslexiaOn) {
       root.classList.add('a11y-dyslexia');
     }
-  }, [userAccount?.accessibilityMode]);
+    root.style.setProperty('--prowessify-font-scale', String(a11yPrefs?.fontScale ?? 1));
+    root.setAttribute('data-reduced-motion', a11yPrefs?.reducedMotion ? 'true' : 'false');
+    root.setAttribute('data-low-bandwidth', a11yPrefs?.lowBandwidthMode ? 'true' : 'false');
+  }, [userAccount?.accessibilityMode, a11yPrefs]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', isDarkTheme);
+    try {
+      window.localStorage.setItem('prowessify_theme', isDarkTheme ? 'dark' : 'light');
+    } catch {
+      // ignore storage issues
+    }
+  }, [isDarkTheme]);
+
+  const handleToggleTheme = async () => {
+    hapticSelection();
+    const nextTheme: ThemePreference = isDarkTheme ? 'light' : 'dark';
+    setGuestTheme(nextTheme);
+    if (userAccount) {
+      const optimistic = { ...userAccount, themeMode: nextTheme };
+      setUserAccount(optimistic);
+      try {
+        const saved = await updateUserProfileSettings({ themeMode: nextTheme });
+        setUserAccount(saved);
+        await syncUserIdentityMirror({
+          themeMode: nextTheme,
+          preferredLanguage: saved.preferredLanguage || 'en',
+          onboardingCompleted: Boolean(saved.onboardingCompleted),
+        }).catch(() => undefined);
+      } catch {
+        // Keep optimistic UI state on transient failure
+      }
+    }
+  };
 
   const loadWorkspaceData = async () => {
     const [accessible, resList] = await Promise.all([
-      listAccessibleStudents().catch(() => []),
-      listLearningResources().catch(() => []),
+      listAccessibleStudents().catch((): StudentProfile[] => []),
+      listLearningResources().catch((): LearningResource[] => []),
     ]);
     setStudents(accessible);
     setResources(resList);
@@ -122,12 +249,14 @@ function ProwessifyAppInner() {
     let mounted = true;
     (async () => {
       try {
-        const [session, health] = await Promise.all([
+        const [session, health, publicStatus] = await Promise.all([
           fetchCurrentSession(),
           fetchSystemHealth().catch(() => ({ status: 'ok', maintenanceMode: false })),
+          fetchPublicSystemStatus().catch(() => ({ overallStatus: 'operational', activeIncidents: [], checkedAt: '' })),
         ]);
         if (mounted) {
           setMaintenanceMode(Boolean(health?.maintenanceMode));
+          setActiveIncidents(Array.isArray(publicStatus?.activeIncidents) ? publicStatus.activeIncidents : []);
         }
         if (mounted && session?.user?.role) {
           setUserAccount(session.user);
@@ -144,19 +273,93 @@ function ProwessifyAppInner() {
     };
   }, []);
 
-  const handlePublicLoginEmail = async (email: string, password: string) => {
+  const applyAuthenticatedAccount = async (account: UserAccount) => {
+    setUserAccount(account);
+    setMfaVerified(false);
+    setVerifyBannerDismissed(false);
+    setOnboardingDismissed(false);
+    setForceShowOnboarding(false);
+    setPublicView(account.role === 'student' ? 'student_studio' : 'portal');
+    await loadWorkspaceData();
+  };
+
+  const handlePublicLoginEmail = async (
+    email: string,
+    password: string,
+    rememberMe: boolean
+  ) => {
     setAuthBusy(true);
     setAuthError(null);
     try {
-      const account = await loginWithEmail(email, password);
-      setUserAccount(account);
-      setMfaVerified(false);
-      setPublicView(account.role === 'student' ? 'student_studio' : 'portal');
-      await loadWorkspaceData();
+      let account: UserAccount;
+      if (isFirebaseConfigured) {
+        try {
+          const fb = await firebaseSignInWithEmail({ email, password, rememberMe });
+          const exchanged = await exchangeFirebaseToken({ idToken: fb.idToken, rememberMe });
+          account = exchanged.user;
+        } catch (fbErr) {
+          const msg = fbErr instanceof Error ? fbErr.message : '';
+          const shouldFallbackLocal =
+            /invalid sign-in credentials|user-not-found|invalid-credential/i.test(msg);
+          if (!shouldFallbackLocal) {
+            throw fbErr;
+          }
+          account = await loginWithEmail(email, password, rememberMe);
+        }
+      } else {
+        account = await loginWithEmail(email, password, rememberMe);
+      }
+      await applyAuthenticatedAccount(account);
       hapticSuccess();
     } catch (err: unknown) {
       hapticError();
       setAuthError(err instanceof Error ? err.message : 'Unable to sign in.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handlePublicLoginGoogle = async (
+    rememberMe: boolean,
+    category?: PublicAccountCategory
+  ) => {
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const fb = await firebaseSignInWithGoogle(rememberMe);
+      const exchanged = await exchangeFirebaseToken({
+        idToken: fb.idToken,
+        rememberMe,
+        category: category || 'student',
+      });
+      await applyAuthenticatedAccount(exchanged.user);
+      hapticSuccess();
+    } catch (err: unknown) {
+      hapticError();
+      setAuthError(err instanceof Error ? err.message : 'Unable to complete Google Sign-In.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handlePublicLoginFirebaseToken = async (
+    idToken: string,
+    rememberMe: boolean,
+    category?: PublicAccountCategory
+  ) => {
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const exchanged = await exchangeFirebaseToken({
+        idToken,
+        rememberMe,
+        category: category || 'student',
+      });
+      await applyAuthenticatedAccount(exchanged.user);
+      hapticSuccess();
+    } catch (err: unknown) {
+      hapticError();
+      setAuthError(err instanceof Error ? err.message : 'Unable to verify authentication session.');
     } finally {
       setAuthBusy(false);
     }
@@ -172,19 +375,57 @@ function ProwessifyAppInner() {
       hapticError();
       const msg = err instanceof Error ? err.message : 'Unable to process password reset.';
       setAuthError(msg);
-      throw new Error(msg);
+      throw new Error(msg, { cause: err });
     }
   };
 
-  const handlePublicRegister = async (payload: RegisterAccountInput) => {
+  const handlePublicRegister = async (
+    payload: RegisterAccountInput & { rememberMe?: boolean }
+  ) => {
     setAuthBusy(true);
     setAuthError(null);
     try {
-      const account = await registerWithEmail(payload);
-      setUserAccount(account);
-      setMfaVerified(false);
-      setPublicView(account.role === 'student' ? 'student_studio' : 'portal');
-      await loadWorkspaceData();
+      let account: UserAccount;
+      if (isFirebaseConfigured) {
+        const fb = await firebaseRegisterWithEmail({
+          email: payload.email,
+          password: payload.password,
+          displayName: payload.displayName,
+        });
+        try {
+          const exchanged = await exchangeFirebaseToken({
+            idToken: fb.idToken,
+            rememberMe: payload.rememberMe ?? true,
+            isRegistration: true,
+            category: payload.category,
+            firstName: payload.firstName,
+            lastName: payload.lastName,
+            displayName: payload.displayName,
+            country: payload.country,
+            phone: payload.phone,
+            language: payload.language,
+            accessibilityMode: payload.accessibilityMode,
+            themeMode: isDarkTheme ? 'dark' : 'light',
+            institutionId: payload.institutionId,
+            institutionName: payload.institutionName,
+            classGrade: payload.classGrade,
+            curriculum: payload.curriculum,
+            learningStyle: payload.learningStyle,
+            linkCode: payload.linkCode,
+            teachingSubjects: payload.teachingSubjects,
+            adminPosition: payload.adminPosition,
+            termsAccepted: payload.termsAccepted,
+            privacyAccepted: payload.privacyAccepted,
+          });
+          account = exchanged.user;
+        } catch (exchangeErr) {
+          await firebaseRollbackCreatedUser(fb.user);
+          throw exchangeErr;
+        }
+      } else {
+        account = await registerWithEmail(payload);
+      }
+      await applyAuthenticatedAccount(account);
       hapticSuccess();
     } catch (err: unknown) {
       hapticError();
@@ -201,6 +442,9 @@ function ProwessifyAppInner() {
     setMfaVerified(false);
     setStudents([]);
     setSelectedStudentId('');
+    setShowSecurityModal(false);
+    setForceShowOnboarding(false);
+    setOnboardingDismissed(false);
   };
 
   // --- PRIVATE DEVELOPER CONSOLE SURFACE (/developer) ---
@@ -225,7 +469,7 @@ function ProwessifyAppInner() {
   // --- LOADING STATE ---
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F5F5F7] flex flex-col items-center justify-center gap-3 text-sm text-[#6E6E73]">
+      <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#0D0B10] flex flex-col items-center justify-center gap-3 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
         <img src="/icon.svg" alt="Prowessify" className="w-10 h-10 rounded-2xl shadow-sm" />
         <span>Initializing Prowessify...</span>
       </div>
@@ -238,32 +482,41 @@ function ProwessifyAppInner() {
       <ErrorBoundary>
         <PublicAuthView
           onLoginWithEmail={handlePublicLoginEmail}
+          onLoginWithGoogle={handlePublicLoginGoogle}
+          onLoginWithFirebaseToken={handlePublicLoginFirebaseToken}
           onResetPassword={handleResetPassword}
           onRegister={handlePublicRegister}
           authError={authError}
           busy={authBusy}
           maintenanceMode={maintenanceMode}
+          themeMode={isDarkTheme ? 'dark' : 'light'}
+          onToggleTheme={() => void handleToggleTheme()}
           onNavigateDeveloper={() => navigateSurface('developer')}
         />
       </ErrorBoundary>
     );
   }
 
-  // --- SUSPENDED ACCOUNT LOCK ---
-  if (userAccount.accountStatus === 'suspended') {
+  // --- SUSPENDED / DISABLED ACCOUNT LOCK ---
+  if (userAccount.accountStatus === 'suspended' || userAccount.accountStatus === 'disabled') {
+    const isDisabled = userAccount.accountStatus === 'disabled';
     return (
       <ErrorBoundary>
-        <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center p-6">
+        <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#0D0B10] flex items-center justify-center p-6">
           <div className="max-w-md w-full apple-card p-8 space-y-4">
             <ShieldAlert className="w-8 h-8 text-[#E90052]" />
-            <h1 className="text-xl font-bold text-[#1D1D1F]">Account Suspended</h1>
-            <p className="text-sm text-[#6E6E73]">
-              This Prowessify account ({userAccount.email}) has been suspended by platform governance. Contact your institution administrator or platform owner for review.
+            <h1 className="text-xl font-bold text-[#1D1D1F] dark:text-white">
+              {isDisabled ? 'Account Disabled' : 'Account Suspended'}
+            </h1>
+            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+              {isDisabled
+                ? `This Prowessify account (${userAccount.email}) has been disabled by platform governance. Contact your school administrator or platform owner to restore access.`
+                : `This Prowessify account (${userAccount.email}) has been suspended by platform governance. Contact your institution administrator or platform owner for review.`}
             </p>
             <button
               type="button"
               onClick={handleSignOut}
-              className="px-4 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+              className="px-4 py-2.5 min-h-[44px] bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] text-xs font-semibold rounded-xl cursor-pointer"
             >
               Sign Out
             </button>
@@ -281,28 +534,41 @@ function ProwessifyAppInner() {
       ? `Teacher · L${userAccount.teacherLevel}`
       : (userAccount.role || 'member').replace('_', ' ');
 
+  const showEmailVerificationBanner =
+    userAccount.role !== 'platform_owner' &&
+    !userAccount.emailVerified &&
+    !userAccount.phoneVerified &&
+    !verifyBannerDismissed;
+
+  const showOnboardingWizard =
+    forceShowOnboarding ||
+    (userAccount.role !== 'platform_owner' &&
+      !userAccount.onboardingCompleted &&
+      !userAccount.onboardingData?.skippedAt &&
+      !onboardingDismissed);
+
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] flex flex-col">
+      <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#0D0B10] text-[#1D1D1F] dark:text-[#F5F5F7] flex flex-col">
         {/* 3-Zone Apple Frosted Header */}
-        <header className="sticky top-0 z-30 w-full apple-glass border-b border-black/[0.06] no-print">
+        <header className="sticky top-0 z-30 w-full apple-glass border-b border-black/[0.06] dark:border-white/[0.1] no-print">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
             {/* Left: Brand + Role */}
             <div className="flex items-center gap-2.5 shrink-0">
               <img src="/icon.svg" alt="Prowessify" className="w-8 h-8 rounded-xl shadow-sm" />
-              <span className="text-lg font-bold tracking-tight text-[#1D1D1F] font-display whitespace-nowrap">
+              <span className="text-lg font-bold tracking-tight text-[#1D1D1F] dark:text-white font-display whitespace-nowrap">
                 Prowessify
               </span>
-              <span aria-hidden="true" className="hidden sm:inline text-black/20">
+              <span aria-hidden="true" className="hidden sm:inline text-black/20 dark:text-white/25">
                 ·
               </span>
-              <span className="hidden sm:inline text-xs font-semibold text-[#37003C] capitalize whitespace-nowrap">
+              <span className="hidden sm:inline text-xs font-semibold text-[#37003C] dark:text-[#00FF85] capitalize whitespace-nowrap">
                 {roleLabel}
               </span>
             </div>
 
             {/* Center: Desktop Workspace Nav */}
-            <nav className="hidden md:flex items-center gap-1 p-1 bg-black/[0.05] rounded-xl">
+            <nav className="hidden md:flex items-center gap-1 p-1 bg-black/[0.05] dark:bg-white/[0.08] rounded-xl">
               {userAccount.role !== 'student' && (
                 <button
                   type="button"
@@ -312,8 +578,8 @@ function ProwessifyAppInner() {
                   }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
                     publicView === 'portal'
-                      ? 'bg-white text-[#37003C] shadow-sm'
-                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                      ? 'bg-white dark:bg-[#1E1B24] text-[#37003C] dark:text-[#00FF85] shadow-sm'
+                      : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
                   }`}
                 >
                   <LayoutDashboard className="w-3.5 h-3.5" />
@@ -329,8 +595,8 @@ function ProwessifyAppInner() {
                   }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
                     publicView === 'student_studio'
-                      ? 'bg-white text-[#37003C] shadow-sm'
-                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                      ? 'bg-white dark:bg-[#1E1B24] text-[#37003C] dark:text-[#00FF85] shadow-sm'
+                      : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
@@ -345,8 +611,8 @@ function ProwessifyAppInner() {
                 }}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
                   publicView === 'library'
-                    ? 'bg-white text-[#37003C] shadow-sm'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    ? 'bg-white dark:bg-[#1E1B24] text-[#37003C] dark:text-[#00FF85] shadow-sm'
+                    : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -361,8 +627,8 @@ function ProwessifyAppInner() {
                   }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
                     publicView === 'downloads'
-                      ? 'bg-white text-[#37003C] shadow-sm'
-                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                      ? 'bg-white dark:bg-[#1E1B24] text-[#37003C] dark:text-[#00FF85] shadow-sm'
+                      : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
                   }`}
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -371,13 +637,33 @@ function ProwessifyAppInner() {
               )}
             </nav>
 
-            {/* Right: Install App & Sign Out */}
+            {/* Right: Theme Toggle, Security Centre, Install App & Sign Out */}
             <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void handleToggleTheme()}
+                aria-label={isDarkTheme ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                className="p-2 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-black/[0.05] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white hover:bg-black/[0.1] dark:hover:bg-white/[0.15] cursor-pointer"
+              >
+                {isDarkTheme ? <Sun className="w-4 h-4 text-[#00FF85]" /> : <Moon className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  hapticNav();
+                  setSecurityTab('profile');
+                  setShowSecurityModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#1D1D1F] dark:text-white bg-black/[0.05] dark:bg-white/[0.08] rounded-xl hover:bg-black/[0.1] dark:hover:bg-white/[0.15] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[#37003C] dark:text-[#00FF85]" />
+                <span className="hidden sm:inline">Security &amp; Account</span>
+              </button>
               <PWAInstallButton onOpenDedicatedDownloads={() => setPublicView('downloads')} />
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[#1D1D1F] bg-black/[0.05] rounded-xl hover:bg-black/[0.1] whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[#1D1D1F] dark:text-white bg-black/[0.05] dark:bg-white/[0.08] rounded-xl hover:bg-black/[0.1] dark:hover:bg-white/[0.15] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{t(language, 'signOut')}</span>
@@ -388,13 +674,220 @@ function ProwessifyAppInner() {
 
         <OfflineIndicator isOffline={isOffline} message={t(language, 'offlineBanner')} />
 
+        {activeIncidents.length > 0 && (
+          <div className="no-print bg-[#37003C]/[0.06] dark:bg-[#37003C]/35 border-b border-[#37003C]/15 dark:border-white/10 px-4 py-2 text-xs text-[#37003C] dark:text-[#F5F5F7]">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 text-[#E90052] shrink-0" />
+                <span>
+                  <strong>Platform Status Notice ({activeIncidents[0].severity}):</strong>{' '}
+                  {activeIncidents[0].title} — {activeIncidents[0].publicSummary}
+                </span>
+              </div>
+              <span className="text-[11px] font-medium capitalize text-[#6E6E73] dark:text-[#A1A1AA]">
+                {activeIncidents[0].status.replace('_', ' ')}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Scheduled Deletion Warning Banner */}
+        {userAccount.deletionRequestedAt && (
+          <div className="no-print bg-[#E90052]/10 border-b border-[#E90052]/25 px-4 py-2.5 text-xs text-[#A6003A] dark:text-[#FF8FB6]">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+              <span>
+                Your account is scheduled for closure review (requested{' '}
+                {new Date(userAccount.deletionRequestedAt).toLocaleDateString()}). You can cancel anytime to keep your account active.
+              </span>
+              <button
+                type="button"
+                disabled={deletionBusy}
+                onClick={async () => {
+                  setDeletionBusy(true);
+                  try {
+                    const updated = await cancelAccountDeletion();
+                    setUserAccount(updated);
+                    hapticSuccess();
+                  } finally {
+                    setDeletionBusy(false);
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#047857] text-white font-semibold cursor-pointer disabled:opacity-60"
+              >
+                {deletionBusy ? 'Cancelling...' : 'Cancel Deletion Request'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Email Verification Reminder Banner */}
+        {showEmailVerificationBanner && (
+          <div className="no-print bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-500/30 px-4 py-2.5 text-xs text-amber-950 dark:text-amber-100">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Mail className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
+                <span>
+                  Verify <span className="font-semibold">{userAccount.email}</span> to unlock institution linking, guardian link codes, and recovery protection.
+                  {verifyNotice ? ` (${verifyNotice})` : ''}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {isFirebaseConfigured && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={verifyBusy}
+                      onClick={async () => {
+                        setVerifyBusy(true);
+                        setVerifyNotice(null);
+                        try {
+                          await firebaseResendVerificationEmail();
+                          hapticSuccess();
+                          setVerifyNotice('Verification email sent');
+                        } catch (err: unknown) {
+                          setVerifyNotice(
+                            err instanceof Error ? err.message : 'Unable to send email'
+                          );
+                        } finally {
+                          setVerifyBusy(false);
+                        }
+                      }}
+                      className="px-3 py-1 rounded-lg bg-white dark:bg-[#1E1B24] border border-amber-300 dark:border-amber-500/40 text-amber-950 dark:text-amber-100 font-semibold cursor-pointer"
+                    >
+                      Resend Verification
+                    </button>
+                    <button
+                      type="button"
+                      disabled={verifyBusy}
+                      onClick={async () => {
+                        setVerifyBusy(true);
+                        setVerifyNotice(null);
+                        try {
+                          const refreshed = await firebaseRefreshCurrentUserToken();
+                          if (!refreshed) {
+                            setVerifyNotice('Sign in via email/Google to sync status');
+                          } else {
+                            const updated = await syncFirebaseVerification(refreshed.idToken);
+                            setUserAccount(updated);
+                            if (updated.emailVerified) {
+                              await syncUserIdentityMirror({
+                                themeMode: updated.themeMode || 'light',
+                                preferredLanguage: updated.preferredLanguage || 'en',
+                                onboardingCompleted: Boolean(updated.onboardingCompleted),
+                              }).catch(() => undefined);
+                              hapticSuccess();
+                            } else {
+                              setVerifyNotice('Still pending — check inbox link first');
+                            }
+                          }
+                        } catch (err: unknown) {
+                          setVerifyNotice(
+                            err instanceof Error ? err.message : 'Sync failed'
+                          );
+                        } finally {
+                          setVerifyBusy(false);
+                        }
+                      }}
+                      className="px-3 py-1 rounded-lg bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] font-bold cursor-pointer"
+                    >
+                      I&apos;ve Verified — Sync
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setVerifyBannerDismissed(true)}
+                  aria-label="Dismiss verification notice"
+                  className="p-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {pendingSyncCount > 0 && (
+          <div className="no-print bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-500/25 px-4 py-2 text-xs text-amber-900 dark:text-amber-100">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {pendingSyncCount} offline learning action{pendingSyncCount === 1 ? '' : 's'} queued for synchronisation.
+              </span>
+              {!isOffline && (
+                <button
+                  type="button"
+                  disabled={syncBusy}
+                  onClick={async () => {
+                    setSyncBusy(true);
+                    try {
+                      await flushOfflineQueue();
+                      setPendingSyncCount(getOfflineQueue().length);
+                      hapticSuccess();
+                    } finally {
+                      setSyncBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#37003C] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3 h-3 ${syncBusy ? 'animate-spin' : ''}`} />
+                  {syncBusy ? 'Syncing...' : `Sync ${pendingSyncCount} Pending`}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24 md:pb-12">
-          {/* Compact Language & Accessibility Bar */}
+          {/* Personalized Identity Welcome & Quick Controls */}
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5 no-print">
-            <span className="text-xs text-[#6E6E73]">
-              Signed in as <span className="font-semibold text-[#1D1D1F]">{userAccount.displayName}</span>
-            </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
+              {userAccount.photoUrl ? (
+                <img
+                  src={userAccount.photoUrl}
+                  alt={userAccount.displayName}
+                  className="w-9 h-9 rounded-xl object-cover border border-black/10 dark:border-white/15"
+                />
+              ) : (
+                <div className="w-9 h-9 rounded-xl bg-[#37003C] text-[#00FF85] flex items-center justify-center font-bold text-xs">
+                  {(userAccount.firstName || userAccount.displayName || 'P').charAt(0).toUpperCase()}
+                </div>
+              )}
+              <div>
+                <p className="text-xs sm:text-sm font-semibold text-[#1D1D1F] dark:text-white">
+                  Welcome back, {userAccount.firstName || userAccount.displayName}. Ready to keep growing?
+                </p>
+                <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] flex items-center gap-2">
+                  <span className="capitalize">{roleLabel}</span>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-1">
+                    {userAccount.emailVerified || userAccount.phoneVerified ? (
+                      <>
+                        <CheckCircle2 className="w-3 h-3 text-[#047857] dark:text-[#34D399]" />
+                        Verified Identity
+                      </>
+                    ) : (
+                      'Verification Pending'
+                    )}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {userAccount.role !== 'platform_owner' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapticNav();
+                    setSecurityTab('switching');
+                    setShowSecurityModal(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold bg-white dark:bg-[#16141A] border border-black/[0.08] dark:border-white/15 rounded-xl text-[#1D1D1F] dark:text-white hover:border-[#37003C]/40 cursor-pointer"
+                >
+                  <UserCheck className="w-3.5 h-3.5 text-[#37003C] dark:text-[#00FF85]" />
+                  Switch Role
+                </button>
+              )}
               <select
                 aria-label="Language"
                 value={language}
@@ -403,7 +896,7 @@ function ProwessifyAppInner() {
                   setUserAccount({ ...userAccount, preferredLanguage: nextLang });
                   await updateUserPreferences({ preferredLanguage: nextLang });
                 }}
-                className="px-2.5 py-1.5 min-h-[36px] text-xs bg-white border border-black/[0.08] rounded-xl text-[#1D1D1F]"
+                className="px-2.5 py-1.5 min-h-[36px] text-xs bg-white dark:bg-[#16141A] border border-black/[0.08] dark:border-white/15 rounded-xl text-[#1D1D1F] dark:text-white"
               >
                 <option value="en">EN</option>
                 <option value="sw">SW</option>
@@ -418,7 +911,7 @@ function ProwessifyAppInner() {
                   setUserAccount({ ...userAccount, accessibilityMode: nextMode });
                   await updateUserPreferences({ accessibilityMode: nextMode });
                 }}
-                className="px-2.5 py-1.5 min-h-[36px] text-xs bg-white border border-black/[0.08] rounded-xl text-[#1D1D1F]"
+                className="px-2.5 py-1.5 min-h-[36px] text-xs bg-white dark:bg-[#16141A] border border-black/[0.08] dark:border-white/15 rounded-xl text-[#1D1D1F] dark:text-white"
               >
                 <option value="standard">Standard View</option>
                 <option value="dyslexia-friendly">Dyslexia Font</option>
@@ -454,7 +947,7 @@ function ProwessifyAppInner() {
                       hapticNav();
                       setPublicView('portal');
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#37003C] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#37003C] dark:text-[#00FF85] hover:underline cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Back to {roleLabel} Portal
@@ -464,7 +957,7 @@ function ProwessifyAppInner() {
                     <select
                       value={selectedStudent?.id || ''}
                       onChange={(e) => setSelectedStudentId(e.target.value)}
-                      className="px-3.5 py-2 min-h-[40px] text-xs bg-white border border-black/[0.08] rounded-xl"
+                      className="px-3.5 py-2 min-h-[40px] text-xs bg-white dark:bg-[#16141A] border border-black/[0.08] dark:border-white/15 rounded-xl text-[#1D1D1F] dark:text-white"
                     >
                       {students.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -486,8 +979,10 @@ function ProwessifyAppInner() {
               ) : (
                 <div className="apple-card p-10 text-center space-y-4">
                   <AlertTriangle className="w-8 h-8 text-[#E90052] mx-auto" />
-                  <h2 className="text-lg font-bold text-[#1D1D1F]">Initialize Your Student Profile</h2>
-                  <p className="text-sm text-[#6E6E73] max-w-md mx-auto">
+                  <h2 className="text-lg font-bold text-[#1D1D1F] dark:text-white">
+                    Initialize Your Student Profile
+                  </h2>
+                  <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA] max-w-md mx-auto">
                     Your learner profile record has not been created yet. Initialize it now to start tracking academics, talents, goals, and AI insights.
                   </p>
                   <button
@@ -507,7 +1002,7 @@ function ProwessifyAppInner() {
                       await loadWorkspaceData();
                       hapticSuccess();
                     }}
-                    className="px-5 py-3 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer"
+                    className="px-5 py-3 min-h-[44px] bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] text-xs font-semibold rounded-xl hover:opacity-90 cursor-pointer"
                   >
                     Create Student Profile
                   </button>
@@ -560,6 +1055,116 @@ function ProwessifyAppInner() {
                 />
               )}
 
+              {userAccount.role === 'stakeholder' && (
+                <div className="space-y-6">
+                  {userAccount.verificationStatus !== 'verified' ? (
+                    <div className="apple-card p-8 space-y-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-2xl bg-[#37003C] text-[#00FF85] flex items-center justify-center">
+                          <HeartHandshake className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold text-[#E90052] uppercase tracking-wider">
+                            Pending Stakeholder Verification
+                          </p>
+                          <h1 className="text-xl font-bold text-[#1D1D1F] dark:text-white">
+                            Institutional Oversight Access Locked
+                          </h1>
+                        </div>
+                      </div>
+                      <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA] max-w-2xl leading-relaxed">
+                        Your educational stakeholder account (
+                        {userAccount.onboardingData?.stakeholderAffiliation ||
+                          userAccount.adminPosition ||
+                          userAccount.institutionName ||
+                          'External Partner'}
+                        ) has been registered cleanly, and learner/institution datasets remain protected until verified by platform governance.
+                      </p>
+                      <div className="flex flex-wrap gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setPublicView('library')}
+                          className="px-4 py-2.5 min-h-[42px] bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] text-xs font-bold rounded-xl cursor-pointer"
+                        >
+                          Open Resource Library
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSecurityTab('profile');
+                            setShowSecurityModal(true);
+                          }}
+                          className="px-4 py-2.5 min-h-[42px] bg-black/[0.05] dark:bg-white/[0.08] text-xs font-semibold rounded-xl cursor-pointer"
+                        >
+                          Account &amp; Security Settings
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-5">
+                      <div className="pl-hero-surface p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+                        <div className="space-y-1.5">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-[#00FF85]">
+                            Verified Stakeholder Oversight
+                          </p>
+                          <h1 className="text-2xl font-bold text-white">
+                            {userAccount.institutionName || 'Partner Institution Network'}
+                          </h1>
+                          <p className="text-sm text-white/75">
+                            {userAccount.onboardingData?.stakeholderAffiliation ||
+                              userAccount.adminPosition ||
+                              'Authorized Educational Stakeholder'}{' '}
+                            · Read-only institutional cohort summary
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPublicView('library')}
+                          className="px-4 py-2.5 min-h-[42px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl cursor-pointer"
+                        >
+                          Explore Learning Library
+                        </button>
+                      </div>
+
+                      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {students.length === 0 ? (
+                          <div className="sm:col-span-2 lg:col-span-3 apple-card p-6 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                            No cohort learner records assigned to {userAccount.institutionName || 'this institution'} yet.
+                          </div>
+                        ) : (
+                          students.map((st) => (
+                            <div key={st.id} className="apple-card p-5 space-y-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-sm font-bold text-[#1D1D1F] dark:text-white">
+                                  {st.fullName}
+                                </span>
+                                <Building2 className="w-4 h-4 text-[#37003C] dark:text-[#00FF85]" />
+                              </div>
+                              <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                                {st.gradeLevel} · {st.curriculum} · {st.learningStyle}
+                              </p>
+                              <div className="flex items-center justify-between text-xs pt-2 border-t border-black/[0.06] dark:border-white/10">
+                                <span>Attendance: {st.attendanceRate ?? 92}%</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedStudentId(st.id);
+                                    setPublicView('student_studio');
+                                  }}
+                                  className="font-semibold text-[#37003C] dark:text-[#00FF85] hover:underline cursor-pointer"
+                                >
+                                  Inspect Summary
+                                </button>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {userAccount.role === 'platform_owner' && (
                 <div className="pl-hero-surface p-8 space-y-4">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#00FF85]">
@@ -585,7 +1190,7 @@ function ProwessifyAppInner() {
         {/* Mobile Bottom Thumb-Zone Navigation */}
         <nav
           aria-label="Workspace mobile navigation"
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 apple-glass border-t border-black/[0.08] pb-safe no-print"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 apple-glass border-t border-black/[0.08] dark:border-white/10 pb-safe no-print"
         >
           <div className="flex items-center justify-around gap-1 px-2 py-1.5">
             {userAccount.role !== 'student' && (
@@ -596,7 +1201,9 @@ function ProwessifyAppInner() {
                   setPublicView('portal');
                 }}
                 className={`flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
-                  publicView === 'portal' ? 'text-[#37003C] bg-[#37003C]/8' : 'text-[#6E6E73]'
+                  publicView === 'portal'
+                    ? 'text-[#37003C] dark:text-[#00FF85] bg-[#37003C]/8 dark:bg-[#00FF85]/12'
+                    : 'text-[#6E6E73] dark:text-[#A1A1AA]'
                 }`}
               >
                 <LayoutDashboard className="w-4 h-4 mb-0.5" />
@@ -612,8 +1219,8 @@ function ProwessifyAppInner() {
                 }}
                 className={`flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
                   publicView === 'student_studio'
-                    ? 'text-[#37003C] bg-[#37003C]/8'
-                    : 'text-[#6E6E73]'
+                    ? 'text-[#37003C] dark:text-[#00FF85] bg-[#37003C]/8 dark:bg-[#00FF85]/12'
+                    : 'text-[#6E6E73] dark:text-[#A1A1AA]'
                 }`}
               >
                 <Sparkles className="w-4 h-4 mb-0.5" />
@@ -627,7 +1234,9 @@ function ProwessifyAppInner() {
                 setPublicView('library');
               }}
               className={`flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
-                publicView === 'library' ? 'text-[#37003C] bg-[#37003C]/8' : 'text-[#6E6E73]'
+                publicView === 'library'
+                  ? 'text-[#37003C] dark:text-[#00FF85] bg-[#37003C]/8 dark:bg-[#00FF85]/12'
+                  : 'text-[#6E6E73] dark:text-[#A1A1AA]'
               }`}
             >
               <BookOpen className="w-4 h-4 mb-0.5" />
@@ -641,7 +1250,9 @@ function ProwessifyAppInner() {
                   setPublicView('downloads');
                 }}
                 className={`flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
-                  publicView === 'downloads' ? 'text-[#37003C] bg-[#37003C]/8' : 'text-[#6E6E73]'
+                  publicView === 'downloads'
+                    ? 'text-[#37003C] dark:text-[#00FF85] bg-[#37003C]/8 dark:bg-[#00FF85]/12'
+                    : 'text-[#6E6E73] dark:text-[#A1A1AA]'
                 }`}
               >
                 <Download className="w-4 h-4 mb-0.5" />
@@ -651,13 +1262,53 @@ function ProwessifyAppInner() {
             <button
               type="button"
               onClick={handleSignOut}
-              className="flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold text-[#6E6E73] cursor-pointer"
+              className="flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold text-[#6E6E73] dark:text-[#A1A1AA] cursor-pointer"
             >
               <LogOut className="w-4 h-4 mb-0.5" />
               {t(language, 'signOut')}
             </button>
           </div>
         </nav>
+
+        {/* Progressive Role Onboarding Wizard */}
+        {showOnboardingWizard && (
+          <ProgressiveOnboardingWizard
+            userAccount={userAccount}
+            onCompleted={async (updatedUser) => {
+              setUserAccount(updatedUser);
+              setForceShowOnboarding(false);
+              setOnboardingDismissed(true);
+              setPublicView(updatedUser.role === 'student' ? 'student_studio' : 'portal');
+              await loadWorkspaceData();
+            }}
+            onSkipped={(updatedUser) => {
+              if (updatedUser) setUserAccount(updatedUser);
+              setForceShowOnboarding(false);
+              setOnboardingDismissed(true);
+            }}
+          />
+        )}
+
+        {/* Unified 5-Tab Account Settings & Security Centre */}
+        {showSecurityModal && (
+          <AccountSecurityCenterModal
+            userAccount={userAccount}
+            initialTab={securityTab}
+            onClose={() => setShowSecurityModal(false)}
+            onAccountUpdated={async (updatedUser, reloadWorkspace) => {
+              setUserAccount(updatedUser);
+              if (reloadWorkspace) {
+                setPublicView(updatedUser.role === 'student' ? 'student_studio' : 'portal');
+                await loadWorkspaceData();
+              }
+            }}
+            onSignedOut={handleSignOut}
+            onOpenOnboarding={() => {
+              setOnboardingDismissed(false);
+              setForceShowOnboarding(true);
+            }}
+          />
+        )}
       </div>
     </ErrorBoundary>
   );

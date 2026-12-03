@@ -2,8 +2,11 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Award,
+  Ban,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Compass,
   Copy,
   Download,
@@ -12,6 +15,7 @@ import {
   FileText,
   Plus,
   Printer,
+  RefreshCw,
   Search,
   Send,
   Share2,
@@ -25,6 +29,7 @@ import {
 import { t } from '../i18n/translations';
 import { computeHolisticMetrics } from '../lib/analytics';
 import { hapticError, hapticNav, hapticSelection, hapticSuccess } from '../lib/haptics';
+import { downloadStudentProgressPdf } from '../lib/pdfReport';
 import {
   addAcademicRecord,
   addDevelopmentGoal,
@@ -40,10 +45,13 @@ import {
   getClientSessionHeaders,
   populateStarterSample,
   resolveApiUrl,
+  reviewAiReport,
+  revokeStudentLinkCode,
+  rotateStudentLinkCode,
   saveAiReport,
   sendCommunicationMessage,
-  toggleParentalConsent,
   updateGoalProgress,
+  updateParentalConsent,
   updateStudentProfile,
   verifyAcademicRecord,
   verifyPortfolioItem,
@@ -86,15 +94,28 @@ import { GoalStreakPanel } from './GoalStreakPanel';
 import { GrowthCalendarPanel } from './GrowthCalendarPanel';
 import { GrowthNewsletterPanel } from './GrowthNewsletterPanel';
 import { GrowthRoadmapPanel } from './GrowthRoadmapPanel';
+import { LearningLabsPanel } from './LearningLabsPanel';
 import { PeerMentorshipPanel } from './PeerMentorshipPanel';
 import { SkillsPortfolioPanel } from './SkillsPortfolioPanel';
 import { StudentSpotlightPanel } from './StudentSpotlightPanel';
 import { StudyCirclesPanel } from './StudyCirclesPanel';
+import { ClassroomInstitutionalPanel } from './expansion/ClassroomInstitutionalPanel';
+import { CommunityEquityPanel } from './expansion/CommunityEquityPanel';
+import { GrowthMasteryPanel } from './expansion/GrowthMasteryPanel';
+import { OpportunitiesHubPanel } from './expansion/OpportunitiesHubPanel';
+import { PracticeStudioPanel } from './expansion/PracticeStudioPanel';
+import { fetchCommunityEquityBundle } from '../lib/expansionApiClient';
 import reportCrestImg from '../assets/images/report_crest_emblem_1795499191602.jpg';
 
 type StudentTab =
   | 'overview'
   | 'academics'
+  | 'learning_labs'
+  | 'practice_studio'
+  | 'opportunities'
+  | 'community'
+  | 'growth_mastery'
+  | 'classroom'
   | 'extracurriculars'
   | 'portfolio'
   | 'circles'
@@ -142,6 +163,13 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
     currentUser.role === 'teacher' ||
     currentUser.role === 'school_admin' ||
     currentUser.role === 'platform_owner';
+  const isVerifiedEducator =
+    currentUser.role === 'platform_owner' ||
+    (currentUser.verificationStatus === 'verified' &&
+      ((currentUser.role === 'teacher' && student.linkedTeacherUids.includes(currentUser.uid)) ||
+        (currentUser.role === 'school_admin' &&
+          Boolean(currentUser.institutionId) &&
+          student.institutionId === currentUser.institutionId)));
   const isParent = student.linkedParentUids.includes(currentUser.uid) || currentUser.role === 'parent';
 
   // Edit profile state
@@ -200,14 +228,19 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
     message: string;
   } | null>(null);
   const [loadingStarter, setLoadingStarter] = useState(false);
+  const [generatingPdf, setGeneratingPdf] = useState(false);
   const [showTranscriptModal, setShowTranscriptModal] = useState(false);
   const [badgeFilter, setBadgeFilter] = useState<
     'all' | 'earned' | 'in_progress' | 'Academic' | 'Extracurricular'
   >('all');
 
-  // AI Analysis state
+  // AI Analysis, link management & methodology state
   const [runningAi, setRunningAi] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [linkActionBusy, setLinkActionBusy] = useState(false);
+  const [showMethodology, setShowMethodology] = useState(false);
+  const [reviewNotesDraft, setReviewNotesDraft] = useState('');
+  const [reviewBusy, setReviewBusy] = useState(false);
 
   // Communication & Feedback state
   const [msgTopic, setMsgTopic] = useState('Progress Check-In');
@@ -253,6 +286,15 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
   useEffect(() => {
     loadBundle();
+    fetchCommunityEquityBundle(student.id)
+      .then((ce) => {
+        if (typeof window !== 'undefined' && ce.accessibilityPrefs) {
+          window.dispatchEvent(new CustomEvent('prowessify:a11y-prefs', { detail: ce.accessibilityPrefs }));
+        }
+      })
+      .catch(() => {
+        // non-blocking a11y sync
+      });
     setEditCurriculum(student.curriculum);
     setEditLearningStyle(student.learningStyle);
     setEditBio(student.bio || '');
@@ -509,7 +551,41 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
     showSuccess('Exported holistic student record as CSV.');
   };
 
+  const handleDownloadPdfReport = () => {
+    setGeneratingPdf(true);
+    setWorkspaceNotice(null);
+    try {
+      const filename = downloadStudentProgressPdf({
+        student,
+        metrics,
+        academics,
+        extracurriculars,
+        goals,
+        careerMilestones,
+        skills,
+        focusSessions,
+        portfolioItems,
+        latestReport,
+        latestNewsletter: newsletters[0] ?? null,
+      });
+      hapticSuccess();
+      showSuccess(`Downloaded progress report (${filename}).`);
+    } catch (err) {
+      hapticError();
+      showError(err, 'Unable to generate PDF progress report.');
+    } finally {
+      setGeneratingPdf(false);
+    }
+  };
+
   const handleRunAiAnalysis = async () => {
+    if (!student.parentalConsentVerified) {
+      hapticError();
+      setAiError(
+        'Parental Consent Required: A linked Parent/Guardian must grant data consent before external Gemini AI holistic reports can be generated.'
+      );
+      return;
+    }
     setRunningAi(true);
     setAiError(null);
     try {
@@ -525,6 +601,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         credentials: 'include',
         headers: getClientSessionHeaders(),
         body: JSON.stringify({
+          studentId: student.id,
           student,
           academics,
           extracurriculars,
@@ -535,11 +612,23 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         }),
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'AI analysis failed.');
+      if (!resp.ok) {
+        if (resp.status === 412 || data.code === 'PARENTAL_CONSENT_REQUIRED') {
+          throw new Error(
+            'Parental Consent Required: A linked Parent/Guardian must grant data consent before generating AI reports.'
+          );
+        }
+        throw new Error(data.error || 'AI analysis failed.');
+      }
 
       await saveAiReport(student.id, {
         audience,
         ...data,
+        modelUsed: data.modelUsed,
+        dataSufficiency: data.dataSufficiency,
+        limitations: data.limitations,
+        inputSummary: data.inputSummary,
+        advisoryDisclaimer: data.advisoryDisclaimer,
       });
       await loadBundle();
       setActiveTab('ai');
@@ -614,6 +703,12 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   const tabs: { id: StudentTab; label: string }[] = [
     { id: 'overview', label: t(language, 'tabOverview') },
     { id: 'academics', label: t(language, 'tabAcademics') },
+    { id: 'learning_labs', label: 'Learning Labs' },
+    { id: 'practice_studio', label: 'Practice Studio' },
+    { id: 'opportunities', label: 'Opportunities' },
+    { id: 'community', label: 'Community & Equity' },
+    { id: 'growth_mastery', label: 'Growth & Mastery' },
+    ...(student.institutionId ? [{ id: 'classroom' as const, label: 'School Classroom' }] : []),
     { id: 'extracurriculars', label: t(language, 'tabExtracurriculars') },
     { id: 'portfolio', label: t(language, 'tabPortfolio') },
     { id: 'circles', label: 'Study Circles' },
@@ -667,28 +762,89 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           <p className="text-sm text-white/78 max-w-2xl">
             {student.bio || 'Holistic student development portfolio and progress record.'}
           </p>
-          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-white/75">
-            <span>
-              Link Code:{' '}
+          <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-white/75">
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span>Link Code:</span>
               <button
                 type="button"
                 onClick={copyLinkCode}
                 className="font-mono font-bold text-white hover:text-[#00FF85] inline-flex items-center gap-1 cursor-pointer"
               >
-                {student.linkCode}
-                <Copy className="w-3 h-3" />
+                {student.linkCode || 'REVOKED'}
+                {student.linkCode && <Copy className="w-3 h-3" />}
                 {copiedCode && <span className="text-[#00FF85] ml-1">Copied</span>}
               </button>
+              {student.linkCodeExpiresAt && student.linkCode && (
+                <span className="text-[11px] text-white/55">
+                  (exp {new Date(student.linkCodeExpiresAt).toLocaleDateString()})
+                </span>
+              )}
+              {(isOwner || isParent || isTeacher) && (
+                <>
+                  <button
+                    type="button"
+                    disabled={linkActionBusy}
+                    onClick={async () => {
+                      setLinkActionBusy(true);
+                      try {
+                        await rotateStudentLinkCode(student.id);
+                        await onRefreshStudents();
+                        hapticSuccess();
+                        showSuccess('Student Link Code rotated with a fresh 14-day expiry.');
+                      } catch (err) {
+                        hapticError();
+                        showError(err, 'Unable to rotate Link Code.');
+                      } finally {
+                        setLinkActionBusy(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] text-white cursor-pointer disabled:opacity-50"
+                    title="Generate a new 8-character Link Code and invalidate previous codes"
+                  >
+                    <RefreshCw className="w-2.5 h-2.5" />
+                    Rotate Code
+                  </button>
+                  {student.linkCode && (
+                    <button
+                      type="button"
+                      disabled={linkActionBusy}
+                      onClick={async () => {
+                        setLinkActionBusy(true);
+                        try {
+                          await revokeStudentLinkCode(student.id);
+                          await onRefreshStudents();
+                          hapticSuccess();
+                          showSuccess('Active Link Codes revoked. Rotate anytime to issue a new code.');
+                        } catch (err) {
+                          hapticError();
+                          showError(err, 'Unable to revoke Link Code.');
+                        } finally {
+                          setLinkActionBusy(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#E90052]/25 hover:bg-[#E90052]/40 text-[11px] text-[#FFB3CA] cursor-pointer disabled:opacity-50"
+                      title="Revoke active Link Codes so no new guardians/teachers can link until rotated"
+                    >
+                      <Ban className="w-2.5 h-2.5" />
+                      Revoke
+                    </button>
+                  )}
+                </>
+              )}
             </span>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={copyParentInvite}
-              className="text-white/90 hover:text-[#00FF85] inline-flex items-center gap-1 cursor-pointer font-medium"
-            >
-              <Share2 className="w-3 h-3" />
-              {copiedInvite ? 'Parent Invite Copied' : 'Copy Parent Invite'}
-            </button>
+            {student.linkCode && (
+              <>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={copyParentInvite}
+                  className="text-white/90 hover:text-[#00FF85] inline-flex items-center gap-1 cursor-pointer font-medium"
+                >
+                  <Share2 className="w-3 h-3" />
+                  {copiedInvite ? 'Parent Invite Copied' : 'Copy Parent Invite'}
+                </button>
+              </>
+            )}
             <span aria-hidden="true">·</span>
             <span
               className={
@@ -697,19 +853,29 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   : 'text-amber-300 font-semibold'
               }
             >
-              {student.parentalConsentVerified ? 'Parental Consent Verified' : 'Consent Pending'}
+              {student.parentalConsentVerified
+                ? 'Parental Consent Verified'
+                : 'Consent Pending · AI Locked'}
             </span>
-            {isParent && (
+            {(isParent || currentUser.role === 'platform_owner') && (
               <button
                 type="button"
                 onClick={async () => {
-                  await toggleParentalConsent(student.id, !student.parentalConsentVerified);
-                  await onRefreshStudents();
-                  hapticSuccess();
+                  try {
+                    await updateParentalConsent(student.id, {
+                      status: student.parentalConsentVerified ? 'withdrawn' : 'granted',
+                      consentVersion: 'v2026.1',
+                    });
+                    await onRefreshStudents();
+                    hapticSuccess();
+                  } catch (err) {
+                    hapticError();
+                    showError(err, 'Unable to update parental consent.');
+                  }
                 }}
                 className="text-[#00FF85] underline cursor-pointer"
               >
-                {student.parentalConsentVerified ? 'Revoke Consent' : 'Verify Consent'}
+                {student.parentalConsentVerified ? 'Withdraw Consent' : 'Grant Consent'}
               </button>
             )}
           </div>
@@ -740,6 +906,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             type="button"
             onClick={handleRunAiAnalysis}
             disabled={runningAi}
+            title={
+              student.parentalConsentVerified
+                ? 'Run server-side Gemini holistic analysis'
+                : 'Requires guardian parental consent before running external AI profiling'
+            }
             className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] disabled:opacity-60 cursor-pointer whitespace-nowrap"
           >
             <Sparkles className="w-4 h-4" />
@@ -946,6 +1117,15 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 </button>
                 <button
                   type="button"
+                  disabled={generatingPdf}
+                  onClick={handleDownloadPdfReport}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold bg-[#047857] text-white rounded-xl hover:bg-[#065F46] disabled:opacity-60 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#00FF85]" />
+                  {generatingPdf ? 'Generating PDF...' : 'Download Report'}
+                </button>
+                <button
+                  type="button"
                   onClick={handleExportCsv}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold bg-white border border-black/[0.08] rounded-xl text-[#1D1D1F] hover:bg-[#F5F5F7] cursor-pointer"
                 >
@@ -985,6 +1165,79 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     {metrics.computedXp} XP
                   </p>
                 </div>
+              </div>
+
+              {/* Holistic Scoring Transparency & Evidence Confidence */}
+              <div className="apple-card p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                    <span className="font-bold text-[#1D1D1F]">Evidence Confidence:</span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full font-semibold ${
+                        metrics.confidenceLevel === 'High'
+                          ? 'bg-[#047857]/12 text-[#047857]'
+                          : metrics.confidenceLevel === 'Moderate'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-[#E90052]/10 text-[#A6003A]'
+                      }`}
+                    >
+                      {metrics.confidenceLevel} ({metrics.dataCompletenessPct}% coverage)
+                    </span>
+                    {metrics.missingDimensions.length > 0 && (
+                      <span className="text-[#6E6E73]">
+                        Missing: {metrics.missingDimensions.join(', ')}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      hapticSelection();
+                      setShowMethodology((v) => !v);
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#37003C] hover:underline cursor-pointer"
+                  >
+                    How Holistic Index Is Calculated
+                    {showMethodology ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+
+                {showMethodology && (
+                  <div className="pt-3 border-t border-black/[0.06] space-y-3">
+                    <p className="text-xs text-[#6E6E73] leading-relaxed">
+                      {metrics.methodologySummary}
+                    </p>
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {metrics.metricBreakdowns.map((b) => (
+                        <div
+                          key={b.key}
+                          className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-bold text-[#1D1D1F]">{b.label}</span>
+                            <span className="font-mono font-bold text-[#37003C]">
+                              {b.score}/100 ({b.weightPct}%)
+                            </span>
+                          </div>
+                          <p
+                            className={`text-[11px] font-semibold ${
+                              b.hasDirectEvidence ? 'text-[#047857]' : 'text-amber-700'
+                            }`}
+                          >
+                            {b.statusLabel}
+                          </p>
+                          <p className="text-[11px] text-[#6E6E73] leading-relaxed">
+                            {b.formulaNote}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="grid lg:grid-cols-12 gap-6">
@@ -2295,6 +2548,15 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           {/* TAB 5: AI ANALYSIS & PRINTABLE REPORT */}
           {activeTab === 'ai' && (
             <div className="space-y-6">
+              {!student.parentalConsentVerified && (
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300/70 text-xs text-amber-900 space-y-1">
+                  <p className="font-bold">Parental Consent Required for External Gemini AI</p>
+                  <p>
+                    New AI holistic reports are paused until a linked Parent/Guardian grants data consent in the Parent Portal.
+                  </p>
+                </div>
+              )}
+
               {!latestReport ? (
                 <div className="apple-card p-12 text-center space-y-3">
                   <Sparkles className="w-7 h-7 text-[#37003C] mx-auto" />
@@ -2307,10 +2569,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={handleRunAiAnalysis}
-                    disabled={runningAi}
-                    className="px-5 py-3 min-h-[48px] bg-[#37003C] text-white text-sm font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-60 cursor-pointer"
+                    disabled={runningAi || !student.parentalConsentVerified}
+                    className="px-5 py-3 min-h-[48px] bg-[#37003C] text-white text-sm font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer"
                   >
-                    {runningAi ? 'Synthesizing Report...' : 'Generate Holistic AI Report'}
+                    {runningAi
+                      ? 'Synthesizing Report...'
+                      : !student.parentalConsentVerified
+                        ? 'Awaiting Parental Consent'
+                        : 'Generate Holistic AI Report'}
                   </button>
                 </div>
               ) : (
@@ -2477,9 +2743,134 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] text-xs text-[#6E6E73] flex items-start gap-2">
-                    <ShieldCheck className="w-4 h-4 text-[#047857] shrink-0 mt-0.5" />
-                    <span>{latestReport.advisoryDisclaimer}</span>
+                  <div className="space-y-4 pt-4 border-t border-black/[0.06]">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span
+                          className={`px-2.5 py-1 rounded-full font-semibold ${
+                            latestReport.reviewStatus === 'accepted'
+                              ? 'bg-[#047857]/12 text-[#047857]'
+                              : latestReport.reviewStatus === 'rejected'
+                                ? 'bg-[#E90052]/10 text-[#A6003A]'
+                                : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {latestReport.reviewStatus === 'accepted'
+                            ? 'Verified & Accepted by Educator'
+                            : latestReport.reviewStatus === 'rejected'
+                              ? 'Educator Requested Revision'
+                              : 'Pending Educator Review'}
+                        </span>
+                        {latestReport.dataSufficiency && (
+                          <span className="px-2.5 py-1 rounded-full bg-[#F5F5F7] text-[#1D1D1F] font-medium">
+                            Data Sufficiency: {latestReport.dataSufficiency}
+                          </span>
+                        )}
+                        {latestReport.modelUsed && (
+                          <span className="font-mono text-[11px] text-[#6E6E73]">
+                            Model: {latestReport.modelUsed}
+                          </span>
+                        )}
+                      </div>
+                      {latestReport.reviewedByName && (
+                        <span className="text-xs text-[#6E6E73]">
+                          Reviewed by {latestReport.reviewedByName}
+                          {latestReport.reviewedAt
+                            ? ` on ${new Date(latestReport.reviewedAt).toLocaleDateString()}`
+                            : ''}
+                        </span>
+                      )}
+                    </div>
+
+                    {latestReport.reviewerNotes && (
+                      <div className="p-3 rounded-xl bg-[#F5F5F7] border border-black/[0.06] text-xs text-[#1D1D1F]">
+                        <span className="font-semibold">Educator Review Note: </span>
+                        {latestReport.reviewerNotes}
+                      </div>
+                    )}
+
+                    {latestReport.limitations && latestReport.limitations.length > 0 && (
+                      <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs text-amber-950 space-y-1">
+                        <p className="font-semibold">Report Evidence Limitations</p>
+                        <ul className="space-y-0.5 text-[11px]">
+                          {latestReport.limitations.map((lim, i) => (
+                            <li key={i}>· {lim}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {isVerifiedEducator && (
+                      <div className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.08] space-y-3 no-print">
+                        <p className="text-xs font-bold text-[#1D1D1F]">
+                          Verified Educator Report Sign-Off
+                        </p>
+                        <div className="flex flex-col sm:flex-row gap-2.5">
+                          <input
+                            type="text"
+                            value={reviewNotesDraft}
+                            onChange={(e) => setReviewNotesDraft(e.target.value)}
+                            placeholder="Add optional educator review comments for parent & student..."
+                            className="flex-1 px-3.5 py-2 min-h-[40px] text-xs bg-white border border-black/[0.08] rounded-xl"
+                          />
+                          <button
+                            type="button"
+                            disabled={reviewBusy}
+                            onClick={async () => {
+                              setReviewBusy(true);
+                              try {
+                                await reviewAiReport(student.id, latestReport.id, {
+                                  reviewStatus: 'accepted',
+                                  reviewerNotes: reviewNotesDraft.trim(),
+                                });
+                                setReviewNotesDraft('');
+                                await loadBundle();
+                                hapticSuccess();
+                                showSuccess('AI report verified and accepted.');
+                              } catch (err) {
+                                hapticError();
+                                showError(err, 'Unable to record educator review.');
+                              } finally {
+                                setReviewBusy(false);
+                              }
+                            }}
+                            className="px-4 py-2 min-h-[40px] bg-[#047857] text-white text-xs font-semibold rounded-xl hover:bg-[#065f46] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                          >
+                            Accept Report
+                          </button>
+                          <button
+                            type="button"
+                            disabled={reviewBusy}
+                            onClick={async () => {
+                              setReviewBusy(true);
+                              try {
+                                await reviewAiReport(student.id, latestReport.id, {
+                                  reviewStatus: 'rejected',
+                                  reviewerNotes: reviewNotesDraft.trim(),
+                                });
+                                setReviewNotesDraft('');
+                                await loadBundle();
+                                hapticSuccess();
+                                showSuccess('AI report marked for revision.');
+                              } catch (err) {
+                                hapticError();
+                                showError(err, 'Unable to record educator review.');
+                              } finally {
+                                setReviewBusy(false);
+                              }
+                            }}
+                            className="px-4 py-2 min-h-[40px] bg-[#E90052]/10 text-[#A6003A] border border-[#E90052]/25 text-xs font-semibold rounded-xl hover:bg-[#E90052]/20 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                          >
+                            Request Revision
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] text-xs text-[#6E6E73] flex items-start gap-2">
+                      <ShieldCheck className="w-4 h-4 text-[#047857] shrink-0 mt-0.5" />
+                      <span>{latestReport.advisoryDisclaimer}</span>
+                    </div>
                   </div>
                 </div>
               )}
@@ -2540,6 +2931,70 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               student={student}
               currentUser={currentUser}
               onError={showError}
+            />
+          )}
+
+          {/* LEARNING LABS (PHASE 1: ADAPTIVE PATH, SM-2, KNOWLEDGE LIBRARY, DIAGNOSTICS & ERROR JOURNAL) */}
+          {activeTab === 'learning_labs' && (
+            <LearningLabsPanel
+              student={student}
+              canEdit={isOwner || isTeacher}
+              isVerifiedEducator={isVerifiedEducator}
+              onSuccess={showSuccess}
+              onError={showError}
+            />
+          )}
+
+          {/* PRACTICE STUDIO (PHASE 2: SUBJECT WORKSPACES, PBL, SIMULATIONS, FINANCE, PRACTICAL) */}
+          {activeTab === 'practice_studio' && (
+            <PracticeStudioPanel
+              student={student}
+              currentUser={currentUser}
+              onDataChanged={loadBundle}
+            />
+          )}
+
+          {/* OPPORTUNITIES & FUTURE PREP (PHASE 3 & F85 DECISION SIMULATOR) */}
+          {activeTab === 'opportunities' && (
+            <OpportunitiesHubPanel student={student} currentUser={currentUser} />
+          )}
+
+          {/* COMMUNITY, CO-CREATION & INCLUSION (PHASE 4) */}
+          {activeTab === 'community' && (
+            <CommunityEquityPanel
+              student={student}
+              currentUser={currentUser}
+              isVerifiedEducator={isVerifiedEducator}
+              onSuccess={showSuccess}
+              onError={showError}
+            />
+          )}
+
+          {/* GROWTH & MASTERY (PHASE 6 & CUSTOM REPORT BUILDER) */}
+          {activeTab === 'growth_mastery' && (
+            <GrowthMasteryPanel
+              student={student}
+              metrics={metrics}
+              academics={academics}
+              extracurriculars={extracurriculars}
+              goals={goals}
+              careerMilestones={careerMilestones}
+              skills={skills}
+              focusSessions={focusSessions}
+              portfolioItems={portfolioItems}
+              latestReport={latestReport}
+              latestNewsletter={newsletters[0] ?? null}
+              onSuccess={showSuccess}
+              onError={showError}
+            />
+          )}
+
+          {/* SCHOOL CLASSROOM LIVE POLLS & ASSIGNMENTS (PHASE 5) */}
+          {activeTab === 'classroom' && (
+            <ClassroomInstitutionalPanel
+              currentUser={currentUser}
+              mode="student"
+              student={student}
             />
           )}
 

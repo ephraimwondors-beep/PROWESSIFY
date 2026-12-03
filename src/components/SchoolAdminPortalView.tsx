@@ -17,6 +17,7 @@ import {
   updateInstitutionStructure,
 } from '../lib/apiClient';
 import { hapticError, hapticNav, hapticSelection, hapticSuccess } from '../lib/haptics';
+import { ClassroomInstitutionalPanel } from './expansion/ClassroomInstitutionalPanel';
 import {
   TEACHER_LEVEL_LABELS,
   type Institution,
@@ -512,6 +513,10 @@ export const SchoolAdminPortalView: React.FC<SchoolAdminPortalViewProps> = ({
               </div>
             )}
           </div>
+
+          {isVerifiedAdmin && (
+            <ClassroomInstitutionalPanel currentUser={currentUser} mode="admin" />
+          )}
         </>
       )}
     </div>

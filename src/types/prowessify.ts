@@ -1,5 +1,25 @@
-export type UserRole = 'student' | 'parent' | 'teacher' | 'school_admin' | 'platform_owner';
-export type AccountStatus = 'active' | 'suspended';
+export type UserRole =
+  | 'student'
+  | 'parent'
+  | 'teacher'
+  | 'school_admin'
+  | 'stakeholder'
+  | 'platform_owner';
+export type AccountStatus = 'active' | 'suspended' | 'disabled';
+export type AccountState =
+  | 'new_account'
+  | 'email_verification_pending'
+  | 'active'
+  | 'suspended'
+  | 'disabled'
+  | 'pending_educator_verification'
+  | 'pending_institution_verification'
+  | 'consent_pending'
+  | 'consent_withdrawn'
+  | 'deletion_requested'
+  | 'deletion_completed';
+export type AuthProviderId = 'password' | 'google.com' | 'phone';
+export type ThemePreference = 'light' | 'dark' | 'system';
 export type VerificationStatus = 'verified' | 'pending' | 'rejected';
 export type TeacherLevel = 1 | 2 | 3 | 4 | 5;
 export type SupportedLanguage = 'en' | 'sw' | 'fr';
@@ -52,13 +72,50 @@ export const BLUEPRINT_LIMITS = {
   MILESTONES_MAX: 20,
 } as const;
 
+export interface NotificationPreferences {
+  emailProgressDigests: boolean;
+  securityAlerts: boolean;
+  guardianUpdates: boolean;
+  productAnnouncements: boolean;
+}
+
+export interface PrivacyPreferences {
+  directoryVisible: boolean;
+  allowBenchmarkComparisons: boolean;
+  sharePortfolioWithVerifiedEducators: boolean;
+}
+
+export interface OnboardingProfileData {
+  completedSteps: string[];
+  skippedAt?: string;
+  goalsFocus?: string;
+  careerInterests?: string[];
+  preferredSubjects?: string[];
+  relationshipToStudent?: string;
+  departmentFocus?: string;
+  stakeholderAffiliation?: string;
+}
+
 export interface UserAccount {
   uid: string;
+  firebaseUid?: string;
   email: string;
+  firstName?: string;
+  lastName?: string;
   displayName: string;
+  photoUrl?: string;
   role: UserRole;
   accountStatus: AccountStatus;
+  accountState?: AccountState;
   verificationStatus: VerificationStatus;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+  linkedProviders?: AuthProviderId[];
+  onboardingCompleted?: boolean;
+  onboardingData?: OnboardingProfileData;
+  notificationPrefs?: NotificationPreferences;
+  privacyPrefs?: PrivacyPreferences;
+  themeMode?: ThemePreference;
   institutionId?: string;
   institutionName?: string;
   teacherLevel?: TeacherLevel;
@@ -79,8 +136,103 @@ export interface UserAccount {
   schoolRegistrationCode?: string;
   preferredLanguage?: SupportedLanguage;
   accessibilityMode?: AccessibilityMode;
+  tokenVersion?: number;
+  lastLoginAt?: string;
+  lastPasswordChangeAt?: string;
+  termsAcceptedAt?: string;
+  privacyAcceptedAt?: string;
+  deletionRequestedAt?: string;
+  suspendedReason?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
+}
+
+export interface AuthSessionInfo {
+  jti: string;
+  deviceLabel: string;
+  browser: string;
+  os: string;
+  ipMasked: string;
+  providerId: string;
+  rememberMe: boolean;
+  isCurrent: boolean;
+  createdAt: string;
+  lastActiveAt: string;
+  expiresAt: string;
+  revokedAt?: string;
+}
+
+export interface LoginHistoryEvent {
+  id: string;
+  eventType: string;
+  providerId: string;
+  success: boolean;
+  deviceSummary: string;
+  ipMasked: string;
+  reason?: string;
+  createdAt: string;
+}
+
+export interface SecurityAlertItem {
+  id: string;
+  severity: 'info' | 'warning' | 'critical';
+  title: string;
+  description: string;
+  actionLabel?: string;
+}
+
+export interface LinkedSwitchAccount {
+  uid: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  institutionName?: string;
+  verificationStatus: VerificationStatus;
+  isCurrent: boolean;
+}
+
+export interface FirebaseConfigStatus {
+  configured: boolean;
+  projectId: string;
+  authDomain: string;
+  firestoreDatabaseId: string;
+  providers: {
+    emailPassword: { enabledInApp: boolean; consoleRequired: boolean };
+    google: { enabledInApp: boolean; provisionedByPlatform: boolean };
+    phoneOtp: { enabledInApp: boolean; consoleRequired: boolean; requiresBillingForSms: boolean };
+  };
+  appCheckReady: boolean;
+  adminVerifierReady?: boolean;
+  setupGuide: string[];
+}
+
+export interface AuthFunnelAnalyticsSummary {
+  totalUsers: number;
+  verifiedUsers: number;
+  emailVerifiedUsers: number;
+  pendingVerificationUsers: number;
+  suspendedUsers: number;
+  disabledUsers: number;
+  onboardingCompletedUsers: number;
+  activeSessionsCount: number;
+  loginAttempts24h: number;
+  loginSuccesses24h: number;
+  loginFailures24h: number;
+  loginSuccessRatePct: number;
+  emailVerificationRatePct: number;
+  providerBreakdown: {
+    password: number;
+    google: number;
+    phone: number;
+  };
+  registrationFunnel: {
+    started: number;
+    submitted: number;
+    accountCreated: number;
+    emailVerified: number;
+    onboardingCompleted: number;
+  };
+  recentFailuresAndAlerts: LoginHistoryEvent[];
 }
 
 export interface Institution {
@@ -102,10 +254,12 @@ export interface AuditLog {
   id: string;
   actorUid: string;
   actorEmail: string;
+  actorRole?: string;
   action: string;
   targetType: string;
   targetId: string;
   details: string;
+  context?: Record<string, unknown>;
   createdAt?: unknown;
 }
 
@@ -116,6 +270,23 @@ export interface SystemConfig {
   maintenanceMode?: boolean;
   lastBackupAt?: string;
   updatedAt?: unknown;
+}
+
+export type ConsentStatus = 'pending' | 'granted' | 'withdrawn' | 'invalid';
+
+export interface ParentalConsentRecord {
+  id: string;
+  studentId: string;
+  parentUid: string;
+  parentEmail?: string;
+  status: ConsentStatus;
+  consentVersion: string;
+  consentMethod: string;
+  note?: string;
+  grantedAt?: string;
+  withdrawnAt?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface StudentProfile {
@@ -132,6 +303,8 @@ export interface StudentProfile {
   talents: string[];
   accessibilityNeeds?: string[];
   parentalConsentVerified: boolean;
+  consentStatus?: ConsentStatus;
+  linkCodeExpiresAt?: string;
   xpPoints: number;
   streakDays: number;
   earnedMilestones: string[];
@@ -452,6 +625,9 @@ export interface InterventionFeedback {
   createdAt?: unknown;
 }
 
+export type AiReportReviewStatus = 'pending_review' | 'accepted' | 'rejected';
+export type AiDataSufficiency = 'insufficient' | 'limited' | 'moderate' | 'rich';
+
 export interface AiDevelopmentReport {
   id: string;
   studentId: string;
@@ -475,6 +651,15 @@ export interface AiDevelopmentReport {
   recommendedCareers?: string[];
   parentTeacherGuidance: string;
   advisoryDisclaimer: string;
+  modelUsed?: string;
+  dataSufficiency?: AiDataSufficiency;
+  limitations?: string[];
+  inputSummary?: Record<string, unknown>;
+  reviewStatus?: AiReportReviewStatus;
+  reviewedByUid?: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
+  reviewerNotes?: string;
   createdAt?: unknown;
 }
 
@@ -589,6 +774,1382 @@ export interface GrowthNewsletter {
   createdAt: string;
 }
 
+// --- Phase 1: Foundation & Learning Intelligence ---
+
+export type ReviewRating = 'easy' | 'good' | 'difficult' | 'impossible';
+
+export interface SpacedRepetitionCard {
+  id: string;
+  studentId: string;
+  studentOwnerUid: string;
+  sourceNoteId?: string;
+  subject: string;
+  curriculum: CurriculumSystem;
+  topicKey?: string;
+  front: string;
+  back: string;
+  hint: string;
+  tags: string[];
+  easeFactor: number;
+  intervalDays: number;
+  repetitions: number;
+  lapses: number;
+  lastRating?: ReviewRating;
+  lastReviewedAt?: string;
+  nextReviewAt: string;
+  reviewHistoryCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RetentionAnalytics {
+  totalCards: number;
+  dueNowCount: number;
+  masteredCount: number;
+  youngCount: number;
+  learningCount: number;
+  averageEaseFactor: number;
+  retentionRatePct: number;
+  totalReviews: number;
+}
+
+export interface KnowledgeNote {
+  id: string;
+  studentId: string;
+  studentOwnerUid: string;
+  title: string;
+  subject: string;
+  curriculum: CurriculumSystem;
+  topicKey?: string;
+  contentMarkdown: string;
+  summary: string;
+  tags: string[];
+  linkedNoteIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type TopicMasteryClassification =
+  | 'Strong'
+  | 'Needs Practice'
+  | 'Confirmed Prerequisite Gap'
+  | 'Possible Gap'
+  | 'Insufficient Evidence';
+
+export interface LearningTopicSeed {
+  topicKey: string;
+  title: string;
+  subject: string;
+  curriculum: CurriculumSystem;
+  gradeBand: string;
+  orderIndex: number;
+  estimatedMinutes: number;
+  summary: string;
+  prerequisiteKeys: string[];
+  diagnosticPrompt: string;
+  diagnosticOptions: string[];
+  correctOptionIndex: number;
+  diagnosticExplanation: string;
+}
+
+export interface EvaluatedLearningTopic extends LearningTopicSeed {
+  classification: TopicMasteryClassification;
+  masteryScore: number;
+  evidenceCount: number;
+  hasConfirmedGap: boolean;
+  priorityRank: number;
+  studentPinned: boolean;
+  educatorNote: string;
+  recommendationReason: string;
+  missingPrerequisites: {
+    topicKey: string;
+    title: string;
+    classification: TopicMasteryClassification;
+  }[];
+}
+
+export interface LearningPathSnapshot {
+  topics: EvaluatedLearningTopic[];
+  recommendedNext: EvaluatedLearningTopic[];
+  summary: {
+    strongCount: number;
+    needsPracticeCount: number;
+    confirmedGapCount: number;
+    possibleGapCount: number;
+    insufficientEvidenceCount: number;
+  };
+}
+
+export type ConfidenceLevel = 'low' | 'medium' | 'high';
+export type CalibrationBucket = 'Well-Calibrated' | 'Overconfident' | 'Underconfident';
+export type ErrorCategory = 'conceptual' | 'calculation' | 'misread' | 'incomplete_reasoning';
+
+export interface DiagnosticAttempt {
+  id: string;
+  studentId: string;
+  topicKey: string;
+  topicTitle: string;
+  subject: string;
+  curriculum: CurriculumSystem;
+  selectedOptionIndex: number;
+  isCorrect: boolean;
+  confidenceLevel: ConfidenceLevel;
+  calibrationBucket: CalibrationBucket;
+  explanation: string;
+  createdAt: string;
+}
+
+export interface CalibrationSummary {
+  totalAttempts: number;
+  accuracyPct: number;
+  wellCalibratedCount: number;
+  overconfidentCount: number;
+  underconfidentCount: number;
+  calibrationScorePct: number;
+}
+
+export interface ErrorJournalEntry {
+  id: string;
+  studentId: string;
+  studentOwnerUid: string;
+  attemptId?: string;
+  topicKey?: string;
+  subject: string;
+  title: string;
+  category: ErrorCategory;
+  whatHappened: string;
+  rootCause: string;
+  correctionStrategy: string;
+  resolved: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ErrorPatternSummary {
+  category: ErrorCategory;
+  count: number;
+  unresolvedCount: number;
+  topSubjects: string[];
+}
+
+export interface LearningLabsBundle {
+  notes: KnowledgeNote[];
+  cards: SpacedRepetitionCard[];
+  retentionAnalytics: RetentionAnalytics;
+  learningPath: LearningPathSnapshot;
+  diagnosticAttempts: DiagnosticAttempt[];
+  calibrationSummary: CalibrationSummary;
+  errorJournal: ErrorJournalEntry[];
+  errorPatterns: ErrorPatternSummary[];
+}
+
+// --- Phase 1 Studios: F04 Concept Explainer, F05 Question Generator, F12 Critical Thinking, F13 Problem-Solving ---
+
+export type ConceptComplexity = 'intuitive' | 'standard' | 'advanced';
+
+export interface ConceptExplanation {
+  id: string;
+  studentId: string;
+  topicKey?: string;
+  subject: string;
+  curriculum: CurriculumSystem;
+  concept: string;
+  complexityLevel: ConceptComplexity;
+  attemptNumber: number;
+  intuitiveExplanation: string;
+  stepByStepBreakdown: string[];
+  advancedTreatment: string;
+  visualAnalogy: string;
+  followUpQuestion?: string;
+  followUpAnswer?: string;
+  modelUsed: string;
+  createdAt: string;
+}
+
+export type GeneratedQuestionType =
+  | 'multiple_choice'
+  | 'short_answer'
+  | 'structured'
+  | 'numerical';
+export type QuestionDifficulty = 'foundational' | 'standard' | 'challenging';
+
+export interface GeneratedQuestion {
+  id: string;
+  studentId: string;
+  topicKey?: string;
+  subject: string;
+  curriculum: CurriculumSystem;
+  questionType: GeneratedQuestionType;
+  difficulty: QuestionDifficulty;
+  prompt: string;
+  options: string[];
+  correctAnswer: string;
+  explanation: string;
+  markingCriteria: string[];
+  sourceOrigin: 'ai_generated' | 'educator_authored';
+  teacherApproved: boolean;
+  approvedByUid?: string;
+  createdAt: string;
+}
+
+export interface QuestionAttempt {
+  id: string;
+  questionId: string;
+  studentId: string;
+  studentAnswer: string;
+  isCorrect: boolean | null;
+  selfScorePct: number;
+  educatorFeedback: string;
+  createdAt: string;
+}
+
+export interface CriticalThinkingScenario {
+  scenarioKey: string;
+  title: string;
+  category: string;
+  difficulty: 'foundational' | 'intermediate' | 'advanced';
+  scenarioText: string;
+  claimToEvaluate: string;
+  keyAssumptionHints: string[];
+  evidenceFlawHints: string[];
+  balancedConclusionHints: string[];
+}
+
+export interface CriticalThinkingSubmission {
+  id: string;
+  studentId: string;
+  scenarioKey: string;
+  scenarioTitle: string;
+  difficulty: string;
+  identifiedAssumption: string;
+  evidenceEvaluation: string;
+  justifiedConclusion: string;
+  rubricScorePct: number;
+  reasoningStrengths: string[];
+  improvementAreas: string[];
+  educatorObservation: string;
+  reviewedByUid?: string;
+  createdAt: string;
+}
+
+export interface ProblemSolvingScenario {
+  problemKey: string;
+  title: string;
+  subject: string;
+  difficulty: 'foundational' | 'intermediate' | 'advanced';
+  problemPrompt: string;
+  allowedStrategies: string[];
+  expectedConcepts: string[];
+  referenceOutcome: string;
+}
+
+export interface ProblemSolvingSubmission {
+  id: string;
+  studentId: string;
+  problemKey: string;
+  problemTitle: string;
+  subject: string;
+  problemStatementNotes: string;
+  availableInfo: string;
+  strategySelected: string;
+  workingSteps: string;
+  finalOutcome: string;
+  strategyScorePct: number;
+  executionScorePct: number;
+  processFeedback: string;
+  educatorObservation: string;
+  reviewedByUid?: string;
+  createdAt: string;
+}
+
+export interface LearningStudiosBundle {
+  explanations: ConceptExplanation[];
+  questions: GeneratedQuestion[];
+  questionAttempts: QuestionAttempt[];
+  criticalScenarios: CriticalThinkingScenario[];
+  criticalSubmissions: CriticalThinkingSubmission[];
+  problemScenarios: ProblemSolvingScenario[];
+  problemSubmissions: ProblemSolvingSubmission[];
+}
+
+// --- PHASE 2: PRACTICAL INTELLIGENCE (F07-F10, F21-F30) ---
+
+export interface MathWorkspaceSession {
+  id: string;
+  studentId: string;
+  subject: string;
+  topicTitle: string;
+  equationOrExpression: string;
+  stepsShown: string[];
+  finalExpression: string;
+  graphFormula: string;
+  stepValidationNotes: string[];
+  ruleMasteryPct: number;
+  educatorFeedback: string;
+  createdAt: string;
+}
+
+export interface ReadingLabAttempt {
+  id: string;
+  studentId: string;
+  passageKey: string;
+  passageTitle: string;
+  genre: string;
+  annotations: string[];
+  vocabularyNotes: string[];
+  comprehensionAnswer: string;
+  inferenceAnswer: string;
+  rubricScorePct: number;
+  feedbackSummary: string;
+  createdAt: string;
+}
+
+export interface WritingLabDraft {
+  id: string;
+  studentId: string;
+  promptTitle: string;
+  genre: string;
+  draftNumber: number;
+  parentDraftId?: string;
+  independentNoAiMode: boolean;
+  contentText: string;
+  wordCount: number;
+  structureNotes: string;
+  educatorRubricScore?: number;
+  educatorFeedback: string;
+  savedToLibrary: boolean;
+  createdAt: string;
+}
+
+export interface ScientificLabRun {
+  id: string;
+  studentId: string;
+  experimentTitle: string;
+  discipline: string;
+  labMode: 'simulated' | 'physical_observation';
+  hypothesis: string;
+  independentVar: string;
+  dependentVar: string;
+  controlVars: string[];
+  recordedObservations: string;
+  conclusionText: string;
+  reasoningScorePct: number;
+  createdAt: string;
+}
+
+export interface RealWorldProblem {
+  id: string;
+  title: string;
+  domain: string;
+  regionScope: string;
+  problemKind: 'real_civic' | 'fictional_case';
+  difficulty: 'foundational' | 'intermediate' | 'advanced';
+  summary: string;
+  constraints: string[];
+  sourceReference: string;
+  verifiedDate: string;
+}
+
+export interface PblProject {
+  id: string;
+  studentId: string;
+  title: string;
+  problemId?: string;
+  currentStage: 'research' | 'design' | 'prototype' | 'test' | 'published';
+  researchNotes: string;
+  designPlan: string;
+  prototypeNotes: string;
+  testFindings: string;
+  skillsTargeted: string[];
+  portfolioItemId?: string;
+  updatedAt: string;
+  createdAt: string;
+}
+
+export interface InnovationLogEntry {
+  id: string;
+  studentId: string;
+  inventionTitle: string;
+  iterationNumber: number;
+  hypothesisOrGoal: string;
+  whatFailedOrChanged: string;
+  nextDesignAdjustment: string;
+  ipOwnershipNotice: string;
+  isPrivate: boolean;
+  createdAt: string;
+}
+
+export interface DigitalSimulationRun {
+  id: string;
+  studentId: string;
+  simType: 'projectile_motion' | 'population_ecology' | 'supply_demand_kes' | 'circuit_ohms';
+  parametersJson: Record<string, number>;
+  outputsJson: Record<string, number | string>;
+  studentInterpretation: string;
+  createdAt: string;
+}
+
+export interface EntrepreneurshipPlan {
+  id: string;
+  studentId: string;
+  ventureName: string;
+  targetProblem: string;
+  valueProposition: string;
+  unitPriceKes: number;
+  unitCostKes: number;
+  fixedMonthlyCostKes: number;
+  projectedMonthlyUnits: number;
+  breakEvenUnits: number;
+  projectedMonthlyNetKes: number;
+  riskNotes: string;
+  createdAt: string;
+}
+
+export interface FinancialLiteracyRun {
+  id: string;
+  studentId: string;
+  scenarioName: string;
+  monthlyIncomeKes: number;
+  needsKes: number;
+  wantsKes: number;
+  savingsKes: number;
+  mobileMoneyFeePct: number;
+  annualInterestPct: number;
+  monthsHorizon: number;
+  projectedBalanceKes: number;
+  healthNote: string;
+  createdAt: string;
+}
+
+export interface ResearchProject {
+  id: string;
+  studentId: string;
+  researchQuestion: string;
+  methodologyType: 'survey' | 'literature_review' | 'field_measurement' | 'comparative_case';
+  methodologySummary: string;
+  sources: { title: string; urlOrRef: string; credibilityScore: number; verifiedNote: string }[];
+  findingsSummary: string;
+  createdAt: string;
+}
+
+export interface CommunityFieldworkEntry {
+  id: string;
+  studentId: string;
+  researchProjectId?: string;
+  title: string;
+  locationContext: string;
+  observationNotes: string;
+  safetyPlan: string;
+  guardianApproved: boolean;
+  educatorApproved: boolean;
+  approvedByUid?: string;
+  createdAt: string;
+}
+
+export interface PracticalAssessment {
+  id: string;
+  studentId: string;
+  skillName: string;
+  taskTitle: string;
+  criterionScores: { criterion: string; score: number; maxScore: number }[];
+  totalPct: number;
+  assessorUid: string;
+  assessorName: string;
+  assessorNotes: string;
+  createdAt: string;
+}
+
+export interface WorkExposureLog {
+  id: string;
+  studentId: string;
+  organizationName: string;
+  roleShadowed: string;
+  exposureType: 'job_shadow' | 'internship' | 'industry_visit' | 'career_talk';
+  hoursLogged: number;
+  reflectionNotes: string;
+  supervisorName: string;
+  verifiedByEducator: boolean;
+  dateCompleted: string;
+  createdAt: string;
+}
+
+export interface PracticeStudioBundle {
+  mathSessions: MathWorkspaceSession[];
+  readingAttempts: ReadingLabAttempt[];
+  writingDrafts: WritingLabDraft[];
+  scientificRuns: ScientificLabRun[];
+  realWorldProblems: RealWorldProblem[];
+  pblProjects: PblProject[];
+  innovationLogs: InnovationLogEntry[];
+  simulations: DigitalSimulationRun[];
+  entrepreneurshipPlans: EntrepreneurshipPlan[];
+  financialRuns: FinancialLiteracyRun[];
+  researchProjects: ResearchProject[];
+  fieldworkEntries: CommunityFieldworkEntry[];
+  practicalAssessments: PracticalAssessment[];
+  workExposureLogs: WorkExposureLog[];
+}
+
+// --- PHASE 3: OPPORTUNITIES & FUTURE PREPARATION (F31-F40) ---
+
+export interface VerifiedOpportunity {
+  id: string;
+  kind: 'scholarship' | 'institution' | 'competition';
+  title: string;
+  provider: string;
+  country: string;
+  curriculumFit: string[];
+  levelOrTrack: string;
+  deadlineOrWindow: string;
+  estimatedCostOrAward: string;
+  entryRequirements: string;
+  careerOutcomes: string[];
+  officialUrl: string;
+  verificationDate: string;
+  sourceVerified: boolean;
+}
+
+export interface OpportunityApplication {
+  id: string;
+  studentId: string;
+  opportunityId: string;
+  opportunityTitle: string;
+  kind: 'scholarship' | 'institution' | 'competition';
+  status: 'saved' | 'in_progress' | 'submitted' | 'awarded';
+  readinessNotes: string;
+  targetDate: string;
+  updatedAt: string;
+}
+
+export interface CareerRealityProfile {
+  id: string;
+  careerTitle: string;
+  sector: string;
+  dailyTasks: string[];
+  requiredCompetencies: string[];
+  entryQualifications: string;
+  compensationRangeKes: string;
+  salarySourceNote: string;
+  outlookSummary: string;
+  verifiedDate: string;
+}
+
+export interface CareerDayRun {
+  id: string;
+  studentId: string;
+  careerProfileId: string;
+  careerTitle: string;
+  scenarioPrompt: string;
+  chosenAction: string;
+  reasoningNotes: string;
+  advisoryFeedback: string;
+  createdAt: string;
+}
+
+export interface FuturePathwayScenario {
+  id: string;
+  studentId: string;
+  scenarioName: string;
+  primaryRoute: string;
+  backupRoute: string;
+  estimatedTotalCostKes: number;
+  durationYears: number;
+  keyAssumptions: string[];
+  contingencyPlan: string;
+  createdAt: string;
+}
+
+export interface ApprenticeshipListing {
+  id: string;
+  title: string;
+  organization: string;
+  sector: string;
+  location: string;
+  stipendKes: string;
+  minAgeYears: number;
+  safeguardingVerified: boolean;
+  institutionId: string;
+  deadlineDate: string;
+  description: string;
+  createdAt: string;
+}
+
+export interface ApprenticeshipApplication {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  studentId: string;
+  motivationNote: string;
+  guardianApproved: boolean;
+  institutionApproved: boolean;
+  status: 'pending_guardian' | 'pending_institution' | 'approved' | 'declined';
+  createdAt: string;
+}
+
+export interface VerifiedMentor {
+  id: string;
+  fullName: string;
+  profession: string;
+  sector: string;
+  bio: string;
+  institutionId: string;
+  safeguardingCleared: boolean;
+  availableTopics: string[];
+}
+
+export interface MentorConnection {
+  id: string;
+  mentorId: string;
+  mentorName: string;
+  studentId: string;
+  goalTopic: string;
+  guardianApproved: boolean;
+  status: 'pending_guardian' | 'active' | 'completed';
+  createdAt: string;
+}
+
+export interface OpportunitiesBundle {
+  opportunities: VerifiedOpportunity[];
+  applications: OpportunityApplication[];
+  careerProfiles: CareerRealityProfile[];
+  careerDayRuns: CareerDayRun[];
+  pathwayScenarios: FuturePathwayScenario[];
+  apprenticeships: ApprenticeshipListing[];
+  apprenticeshipApplications: ApprenticeshipApplication[];
+  mentors: VerifiedMentor[];
+  mentorConnections: MentorConnection[];
+}
+
+// --- PHASE 4: COLLABORATION, ACCESSIBILITY & INCLUSION (F41-F59) ---
+
+export interface CollabDocRevision {
+  id: string;
+  docId: string;
+  editorUid: string;
+  editorName: string;
+  summary: string;
+  charDelta: number;
+  createdAt: string;
+}
+
+export interface CollabDocument {
+  id: string;
+  circleId: string;
+  title: string;
+  contentMarkdown: string;
+  version: number;
+  lastEditedByName: string;
+  updatedAt: string;
+  revisions: CollabDocRevision[];
+}
+
+export interface DiscussionReply {
+  id: string;
+  discussionId: string;
+  authorUid: string;
+  authorName: string;
+  authorRole: UserRole;
+  body: string;
+  isAcceptedAnswer: boolean;
+  reportedFlag: boolean;
+  createdAt: string;
+}
+
+export interface AcademicDiscussion {
+  id: string;
+  subject: string;
+  title: string;
+  questionBody: string;
+  authorUid: string;
+  authorName: string;
+  reportedCount: number;
+  replies: DiscussionReply[];
+  createdAt: string;
+}
+
+export interface PeerExplanation {
+  id: string;
+  subject: string;
+  conceptTitle: string;
+  explanationText: string;
+  authorUid: string;
+  authorName: string;
+  verifiedByEducator: boolean;
+  verifiedByUid?: string;
+  helpfulCount: number;
+  createdAt: string;
+}
+
+export interface StudentPublication {
+  id: string;
+  studentId: string;
+  studentName: string;
+  title: string;
+  abstractText: string;
+  bodyMarkdown: string;
+  citations: string[];
+  reviewStatus: 'submitted' | 'revisions_requested' | 'published';
+  reviewerNotes: string;
+  reviewedByUid?: string;
+  createdAt: string;
+}
+
+export interface DebateSession {
+  id: string;
+  motion: string;
+  stance: 'for' | 'against';
+  openingStatement: string;
+  rebuttalPoints: string;
+  counterargumentResponse: string;
+  rubricFeedback: string;
+  studentId: string;
+  createdAt: string;
+}
+
+export interface CrossSchoolProject {
+  id: string;
+  title: string;
+  theme: string;
+  hostInstitutionId: string;
+  hostInstitutionName: string;
+  participatingInstitutions: string[];
+  guardianConsentRequired: boolean;
+  status: 'open' | 'active' | 'completed';
+  createdAt: string;
+}
+
+export interface InterestCommunity {
+  id: string;
+  name: string;
+  interestCategory: string;
+  description: string;
+  moderationLevel: 'educator_moderated' | 'admin_verified';
+  memberCount: number;
+  joined: boolean;
+}
+
+export interface EducationalEvent {
+  id: string;
+  title: string;
+  organizerName: string;
+  institutionId: string;
+  eventDate: string;
+  eventMode: 'in_person' | 'virtual' | 'hybrid';
+  description: string;
+  requiresGuardianRsvp: boolean;
+  rsvpStatus?: 'pending_guardian' | 'confirmed' | 'declined';
+}
+
+export interface StudentRepresentationEntry {
+  id: string;
+  institutionId: string;
+  category: 'curriculum' | 'facilities' | 'wellbeing' | 'equity' | 'technology';
+  title: string;
+  feedbackBody: string;
+  isAnonymous: boolean;
+  authorDisplay: string;
+  status: 'submitted' | 'under_review' | 'addressed';
+  adminResponse: string;
+  createdAt: string;
+}
+
+export interface AccessibilityPreferences {
+  studentId: string;
+  fontScale: number;
+  reducedMotion: boolean;
+  lowBandwidthMode: boolean;
+  ttsRate: number;
+  preferredTtsVoice: string;
+  highContrast: boolean;
+  dyslexiaFont: boolean;
+  updatedAt: string;
+}
+
+export interface ContentTranslationRecord {
+  id: string;
+  studentId: string;
+  sourceText: string;
+  targetLanguage: SupportedLanguage;
+  translatedText: string;
+  createdAt: string;
+}
+
+export interface ResourceAccessibilityAudit {
+  resourceId: string;
+  hasAltTextCheck: boolean;
+  headingStructureOk: boolean;
+  readabilitySummary: string;
+  multimodalFormats: string[];
+  isOpenOerFree: boolean;
+  estimatedCostKes: number;
+  issuesFound: string[];
+}
+
+export interface CommunityAndEquityBundle {
+  collabDocs: CollabDocument[];
+  discussions: AcademicDiscussion[];
+  peerExplanations: PeerExplanation[];
+  publications: StudentPublication[];
+  debates: DebateSession[];
+  crossSchoolProjects: CrossSchoolProject[];
+  interestCommunities: InterestCommunity[];
+  events: EducationalEvent[];
+  representationEntries: StudentRepresentationEntry[];
+  accessibilityPrefs: AccessibilityPreferences;
+  translations: ContentTranslationRecord[];
+}
+
+// --- PHASE 5: CLASSROOM & INSTITUTIONAL INTELLIGENCE (F19, F60-F70) ---
+
+export interface CurriculumOutcome {
+  id: string;
+  curriculum: CurriculumSystem;
+  subject: string;
+  gradeBand: string;
+  outcomeCode: string;
+  description: string;
+  covered: boolean;
+  evidenceNote: string;
+}
+
+export interface LessonVersion {
+  id: string;
+  title: string;
+  subject: string;
+  curriculum: CurriculumSystem;
+  versionNumber: number;
+  status: 'draft' | 'published';
+  sourceOrigin: 'educator_authored' | 'ai_assisted_reviewed';
+  contentMarkdown: string;
+  authorName: string;
+  updatedAt: string;
+}
+
+export interface AssessmentRubric {
+  id: string;
+  title: string;
+  subject: string;
+  criteria: { name: string; weightPct: number; descriptor: string }[];
+  createdByName: string;
+  createdAt: string;
+}
+
+export interface ClassAssignment {
+  id: string;
+  title: string;
+  subject: string;
+  curriculum: CurriculumSystem;
+  dueDate: string;
+  rubricId?: string;
+  instructions: string;
+  teacherName: string;
+  submissionCount: number;
+  mySubmission?: AssignmentSubmission;
+  createdAt: string;
+}
+
+export interface AssignmentSubmission {
+  id: string;
+  assignmentId: string;
+  studentId: string;
+  studentName: string;
+  submissionText: string;
+  extensionRequestedUntil?: string;
+  scorePct?: number;
+  rubricBreakdownJson?: Record<string, number>;
+  educatorFeedback: string;
+  status: 'submitted' | 'extension_requested' | 'graded';
+  submittedAt: string;
+}
+
+export interface LivePollSession {
+  id: string;
+  questionPrompt: string;
+  options: string[];
+  isActive: boolean;
+  createdByName: string;
+  tallies: number[];
+  totalResponses: number;
+  createdAt: string;
+}
+
+export interface TeachingExperiment {
+  id: string;
+  title: string;
+  hypothesis: string;
+  strategyUsed: string;
+  cohortObservation: string;
+  confoundingFactors: string;
+  conclusion: string;
+  educatorName: string;
+  createdAt: string;
+}
+
+export interface LearningDifficultyAlert {
+  id: string;
+  studentId: string;
+  studentName: string;
+  subject: string;
+  patternSummary: string;
+  evidenceCount: number;
+  interventionStatus: 'open' | 'educator_reviewing' | 'supported';
+  educatorActionNote: string;
+  createdAt: string;
+}
+
+export interface SchoolResourceItem {
+  id: string;
+  institutionId: string;
+  itemName: string;
+  category: 'lab_kit' | 'textbook_set' | 'device_cart' | 'library_room';
+  quantityTotal: number;
+  quantityAvailable: number;
+  locationNote: string;
+}
+
+export interface SchoolResourceBooking {
+  id: string;
+  resourceId: string;
+  resourceName: string;
+  bookedByName: string;
+  bookingDate: string;
+  purpose: string;
+  status: 'reserved' | 'completed' | 'cancelled';
+}
+
+export interface InstitutionalProgramme {
+  id: string;
+  institutionId: string;
+  programmeName: string;
+  objective: string;
+  participantsCount: number;
+  outcomeSummary: string;
+  status: 'active' | 'completed';
+  updatedAt: string;
+}
+
+export interface TeacherCpdRecord {
+  id: string;
+  teacherUid: string;
+  teacherName: string;
+  institutionId: string;
+  workshopTitle: string;
+  hoursCompleted: number;
+  reflectionNotes: string;
+  verifiedByAdmin: boolean;
+  completedDate: string;
+}
+
+export interface ClassKnowledgeGapSummary {
+  topicKey: string;
+  topicTitle: string;
+  subject: string;
+  studentsTested: number;
+  gapCount: number;
+  avgConfidenceAccuracyPct: number;
+}
+
+export interface EquityInsightsSummary {
+  totalStudents: number;
+  lowBandwidthAdoptionCount: number;
+  missingAccommodationsCount: number;
+  resourceAvailabilityGapSubjects: string[];
+  curriculumCoveragePct: number;
+}
+
+export interface InstitutionalSuiteBundle {
+  outcomes: CurriculumOutcome[];
+  lessons: LessonVersion[];
+  rubrics: AssessmentRubric[];
+  assignments: ClassAssignment[];
+  livePolls: LivePollSession[];
+  teachingExperiments: TeachingExperiment[];
+  difficultyAlerts: LearningDifficultyAlert[];
+  classKnowledgeGaps: ClassKnowledgeGapSummary[];
+  schoolResources: SchoolResourceItem[];
+  resourceBookings: SchoolResourceBooking[];
+  programmes: InstitutionalProgramme[];
+  cpdRecords: TeacherCpdRecord[];
+  equityInsights: EquityInsightsSummary;
+}
+
+// --- PHASE 6: MEASUREMENT & PERSONAL DEVELOPMENT (F15, F16, F18, F20, F71-F90) ---
+
+export interface CognitivePuzzleRun {
+  id: string;
+  studentId: string;
+  puzzleType: 'pattern' | 'spatial' | 'numerical' | 'logical';
+  difficulty: 'foundational' | 'intermediate' | 'advanced';
+  prompt: string;
+  isCorrect: boolean;
+  strategyNote: string;
+  createdAt: string;
+}
+
+export interface TransferAssessment {
+  id: string;
+  studentId: string;
+  sourceConcept: string;
+  newContextScenario: string;
+  studentResponse: string;
+  transferScorePct: number;
+  feedback: string;
+  createdAt: string;
+}
+
+export interface LearningExperiment {
+  id: string;
+  studentId: string;
+  title: string;
+  methodA: string;
+  methodB: string;
+  metricTracked: string;
+  resultSummary: string;
+  status: 'active' | 'concluded';
+  createdAt: string;
+}
+
+export interface RecommendationFeedback {
+  id: string;
+  studentId: string;
+  recommendationId: string;
+  recommendationTitle: string;
+  evidenceSummary: string;
+  rating: 'useful' | 'not_useful';
+  comment: string;
+  createdAt: string;
+}
+
+export interface PersonalChallenge {
+  id: string;
+  studentId: string;
+  title: string;
+  targetDays: number;
+  completedDays: number;
+  reflectionPrompt: string;
+  latestReflection: string;
+  status: 'active' | 'completed';
+  createdAt: string;
+}
+
+export interface CuriosityBrief {
+  id: string;
+  title: string;
+  fieldsConnected: string[];
+  hookQuestion: string;
+  explorationSummary: string;
+  savedToLibrary?: boolean;
+}
+
+export interface DecisionJournalEntry {
+  id: string;
+  studentId: string;
+  decisionTitle: string;
+  optionsConsidered: string;
+  expectedOutcome: string;
+  hindsightReflection: string;
+  createdAt: string;
+}
+
+export interface ValuesReflection {
+  id: string;
+  studentId: string;
+  coreValues: string[];
+  motivationReflection: string;
+  communityImpactGoal: string;
+  createdAt: string;
+}
+
+export interface CitizenshipMediaRun {
+  id: string;
+  studentId: string;
+  labKind: 'digital_citizenship' | 'media_literacy';
+  scenarioKey: string;
+  scenarioTitle: string;
+  learnerAnalysis: string;
+  scorePct: number;
+  keyTakeaway: string;
+  createdAt: string;
+}
+
+export interface IndependentProject {
+  id: string;
+  studentId: string;
+  title: string;
+  passionTopic: string;
+  milestones: { label: string; done: boolean }[];
+  reflectionNotes: string;
+  createdAt: string;
+}
+
+export interface StudyStrategyGuide {
+  id: string;
+  name: string;
+  evidenceRating: string;
+  bestFor: string;
+  howToApply: string;
+}
+
+export interface TimelineEventItem {
+  id: string;
+  kind: 'academic' | 'extracurricular' | 'portfolio' | 'diagnostic' | 'error_journal' | 'pbl' | 'milestone';
+  title: string;
+  subtitle: string;
+  occurredAt: string;
+  verified: boolean;
+}
+
+export interface ExamReadinessTopic {
+  topicKey: string;
+  topicTitle: string;
+  subject: string;
+  readinessPct: number;
+  uncertaintyLabel: 'High Confidence Evidence' | 'Moderate Evidence' | 'Limited Data';
+  recommendedAction: string;
+}
+
+export interface SkillReliabilitySummary {
+  skillName: string;
+  proficiency: SkillProficiency;
+  reliabilityIndexPct: number;
+  evidenceSources: string[];
+}
+
+export interface EvidenceGraphNode {
+  id: string;
+  label: string;
+  nodeType: 'competency' | 'artifact' | 'assessment' | 'note';
+  verified: boolean;
+  linkedIds: string[];
+}
+
+export interface GrowthAndMasteryBundle {
+  timeline: TimelineEventItem[];
+  examReadiness: ExamReadinessTopic[];
+  skillReliability: SkillReliabilitySummary[];
+  evidenceGraph: EvidenceGraphNode[];
+  cognitiveRuns: CognitivePuzzleRun[];
+  transferAssessments: TransferAssessment[];
+  learningExperiments: LearningExperiment[];
+  recommendationFeedback: RecommendationFeedback[];
+  personalChallenges: PersonalChallenge[];
+  curiosityBriefs: CuriosityBrief[];
+  decisionJournal: DecisionJournalEntry[];
+  valuesReflections: ValuesReflection[];
+  citizenshipMediaRuns: CitizenshipMediaRun[];
+  independentProjects: IndependentProject[];
+  strategyLibrary: StudyStrategyGuide[];
+  celebrationPrivacyPublic: boolean;
+}
+
+// --- PHASE 7: PLATFORM ECOSYSTEM & DEVELOPER CONSOLE (F91-F100) ---
+
+export interface MarketplaceListing {
+  id: string;
+  resourceId?: string;
+  title: string;
+  authorName: string;
+  institutionName: string;
+  licenseType: 'open_educational_resource' | 'institutional_share' | 'commercial_pending_gateway';
+  priceKes: number;
+  versionTag: string;
+  moderationStatus: 'pending' | 'approved' | 'rejected';
+  moderatorNote: string;
+  createdAt: string;
+}
+
+export interface InstitutionalIntegrationConfig {
+  id: string;
+  institutionId: string;
+  institutionName: string;
+  providerType: 'lti_1_3' | 'canvas_lms' | 'moodle' | 'google_classroom' | 'custom_sis_webhook';
+  endpointUrl: string;
+  status: 'unconfigured_needs_credentials' | 'sandbox_validated' | 'disabled';
+  lastValidatedAt?: string;
+  setupInstructions: string;
+}
+
+export interface DeveloperApiKeySummary {
+  id: string;
+  label: string;
+  keyPrefix: string;
+  scopes: string[];
+  status: 'active' | 'revoked';
+  lastUsedAt?: string;
+  createdAt: string;
+}
+
+export interface FeatureFlagConfig {
+  flagKey: string;
+  description: string;
+  enabled: boolean;
+  rolloutPercentage: number;
+  targetInstitutions: string[];
+  updatedAt: string;
+}
+
+export interface AbExperimentConfig {
+  id: string;
+  experimentKey: string;
+  title: string;
+  linkedFlagKey: string;
+  variantA: string;
+  variantB: string;
+  variantACount: number;
+  variantBCount: number;
+  ethicalGuardrailNote: string;
+  status: 'draft' | 'running' | 'paused' | 'concluded';
+  createdAt: string;
+}
+
+export interface SystemIncident {
+  id: string;
+  title: string;
+  severity: 'minor' | 'major' | 'critical';
+  status: 'investigating' | 'identified' | 'monitoring' | 'resolved';
+  publicSummary: string;
+  internalNotes: string;
+  openedAt: string;
+  resolvedAt?: string;
+}
+
+export interface ResearchHypothesis {
+  id: string;
+  title: string;
+  hypothesisStatement: string;
+  stage: 'proposed' | 'observing' | 'validated' | 'archived';
+  linkedRoadmapVotes: number;
+  findingsSummary: string;
+  updatedAt: string;
+}
+
+export interface DataQualitySnapshot {
+  checkedAt: string;
+  sqliteIntegrity: string;
+  totalStudents: number;
+  studentsMissingConsent: number;
+  unverifiedEducators: number;
+  orphanRecordsCount: number;
+  duplicateEmailCount: number;
+}
+
+export interface PlatformAnalyticsSnapshot {
+  totalUsers: number;
+  totalStudents: number;
+  totalAcademics: number;
+  totalLearningArtifacts: number;
+  activeInstitutions: number;
+  roleBreakdown: Record<string, number>;
+  dailySignupsLast7Days: { date: string; count: number }[];
+}
+
+export interface AccountLifecycleSummary {
+  activeAccounts: number;
+  suspendedAccounts: number;
+  softDeletedAccounts: number;
+  pendingResetsCount: number;
+}
+
+export interface DeveloperEcosystemBundle {
+  marketplaceListings: MarketplaceListing[];
+  integrations: InstitutionalIntegrationConfig[];
+  apiKeys: DeveloperApiKeySummary[];
+  featureFlags: FeatureFlagConfig[];
+  experiments: AbExperimentConfig[];
+  incidents: SystemIncident[];
+  hypotheses: ResearchHypothesis[];
+  dataQuality: DataQualitySnapshot;
+  analytics: PlatformAnalyticsSnapshot;
+  lifecycle: AccountLifecycleSummary;
+}
+
+// --- CROSS-PLATFORM APPS, DOWNLOAD CENTRE & RELEASE MANAGEMENT ---
+
+export type AppPlatform = 'android' | 'windows';
+
+export type ReleaseChannel = 'stable' | 'beta' | 'developer';
+
+export type SignatureStatus = 'unsigned' | 'debug_signed' | 'release_signed';
+
+export type AppPackageType =
+  | 'apk'
+  | 'aab'
+  | 'nsis-installer'
+  | 'portable-exe'
+  | 'web-launcher-legacy';
+
+export interface AppReleaseNotes {
+  features: string[];
+  improvements: string[];
+  bugFixes: string[];
+  securityUpdates: string[];
+  knownIssues: string[];
+}
+
+export interface AppReleaseRecord {
+  id: string;
+  platform: AppPlatform;
+  version: string;
+  versionCode: number;
+  channel: ReleaseChannel;
+  architecture: string;
+  packageType: AppPackageType;
+  filename: string;
+  downloadUrl: string;
+  sizeBytes: number;
+  sha256: string;
+  minOsVersion: string;
+  releaseNotes: AppReleaseNotes;
+  signedStatus: SignatureStatus;
+  signerSubject: string;
+  artifactVerified: boolean;
+  deprecated: boolean;
+  minSupportedVersion: string;
+  downloadCount: number;
+  publishedAt: string;
+  updatedAt: string;
+}
+
+export interface ReleaseCheckUpdateResponse {
+  platform: AppPlatform;
+  channel: ReleaseChannel;
+  currentVersion: string;
+  updateAvailable: boolean;
+  forceUpdate: boolean;
+  minSupportedVersion: string;
+  latestRelease: AppReleaseRecord | null;
+}
+
+export interface DiskArtifactDiagnostic {
+  platform: AppPlatform;
+  relativePath: string;
+  filename: string;
+  exists: boolean;
+  verified: boolean;
+  sizeBytes: number;
+  sha256: string;
+  signedStatus: SignatureStatus;
+  signerSubject: string;
+  architecture: string;
+  packageType: AppPackageType;
+  detailNote: string;
+}
+
+export interface VersionDistributionRow {
+  platform: AppPlatform;
+  appVersion: string;
+  channel: ReleaseChannel;
+  installations: number;
+  lastSeenAt: string;
+}
+
+export interface DeveloperReleaseDashboardData {
+  releases: AppReleaseRecord[];
+  diskArtifacts: DiskArtifactDiagnostic[];
+  versionDistribution: VersionDistributionRow[];
+  totalDownloads: number;
+  activeChannels: ReleaseChannel[];
+}
 
 
 

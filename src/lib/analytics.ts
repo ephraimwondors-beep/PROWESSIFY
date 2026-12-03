@@ -35,6 +35,17 @@ export interface GrowthBadge {
   xpReward: number;
 }
 
+export interface MetricBreakdown {
+  key: 'academic' | 'practicalCreative' | 'leadershipSocial' | 'consistency';
+  label: string;
+  score: number;
+  weightPct: number;
+  dataPoints: number;
+  hasDirectEvidence: boolean;
+  formulaNote: string;
+  statusLabel: string;
+}
+
 export interface HolisticMetrics {
   academicAverage: number;
   practicalCreativeScore: number;
@@ -42,6 +53,11 @@ export interface HolisticMetrics {
   consistencyScore: number;
   goalMomentumScore: number;
   overallHolisticIndex: number;
+  metricBreakdowns: MetricBreakdown[];
+  dataCompletenessPct: number;
+  confidenceLevel: 'Low' | 'Moderate' | 'High';
+  missingDimensions: string[];
+  methodologySummary: string;
   subjectSummaries: SubjectSummary[];
   termSeries: TermPoint[];
   struggleSubjects: SubjectSummary[];
@@ -352,6 +368,93 @@ export function computeHolisticMetrics(
     detail: b.detail,
   }));
 
+  const missingDimensions: string[] = [];
+  if (sortedAcademics.length === 0) missingDimensions.push('Academic Records');
+  if (extracurriculars.length === 0) missingDimensions.push('Extracurricular Activities');
+  if (portfolio.length === 0) missingDimensions.push('Portfolio Artifacts');
+  if (goals.length === 0) missingDimensions.push('Development Goals');
+  if (verifiedTotalCount === 0) missingDimensions.push('Educator Verification');
+
+  const evidencedCategories = 5 - missingDimensions.length;
+  const dataCompletenessPct = Math.round((evidencedCategories / 5) * 100);
+  const confidenceLevel: HolisticMetrics['confidenceLevel'] =
+    dataCompletenessPct >= 80 && sortedAcademics.length >= 3 && extracurriculars.length >= 1
+      ? 'High'
+      : dataCompletenessPct >= 40 && (sortedAcademics.length >= 1 || extracurriculars.length >= 1)
+        ? 'Moderate'
+        : 'Low';
+
+  const metricBreakdowns: MetricBreakdown[] = [
+    {
+      key: 'academic',
+      label: 'Academic Mastery',
+      score: academicAverage,
+      weightPct: 32,
+      dataPoints: sortedAcademics.length,
+      hasDirectEvidence: sortedAcademics.length > 0,
+      formulaNote:
+        sortedAcademics.length > 0
+          ? `Mean percentage across ${sortedAcademics.length} logged academic assessment(s).`
+          : 'No academic assessments logged yet (0% baseline).',
+      statusLabel:
+        sortedAcademics.length > 0
+          ? `${sortedAcademics.length} assessment(s)`
+          : 'Missing academic evidence',
+    },
+    {
+      key: 'practicalCreative',
+      label: 'Practical & Creative',
+      score: practicalCreativeScore,
+      weightPct: 26,
+      dataPoints: practicalAcademics.length + creativeActivities.length + portfolio.length,
+      hasDirectEvidence:
+        practicalAcademics.length > 0 || extracurriculars.length > 0 || portfolio.length > 0,
+      formulaNote:
+        '45% practical/project assessments + 35% activity recognition weight + up to 20 pts STEM/Arts & portfolio boost.',
+      statusLabel:
+        practicalAcademics.length + creativeActivities.length + portfolio.length > 0
+          ? `${practicalAcademics.length} practicals, ${portfolio.length} portfolio items`
+          : 'Estimated from baseline (no practical/portfolio logs)',
+    },
+    {
+      key: 'leadershipSocial',
+      label: 'Leadership & Collaboration',
+      score: leadershipSocialScore,
+      weightPct: 22,
+      dataPoints: leadershipActs.length,
+      hasDirectEvidence: leadershipActs.length > 0 || extracurriculars.length > 0,
+      formulaNote:
+        'Achievement weight across Leadership/Service roles + 4 pts per teacher-endorsed activity.',
+      statusLabel:
+        leadershipActs.length > 0
+          ? `${leadershipActs.length} leadership/service role(s)`
+          : extracurriculars.length > 0
+            ? 'General extracurricular baseline'
+            : 'Baseline estimate (no activity records logged)',
+    },
+    {
+      key: 'consistency',
+      label: 'Consistency & Habits',
+      score: consistencyScore,
+      weightPct: 20,
+      dataPoints: extracurriculars.length || sortedAcademics.length,
+      hasDirectEvidence: extracurriculars.length > 0 || sortedAcademics.length > 0,
+      formulaNote:
+        extracurriculars.length > 0
+          ? 'Average weekly activity consistency score scaled to 100.'
+          : 'Fallback proxy from assessment logging cadence (10 pts per record, max 80).',
+      statusLabel:
+        extracurriculars.length > 0
+          ? `${extracurriculars.length} activity consistency log(s)`
+          : sortedAcademics.length > 0
+            ? 'Proxy from assessment cadence'
+            : 'Missing consistency evidence',
+    },
+  ];
+
+  const methodologySummary =
+    'Weighted Holistic Index = 32% Academic Mastery + 26% Practical & Creative + 22% Leadership & Collaboration + 20% Consistency. Missing dimensions lower Evidence Confidence instead of hiding data gaps.';
+
   return {
     academicAverage,
     practicalCreativeScore,
@@ -359,6 +462,11 @@ export function computeHolisticMetrics(
     consistencyScore,
     goalMomentumScore,
     overallHolisticIndex,
+    metricBreakdowns,
+    dataCompletenessPct,
+    confidenceLevel,
+    missingDimensions,
+    methodologySummary,
     subjectSummaries,
     termSeries,
     struggleSubjects,

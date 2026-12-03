@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Primitive Security Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedIdentity() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.firebase.sign_in_provider == 'phone'
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isPlatformOwner() {
+      return isSignedIn() &&
+        request.auth.token.email == 'ephraimwondors@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    // 3. Entity Validation Helpers (Zero Resource/Diff lookups inside validator)
+    function isValidUserIdentityMirror(data, docUid) {
+      return data.keys().hasAll([
+          'uid',
+          'themeMode',
+          'preferredLanguage',
+          'onboardingCompleted',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'themeMode',
+          'preferredLanguage',
+          'onboardingCompleted',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == docUid &&
+        data.uid == request.auth.uid &&
+        data.themeMode is string &&
+        data.themeMode.size() >= 4 &&
+        data.themeMode.size() <= 16 &&
+        data.themeMode in ['light', 'dark', 'system'] &&
+        data.preferredLanguage is string &&
+        data.preferredLanguage.size() == 2 &&
+        data.preferredLanguage in ['en', 'sw', 'fr'] &&
+        data.onboardingCompleted is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Connectivity Health Probe (/test/connection)
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+
+    // 5. Minimal Non-PII Client Workspace Mirror (/userIdentityMirror/{uid})
+    match /userIdentityMirror/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isPlatformOwner());
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isValidId(uid) &&
+        isVerifiedIdentity() &&
+        isOwner(uid) &&
+        isValidUserIdentityMirror(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) &&
+        isVerifiedIdentity() &&
+        isOwner(uid) &&
+        isValidUserIdentityMirror(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'themeMode',
+          'preferredLanguage',
+          'onboardingCompleted',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && (isOwner(uid) || isPlatformOwner());
+    }
+  }
+}

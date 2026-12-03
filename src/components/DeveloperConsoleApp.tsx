@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowLeft,
   Building2,
+  Copy,
   Cpu,
   Database,
   KeyRound,
@@ -18,25 +19,33 @@ import {
 import {
   bootstrapPlatformOwner,
   createInstitution,
+  developerResetUserPassword,
   developerUpdateInstitutionStatus,
   developerUpdateUserAccount,
+  fetchAuditLogsPage,
+  fetchDeveloperAuthAnalytics,
   fetchDeveloperBootstrapStatus,
   fetchDeveloperConfig,
+  fetchDeveloperUsersPage,
+  fetchFirebaseConfigStatus,
   getClientSessionHeaders,
-  listAllUsersForDeveloper,
+  listDeveloperPasswordResetRequests,
   resolveApiUrl,
-  listAuditLogs,
   listInstitutions,
   loginDeveloperOwner,
   PLATFORM_OWNER_EMAIL,
   saveDeveloperConfig,
   setupDeveloperPin,
   verifyDeveloperPin,
+  type PasswordResetRequestItem,
 } from '../lib/apiClient';
 import { hapticError, hapticNav, hapticSelection, hapticSuccess } from '../lib/haptics';
+import { DeveloperEcosystemTabs } from './expansion/DeveloperEcosystemTabs';
 import {
   TEACHER_LEVEL_LABELS,
   type AuditLog,
+  type AuthFunnelAnalyticsSummary,
+  type FirebaseConfigStatus,
   type Institution,
   type TeacherLevel,
   type UserAccount,
@@ -48,8 +57,13 @@ type DevTab =
   | 'users'
   | 'schools'
   | 'roles'
+  | 'auth_analytics'
   | 'analytics'
   | 'ai'
+  | 'ecosystem_flags'
+  | 'integrations_api'
+  | 'incidents_research'
+  | 'data_quality'
   | 'system';
 
 interface AiTelemetrySnapshot {
@@ -101,9 +115,15 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
 
   const [activeTab, setActiveTab] = useState<DevTab>('overview');
   const [users, setUsers] = useState<UserAccount[]>([]);
+  const [usersOffset, setUsersOffset] = useState(0);
+  const [usersTotal, setUsersTotal] = useState(0);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [auditOffset, setAuditOffset] = useState(0);
+  const [auditTotal, setAuditTotal] = useState(0);
   const [telemetry, setTelemetry] = useState<AiTelemetrySnapshot | null>(null);
+  const [authAnalytics, setAuthAnalytics] = useState<AuthFunnelAnalyticsSummary | null>(null);
+  const [firebaseStatus, setFirebaseStatus] = useState<FirebaseConfigStatus | null>(null);
   const [loadingData, setLoadingData] = useState(false);
   const [actionBanner, setActionBanner] = useState<string | null>(null);
 
@@ -112,6 +132,16 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [selectedUser, setSelectedUser] = useState<UserAccount | null>(null);
+  const [resetRequests, setResetRequests] = useState<PasswordResetRequestItem[]>([]);
+  const [resetModalUser, setResetModalUser] = useState<UserAccount | null>(null);
+  const [customResetPassword, setCustomResetPassword] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [resetResult, setResetResult] = useState<{
+    email: string;
+    temporaryPassword?: string;
+  } | null>(null);
+  const [copiedTempPw, setCopiedTempPw] = useState(false);
 
   const [newSchoolName, setNewSchoolName] = useState('');
   const [newSchoolType, setNewSchoolType] = useState<Institution['type']>('Secondary');
@@ -135,27 +165,38 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
     refreshBootstrapStatus();
   }, [sessionUser?.uid, mfaVerified]);
 
-  const loadConsoleData = async () => {
+  const PAGE_SIZE = 50;
+
+  const loadConsoleData = async (nextUsersOffset = usersOffset, nextAuditOffset = auditOffset) => {
     if (!isOwnerSession || !mfaVerified) return;
     setLoadingData(true);
     try {
-      const [allUsers, allInsts, logs, cfg, telResp] = await Promise.all([
-        listAllUsersForDeveloper(),
-        listInstitutions(),
-        listAuditLogs(),
-        fetchDeveloperConfig(),
-        fetch(resolveApiUrl('/api/developer/telemetry'), {
-          credentials: 'include',
-          headers: getClientSessionHeaders(),
-        }).then((r) => (r.ok ? r.json() : null)),
-      ]);
-      setUsers(allUsers);
+      const [usersPage, allInsts, logsPage, cfg, telResp, pendingResets, authAnl, fbCfg] =
+        await Promise.all([
+          fetchDeveloperUsersPage({ limit: PAGE_SIZE, offset: nextUsersOffset }),
+          listInstitutions(),
+          fetchAuditLogsPage({ limit: PAGE_SIZE, offset: nextAuditOffset }),
+          fetchDeveloperConfig(),
+          fetch(resolveApiUrl('/api/developer/telemetry'), {
+            credentials: 'include',
+            headers: getClientSessionHeaders(),
+          }).then((r) => (r.ok ? r.json() : null)),
+          listDeveloperPasswordResetRequests().catch(() => []),
+          fetchDeveloperAuthAnalytics().catch(() => null),
+          fetchFirebaseConfigStatus().catch(() => null),
+        ]);
+      setUsers(usersPage.users);
+      setUsersTotal(usersPage.pagination.total);
       setInstitutions(allInsts);
-      setAuditLogs(logs);
+      setAuditLogs(logsPage.auditLogs);
+      setAuditTotal(logsPage.pagination.total);
+      setResetRequests(pendingResets);
       if (cfg?.aiAdvisoryThreshold !== undefined) setAiThreshold(cfg.aiAdvisoryThreshold);
       if (cfg?.aiModel) setAiModelName(cfg.aiModel);
       if (cfg?.maintenanceMode !== undefined) setMaintenanceMode(cfg.maintenanceMode);
       if (telResp) setTelemetry(telResp);
+      if (authAnl) setAuthAnalytics(authAnl);
+      if (fbCfg) setFirebaseStatus(fbCfg);
     } catch (err: unknown) {
       setAuthError(err instanceof Error ? err.message : 'Failed to load governance data.');
     } finally {
@@ -165,9 +206,9 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
 
   useEffect(() => {
     if (isOwnerSession && mfaVerified) {
-      loadConsoleData();
+      void loadConsoleData(usersOffset, auditOffset);
     }
-  }, [isOwnerSession, mfaVerified]);
+  }, [isOwnerSession, mfaVerified, usersOffset, auditOffset]);
 
   const handleBootstrap = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -523,6 +564,10 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
             </form>
           )}
 
+          <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C] text-[11px] text-white/65 leading-relaxed">
+            Security Note: Console MFA currently uses a scrypt-hashed static PIN with SQLite-backed lockout throttling. Production deployments should upgrade this gate to hardware WebAuthn/FIDO2 passkeys or rotating TOTP authenticator codes.
+          </div>
+
           <div className="flex items-center justify-between pt-2 border-t border-[#37003C] text-xs text-white/65">
             <button
               type="button"
@@ -571,6 +616,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
     parent: users.filter((u) => u.role === 'parent').length,
     teacher: users.filter((u) => u.role === 'teacher').length,
     school_admin: users.filter((u) => u.role === 'school_admin').length,
+    stakeholder: users.filter((u) => u.role === 'stakeholder').length,
     platform_owner: users.filter((u) => u.role === 'platform_owner').length,
   };
 
@@ -587,8 +633,13 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
     { id: 'users', label: 'User Management', icon: Users },
     { id: 'schools', label: 'School Management', icon: Building2 },
     { id: 'roles', label: 'Roles & Audit Logs', icon: Lock },
+    { id: 'auth_analytics', label: 'Auth & Security Analytics', icon: KeyRound },
     { id: 'analytics', label: 'Platform Analytics', icon: Database },
     { id: 'ai', label: 'AI Management', icon: Cpu },
+    { id: 'ecosystem_flags', label: 'Flags, A/B & Marketplace', icon: Shield },
+    { id: 'integrations_api', label: 'LMS & API Keys', icon: KeyRound },
+    { id: 'incidents_research', label: 'Incidents & Research', icon: ShieldAlert },
+    { id: 'data_quality', label: 'Data Quality & Lifecycle', icon: Database },
     { id: 'system', label: 'System Config', icon: Settings },
   ];
 
@@ -780,8 +831,13 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                               <span>{log.targetType}</span>
                             </div>
                             <p className="text-white/85 mt-0.5 truncate">{log.details}</p>
-                            <p className="text-[11px] text-white/50 mt-0.5">
-                              Actor: {log.actorEmail}
+                            <p className="text-[11px] text-white/50 mt-0.5 flex items-center gap-2">
+                              <span>Actor: {log.actorEmail}</span>
+                              {log.actorRole && (
+                                <span className="px-1.5 py-0.5 rounded bg-[#37003C]/80 text-[#00FF85] font-mono text-[10px] uppercase">
+                                  {log.actorRole}
+                                </span>
+                              )}
                             </p>
                           </div>
                         ))}
@@ -816,6 +872,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                     <option value="parent">Parent</option>
                     <option value="teacher">Teacher</option>
                     <option value="school_admin">School Admin</option>
+                    <option value="stakeholder">Educational Stakeholder</option>
                     <option value="platform_owner">Platform Owner</option>
                   </select>
                   <select
@@ -826,10 +883,178 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                     <option value="ALL">All Statuses</option>
                     <option value="active">Active</option>
                     <option value="suspended">Suspended</option>
+                    <option value="disabled">Disabled</option>
                     <option value="pending">Pending Verification</option>
                     <option value="verified">Verified</option>
                   </select>
                 </div>
+
+                {resetRequests.length > 0 && (
+                  <div className="bg-[#1D0022] border border-amber-400/40 rounded-2xl p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 text-xs font-bold text-amber-200">
+                        <KeyRound className="w-4 h-4 text-amber-300" />
+                        Pending Password Recovery Requests ({resetRequests.length})
+                      </div>
+                      <span className="text-[11px] text-white/60">
+                        Issue a temporary password to resolve each request
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {resetRequests.map((reqItem) => {
+                        const matchedUser = users.find(
+                          (u) => u.email.toLowerCase() === reqItem.email.toLowerCase()
+                        );
+                        return (
+                          <div
+                            key={reqItem.id}
+                            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#120015] border border-[#37003C] text-xs"
+                          >
+                            <span className="text-white font-medium">{reqItem.email}</span>
+                            {matchedUser && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  hapticSelection();
+                                  setResetModalUser(matchedUser);
+                                  setCustomResetPassword('');
+                                  setResetError(null);
+                                  setResetResult(null);
+                                  setCopiedTempPw(false);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-[#00FF85] text-[#240028] font-bold hover:bg-[#34ffa0] cursor-pointer"
+                              >
+                                Reset Password
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {resetModalUser && (
+                  <div
+                    className="bg-[#1D0022] border border-[#00FF85]/60 rounded-2xl p-5 space-y-4"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`Reset password for ${resetModalUser.displayName}`}
+                  >
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-2.5">
+                        <KeyRound className="w-4 h-4 text-[#00FF85]" />
+                        <div>
+                          <h3 className="text-sm font-bold text-white">
+                            Reset Password: {resetModalUser.displayName}
+                          </h3>
+                          <p className="text-xs text-white/65">{resetModalUser.email}</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResetModalUser(null);
+                          setResetResult(null);
+                          setResetError(null);
+                        }}
+                        className="text-xs text-white/65 hover:text-white cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+
+                    {resetResult ? (
+                      <div className="space-y-3">
+                        <div className="p-3.5 rounded-xl bg-[#00FF85]/12 border border-[#00FF85]/40 text-xs text-white space-y-2">
+                          <p className="font-semibold text-[#00FF85]">
+                            Password updated for {resetResult.email}.
+                          </p>
+                          {resetResult.temporaryPassword ? (
+                            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#120015] px-3 py-2 rounded-lg border border-[#37003C]">
+                              <span className="font-mono text-sm text-[#00FF85] select-all">
+                                {resetResult.temporaryPassword}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(resetResult.temporaryPassword || '');
+                                  setCopiedTempPw(true);
+                                  hapticSuccess();
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#37003C] text-white hover:bg-[#4e0056] cursor-pointer"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                                {copiedTempPw ? 'Copied' : 'Copy Temporary Password'}
+                              </button>
+                            </div>
+                          ) : (
+                            <p className="text-white/80">
+                              The custom temporary password has been hashed and saved.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          setResetError(null);
+                          const trimmed = customResetPassword.trim();
+                          if (trimmed && trimmed.length < 8) {
+                            setResetError('Custom password must be at least 8 characters.');
+                            return;
+                          }
+                          setResetBusy(true);
+                          try {
+                            const res = await developerResetUserPassword(
+                              resetModalUser.uid,
+                              trimmed || undefined
+                            );
+                            setResetResult(res);
+                            setActionBanner(`Password reset issued for ${resetModalUser.email}.`);
+                            await loadConsoleData();
+                            hapticSuccess();
+                          } catch (err: unknown) {
+                            hapticError();
+                            setResetError(
+                              err instanceof Error ? err.message : 'Unable to reset password.'
+                            );
+                          } finally {
+                            setResetBusy(false);
+                          }
+                        }}
+                        className="flex flex-col sm:flex-row sm:items-end gap-3"
+                      >
+                        <div className="flex-1">
+                          <label className="block text-xs text-white/75 mb-1.5">
+                            Custom Password (leave blank to auto-generate a secure 12-char password)
+                          </label>
+                          <input
+                            type="text"
+                            value={customResetPassword}
+                            onChange={(e) => setCustomResetPassword(e.target.value)}
+                            placeholder="Optional custom password (min 8 chars)"
+                            className="w-full px-3.5 py-2 min-h-[40px] text-xs bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={resetBusy}
+                          className="px-4 py-2 min-h-[40px] bg-[#00FF85] text-[#240028] font-bold text-xs rounded-xl hover:bg-[#34ffa0] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                        >
+                          {resetBusy ? 'Resetting...' : 'Issue Password Reset'}
+                        </button>
+                      </form>
+                    )}
+
+                    {resetError && (
+                      <div className="text-xs text-[#FFB3CA] bg-[#E90052]/20 border border-[#E90052]/40 rounded-xl px-3 py-2">
+                        {resetError}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {selectedUser && (
                   <div className="bg-[#1D0022] border border-[#00FF85]/50 rounded-2xl p-5 space-y-3">
@@ -852,6 +1077,15 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                       <div>Institution: {selectedUser.institutionName || 'None'}</div>
                       <div>
                         Subjects / Pos: {selectedUser.teachingSubjects || selectedUser.adminPosition || 'N/A'}
+                      </div>
+                      <div>
+                        Email Verified: {selectedUser.emailVerified ? 'Verified' : 'Pending'}
+                      </div>
+                      <div>
+                        Providers: {(selectedUser.linkedProviders || ['password']).join(', ')}
+                      </div>
+                      <div>
+                        Onboarding: {selectedUser.onboardingCompleted ? 'Completed' : 'Pending'}
                       </div>
                       <div>
                         UID: <span className="font-mono">{selectedUser.uid}</span>
@@ -907,16 +1141,30 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             </span>
                           </td>
                           <td className="py-3 text-right space-x-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                hapticSelection();
-                                setSelectedUser(u);
-                              }}
-                              className="px-3 py-1.5 border border-[#37003C] rounded-xl text-white/80 hover:bg-[#37003C] cursor-pointer"
-                            >
-                              Inspect
-                            </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  hapticSelection();
+                                  setSelectedUser(u);
+                                }}
+                                className="px-3 py-1.5 border border-[#37003C] rounded-xl text-white/80 hover:bg-[#37003C] cursor-pointer"
+                              >
+                                Inspect
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  hapticSelection();
+                                  setResetModalUser(u);
+                                  setCustomResetPassword('');
+                                  setResetError(null);
+                                  setResetResult(null);
+                                  setCopiedTempPw(false);
+                                }}
+                                className="px-3 py-1.5 border border-[#00FF85]/40 rounded-xl text-[#00FF85] hover:bg-[#00FF85]/15 cursor-pointer"
+                              >
+                                Reset Password
+                              </button>
                             {u.verificationStatus !== 'verified' && (
                               <button
                                 type="button"
@@ -934,33 +1182,75 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                               </button>
                             )}
                             {u.uid !== sessionUser!.uid && (
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const nextStatus =
-                                    u.accountStatus === 'active' ? 'suspended' : 'active';
-                                  await developerUpdateUserAccount({
-                                    targetUid: u.uid,
-                                    updates: { accountStatus: nextStatus },
-                                  });
-                                  setActionBanner(`${u.displayName} account set to ${nextStatus}.`);
-                                  await loadConsoleData();
-                                  hapticSuccess();
-                                }}
-                                className={`px-3 py-1.5 rounded-xl font-semibold cursor-pointer ${
-                                  u.accountStatus === 'active'
-                                    ? 'bg-[#E90052]/20 text-[#FFB3CA] hover:bg-[#E90052]/35'
-                                    : 'bg-[#00FF85] text-[#240028]'
-                                }`}
-                              >
-                                {u.accountStatus === 'active' ? 'Suspend' : 'Reactivate'}
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const nextStatus =
+                                      u.accountStatus === 'active' ? 'suspended' : 'active';
+                                    await developerUpdateUserAccount({
+                                      targetUid: u.uid,
+                                      updates: { accountStatus: nextStatus },
+                                    });
+                                    setActionBanner(`${u.displayName} account set to ${nextStatus}.`);
+                                    await loadConsoleData();
+                                    hapticSuccess();
+                                  }}
+                                  className={`px-3 py-1.5 rounded-xl font-semibold cursor-pointer ${
+                                    u.accountStatus === 'active'
+                                      ? 'bg-[#E90052]/20 text-[#FFB3CA] hover:bg-[#E90052]/35'
+                                      : 'bg-[#00FF85] text-[#240028]'
+                                  }`}
+                                >
+                                  {u.accountStatus === 'active' ? 'Suspend' : 'Reactivate'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const nextStatus =
+                                      u.accountStatus === 'disabled' ? 'active' : 'disabled';
+                                    await developerUpdateUserAccount({
+                                      targetUid: u.uid,
+                                      updates: { accountStatus: nextStatus },
+                                    });
+                                    setActionBanner(`${u.displayName} account set to ${nextStatus}.`);
+                                    await loadConsoleData();
+                                    hapticSuccess();
+                                  }}
+                                  className="px-3 py-1.5 border border-white/20 rounded-xl text-white/80 hover:bg-[#37003C] cursor-pointer"
+                                >
+                                  {u.accountStatus === 'disabled' ? 'Enable' : 'Disable'}
+                                </button>
+                              </>
                             )}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 mt-4 border-t border-[#37003C] text-xs text-white/70">
+                    <span>
+                      Showing {usersTotal === 0 ? 0 : usersOffset + 1}–{Math.min(usersOffset + users.length, usersTotal)} of {usersTotal} users
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={usersOffset === 0 || loadingData}
+                        onClick={() => setUsersOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
+                        className="px-3 py-1.5 rounded-lg border border-[#37003C] bg-[#120015] text-white/85 disabled:opacity-40 cursor-pointer"
+                      >
+                        Previous
+                      </button>
+                      <button
+                        type="button"
+                        disabled={usersOffset + PAGE_SIZE >= usersTotal || loadingData}
+                        onClick={() => setUsersOffset((prev) => prev + PAGE_SIZE)}
+                        className="px-3 py-1.5 rounded-lg border border-[#37003C] bg-[#120015] text-white/85 disabled:opacity-40 cursor-pointer"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
@@ -1132,6 +1422,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                               <option value="parent">parent</option>
                               <option value="teacher">teacher</option>
                               <option value="school_admin">school_admin</option>
+                              <option value="stakeholder">stakeholder</option>
                               <option value="platform_owner">platform_owner</option>
                             </select>
                           </td>
@@ -1190,6 +1481,189 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                       ))}
                     </tbody>
                   </table>
+                </div>
+              </div>
+            )}
+
+            {/* 4B. AUTHENTICATION, FUNNEL & FIREBASE READINESS ANALYTICS */}
+            {activeTab === 'auth_analytics' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                    <p className="text-xs text-white/60">Total Accounts</p>
+                    <p className="text-2xl font-bold font-mono tabular-nums text-white mt-1">
+                      {authAnalytics?.totalUsers ?? usersTotal}
+                    </p>
+                  </div>
+                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                    <p className="text-xs text-white/60">Email Verification Rate</p>
+                    <p className="text-2xl font-bold font-mono tabular-nums text-[#00FF85] mt-1">
+                      {authAnalytics?.emailVerificationRatePct ?? 0}%
+                    </p>
+                    <p className="text-[11px] text-white/55 mt-0.5">
+                      {authAnalytics?.emailVerifiedUsers ?? 0} verified emails
+                    </p>
+                  </div>
+                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                    <p className="text-xs text-white/60">24h Login Success</p>
+                    <p className="text-2xl font-bold font-mono tabular-nums text-[#00FF85] mt-1">
+                      {authAnalytics?.loginSuccessRatePct ?? 100}%
+                    </p>
+                    <p className="text-[11px] text-white/55 mt-0.5">
+                      {authAnalytics?.loginAttempts24h ?? 0} attempts
+                    </p>
+                  </div>
+                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                    <p className="text-xs text-white/60">Active Sessions</p>
+                    <p className="text-2xl font-bold font-mono tabular-nums text-white mt-1">
+                      {authAnalytics?.activeSessionsCount ?? 0}
+                    </p>
+                  </div>
+                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5 col-span-2 lg:col-span-1">
+                    <p className="text-xs text-white/60">Suspended · Disabled</p>
+                    <p className="text-2xl font-bold font-mono tabular-nums text-[#E90052] mt-1">
+                      {authAnalytics?.suspendedUsers ?? 0} · {authAnalytics?.disabledUsers ?? 0}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid lg:grid-cols-2 gap-6">
+                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                    <h2 className="text-sm font-bold text-white">
+                      Registration &amp; Onboarding Funnel
+                    </h2>
+                    <div className="space-y-3 text-xs">
+                      {[
+                        {
+                          label: '1. Registration Started',
+                          val: authAnalytics?.registrationFunnel.started ?? 0,
+                        },
+                        {
+                          label: '2. Submitted Form',
+                          val: authAnalytics?.registrationFunnel.submitted ?? 0,
+                        },
+                        {
+                          label: '3. Account Created',
+                          val: authAnalytics?.registrationFunnel.accountCreated ?? 0,
+                        },
+                        {
+                          label: '4. Email Verified',
+                          val: authAnalytics?.registrationFunnel.emailVerified ?? 0,
+                        },
+                        {
+                          label: '5. Onboarding Completed',
+                          val: authAnalytics?.registrationFunnel.onboardingCompleted ?? 0,
+                        },
+                      ].map((stage) => {
+                        const base = Math.max(authAnalytics?.registrationFunnel.started ?? 1, 1);
+                        const pct = Math.min(100, Math.round((stage.val / base) * 100));
+                        return (
+                          <div key={stage.label} className="space-y-1">
+                            <div className="flex justify-between">
+                              <span className="text-white/85">{stage.label}</span>
+                              <span className="font-mono tabular-nums text-[#00FF85]">
+                                {stage.val} ({pct}%)
+                              </span>
+                            </div>
+                            <div className="h-2 bg-[#120015] rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-[#00FF85] rounded-full"
+                                style={{ width: `${Math.max(3, pct)}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="pt-3 border-t border-[#37003C] grid grid-cols-3 gap-2 text-xs">
+                      <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C]">
+                        <p className="text-white/55">Email/Password</p>
+                        <p className="font-mono font-bold text-white mt-0.5">
+                          {authAnalytics?.providerBreakdown.password ?? 0}
+                        </p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C]">
+                        <p className="text-white/55">Google Sign-In</p>
+                        <p className="font-mono font-bold text-[#00FF85] mt-0.5">
+                          {authAnalytics?.providerBreakdown.google ?? 0}
+                        </p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C]">
+                        <p className="text-white/55">Phone OTP</p>
+                        <p className="font-mono font-bold text-white mt-0.5">
+                          {authAnalytics?.providerBreakdown.phone ?? 0}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                    <h2 className="text-sm font-bold text-white">
+                      Firebase Project &amp; Console Readiness
+                    </h2>
+                    <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                      <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C]">
+                        <p className="text-white/55">Project Status</p>
+                        <p className="font-mono font-bold text-[#00FF85] mt-0.5">
+                          {firebaseStatus?.configured ? 'Connected' : 'Pending Config'}
+                        </p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C]">
+                        <p className="text-white/55">Backend Admin Verifier</p>
+                        <p className="font-mono font-bold text-white mt-0.5">
+                          {firebaseStatus?.adminVerifierReady ? 'Ready (verifyIdToken)' : 'Uninitialized'}
+                        </p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C] sm:col-span-2">
+                        <p className="text-white/55">Firebase Project · Auth Domain</p>
+                        <p className="font-mono text-white mt-0.5 break-all">
+                          {firebaseStatus?.projectId || 'Not configured'} ·{' '}
+                          {firebaseStatus?.authDomain || 'N/A'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="p-3.5 rounded-xl bg-[#120015] border border-[#37003C] text-[11px] text-white/75 space-y-1.5 leading-relaxed">
+                      <p className="font-semibold text-[#00FF85]">
+                        Firebase Console Production Checklist
+                      </p>
+                      <p>1. Authentication &rarr; Sign-in method: enable Email/Password, Google, and Phone (SMS requires Blaze plan + test numbers).</p>
+                      <p>2. Authentication &rarr; Settings &rarr; Authorized domains: verify production Run domain + localhost.</p>
+                      <p>3. App Check: register reCAPTCHA v3 / Play Integrity for abuse protection.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-3">
+                  <h2 className="text-sm font-bold text-white">
+                    Recent Failed Sign-Ins &amp; Security Alerts (Privacy-Safe)
+                  </h2>
+                  {(authAnalytics?.recentFailuresAndAlerts || []).length === 0 ? (
+                    <p className="text-xs text-white/60">
+                      No failed authentication events or security lockouts recorded.
+                    </p>
+                  ) : (
+                    <div className="max-h-72 overflow-y-auto space-y-2">
+                      {(authAnalytics?.recentFailuresAndAlerts || []).map((evt) => (
+                        <div
+                          key={evt.id}
+                          className="p-3 rounded-xl bg-[#120015] border border-[#37003C] flex flex-wrap items-center justify-between gap-2 text-xs"
+                        >
+                          <div>
+                            <span className="font-mono text-[#FFB3CA] font-semibold">
+                              {evt.eventType}
+                            </span>
+                            <span className="text-white/65 ml-2">
+                              {evt.deviceSummary} · IP {evt.ipMasked} · {evt.providerId}
+                            </span>
+                          </div>
+                          <span className="text-white/55">
+                            {evt.reason || 'blocked'} · {new Date(evt.createdAt).toLocaleString()}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -1352,7 +1826,14 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                 </div>
 
                 <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-3">
-                  <h2 className="text-sm font-bold text-white">Full Security &amp; Governance Audit Trail</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-bold text-white">
+                      Full Security &amp; Governance Audit Trail ({auditTotal})
+                    </h2>
+                    <span className="text-[11px] text-white/55">
+                      MFA Gate: Scrypt PIN + SQLite rate limit (WebAuthn/TOTP planned)
+                    </span>
+                  </div>
                   <div className="max-h-96 overflow-y-auto space-y-2">
                     {auditLogs.map((log) => (
                       <div
@@ -1366,12 +1847,52 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                           </span>
                         </div>
                         <p className="text-white/85 mt-1">{log.details}</p>
-                        <p className="text-[11px] text-white/50 mt-0.5">By {log.actorEmail}</p>
+                        <div className="text-[11px] text-white/50 mt-1 flex flex-wrap items-center gap-2">
+                          <span>By {log.actorEmail}</span>
+                          {log.actorRole && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#37003C]/80 text-[#00FF85] font-mono text-[10px] uppercase">
+                              {log.actorRole}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#37003C] text-xs text-white/70">
+                    <span>
+                      Showing {auditTotal === 0 ? 0 : auditOffset + 1}–{Math.min(auditOffset + auditLogs.length, auditTotal)} of {auditTotal} events
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={auditOffset === 0 || loadingData}
+                        onClick={() => setAuditOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
+                        className="px-3 py-1.5 rounded-lg border border-[#37003C] bg-[#120015] text-white/85 disabled:opacity-40 cursor-pointer"
+                      >
+                        Previous
+                      </button>
+                      <button
+                        type="button"
+                        disabled={auditOffset + PAGE_SIZE >= auditTotal || loadingData}
+                        onClick={() => setAuditOffset((prev) => prev + PAGE_SIZE)}
+                        className="px-3 py-1.5 rounded-lg border border-[#37003C] bg-[#120015] text-white/85 disabled:opacity-40 cursor-pointer"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
+            )}
+            {(activeTab === 'ecosystem_flags' ||
+              activeTab === 'integrations_api' ||
+              activeTab === 'incidents_research' ||
+              activeTab === 'data_quality') && (
+              <DeveloperEcosystemTabs
+                section={activeTab}
+                institutions={institutions}
+                onBanner={setActionBanner}
+              />
             )}
           </>
         )}

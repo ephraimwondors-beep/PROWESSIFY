@@ -1,0 +1,2101 @@
+# PROWESSIFY: 100 NEW FEATURES EXPANSION PROMPT
+
+## PROJECT OBJECTIVE
+
+I want to significantly expand PROWESSIFY by introducing 100 new capabilities that are not already implemented in the existing application.
+
+PROWESSIFY is intended to become a comprehensive learner-development ecosystem. It should help learners understand how they learn, acquire knowledge, develop intellectual abilities, discover opportunities, make informed decisions, solve real-world problems and prepare for life beyond formal education.
+
+The platform should not become another ordinary school management system, digital report card or collection of AI-generated summaries.
+
+Its central purpose is to help individuals recognise their potential, understand their current abilities, identify opportunities for improvement and progressively become more capable.
+
+The features below are intended to expand the platform beyond its existing academic records, portfolios, goals, habits, mentorship, study circles, career guidance, AI tutoring, challenges and analytics.
+
+## STRICT IMPLEMENTATION INSTRUCTIONS
+
+Before implementing anything:
+
+1. Inspect the entire existing repository.
+2. Identify which proposed capabilities already exist, even partially.
+3. Do not recreate existing features under different names.
+4. Identify existing components, database tables, API routes and reusable services.
+5. Determine which features require new database models, backend endpoints, frontend interfaces or external integrations.
+6. Identify dependencies between features.
+7. Prepare a phased implementation plan.
+8. Preserve the existing branding, visual identity, navigation structure and two distinct application experiences.
+
+The two experiences must remain separate:
+
+- **General application:** Students, parents, teachers and school administrators.
+- **Developer console:** Private platform-owner environment for managing the wider PROWESSIFY ecosystem.
+
+Do not expose developer-only tools to ordinary users.
+
+Every new feature must have a genuine working implementation. Do not create buttons that do nothing, static demonstrations presented as functional features, fake AI functionality or sample data presented as real information.
+
+Where a feature requires external services, explain the required integration and provide a functional configuration pathway.
+
+Prioritise security, privacy, accessibility, mobile responsiveness and reliable data persistence.
+
+---
+
+# CATEGORY 1: INTELLIGENT LEARNING AND KNOWLEDGE ACQUISITION
+
+## FEATURE 01: Adaptive Learning Path Engine
+
+Develop an intelligent system that creates personalised learning pathways for individual students based on their existing knowledge, educational level, learning objectives and demonstrated understanding.
+
+Unlike a conventional study timetable, this system should determine the sequence in which a learner should acquire knowledge. For example, a student struggling with algebraic equations may need to strengthen their understanding of fractions, integers and mathematical operations before attempting more advanced algebra.
+
+The engine should identify prerequisite concepts, organise them into manageable learning stages and recommend the next concept to study. It should continuously update the pathway as the student completes exercises and demonstrates understanding.
+
+Allow learners to see their pathway visually, including completed concepts, concepts currently being studied, prerequisites and upcoming learning objectives.
+
+Teachers should be able to review and recommend adjustments. The student must also retain control over their learning objectives.
+
+The system should explain why a particular concept is being recommended rather than simply presenting an unexplained list of topics.
+
+## FEATURE 02: Spaced Repetition Learning System
+
+Introduce a scientifically informed revision system that helps learners retain knowledge over extended periods.
+
+Students should be able to create revision cards from their learning materials, notes, questions and completed lessons. The system should schedule reviews according to how well the learner remembers each concept.
+
+A concept remembered easily should appear less frequently, while concepts repeatedly forgotten should return sooner.
+
+Allow learners to indicate whether they found a question easy, difficult or impossible. Use these responses alongside actual answers to calculate suitable revision intervals.
+
+Include revision sessions that combine older material with recently acquired knowledge.
+
+The platform should track retention over time and distinguish between short-term performance and longer-term knowledge retention.
+
+Students should receive recommendations about which concepts deserve revision before examinations.
+
+Make the system useful for subjects involving definitions, formulas, historical events, scientific concepts, vocabulary and other information that benefits from repeated retrieval.
+
+## FEATURE 03: Personal Knowledge Library
+
+Build a private knowledge-management environment where learners can collect and organise information they encounter during their educational journey.
+
+Students should be able to save explanations, useful articles, research findings, definitions, mathematical formulas, diagrams, links, personal discoveries and important learning resources.
+
+Allow information to be organised into notebooks, subject collections, topics and custom categories.
+
+Include tagging, search, filtering and the ability to connect related knowledge entries.
+
+A student studying biology, for example, should be able to connect notes about cells, genetics, evolution and human physiology.
+
+Introduce a relationship view that visually displays connections between saved concepts.
+
+Allow students to transform selected library entries into revision cards or practice questions.
+
+The library should become a persistent personal knowledge environment rather than another temporary notes page.
+
+Ensure students can export their information and retain ownership of their saved material.
+
+## FEATURE 04: Interactive Concept Explainer
+
+Create an interactive explanation engine that helps students understand difficult concepts through multiple representations.
+
+When a student selects a concept, the system should offer explanations at different complexity levels, beginning with an intuitive explanation and progressing towards more advanced academic treatment.
+
+For mathematical concepts, include worked examples, visual representations and step-by-step reasoning.
+
+For scientific concepts, use diagrams, processes and real-world analogies.
+
+For abstract concepts, introduce practical comparisons and scenarios.
+
+Students should be able to ask follow-up questions about individual parts of an explanation.
+
+The system should identify when a learner appears confused and attempt a different explanation rather than simply repeating the same answer.
+
+Include an explanation history so students can revisit previous discussions.
+
+The feature should support curriculum-appropriate explanations while allowing curious learners to explore concepts beyond their current educational level.
+
+## FEATURE 05: Intelligent Question Generator
+
+Build a question-generation engine that creates educational exercises from selected subjects, topics, learning objectives and difficulty levels.
+
+Students should be able to request multiple-choice questions, structured questions, short-answer exercises, numerical problems, essays and practical scenarios.
+
+The engine should generate questions with answer keys, explanations and marking criteria.
+
+Questions should be mapped to specific concepts and intended learning outcomes.
+
+Introduce controls for question difficulty, question quantity and examination format.
+
+Allow teachers to create question collections for their classes and review generated questions before assigning them.
+
+Avoid generating ambiguous questions or incorrect answer keys. Every generated question should undergo validation where technically possible.
+
+The system should clearly distinguish AI-generated questions from officially approved examination material.
+
+## FEATURE 06: Knowledge Prerequisite Detector
+
+Introduce a system that identifies missing foundational knowledge that may be preventing a learner from understanding more advanced material.
+
+Instead of merely reporting that a student performed poorly in a topic, the system should investigate the underlying concepts.
+
+For example, difficulty with simultaneous equations may originate from weaknesses in substitution, negative numbers or basic algebraic manipulation.
+
+The system should generate short diagnostic exercises designed to identify these prerequisite gaps.
+
+It should then present the findings as a concept dependency map.
+
+Teachers should be able to inspect the evidence supporting each identified gap.
+
+Do not automatically label a student as incapable of understanding a subject. The purpose is to identify specific knowledge that can be strengthened.
+
+The system should distinguish between a confirmed weakness, a possible weakness and insufficient evidence.
+
+## FEATURE 07: Interactive Mathematical Workspace
+
+Create a dedicated mathematical environment where learners can solve mathematical problems through interactive steps.
+
+Students should be able to enter equations, perform calculations, construct graphs and work through mathematical expressions.
+
+The system should analyse the learner's working process rather than only checking the final answer.
+
+When an error occurs, explain the mathematical rule that was incorrectly applied.
+
+Include support for algebra, geometry, trigonometry, calculus and other mathematical topics according to the learner's educational level.
+
+Introduce graph plotting, equation manipulation and visual demonstrations.
+
+Allow students to save completed solutions in their Personal Knowledge Library.
+
+Teachers should be able to review submitted working steps and identify common errors.
+
+The workspace should encourage mathematical reasoning rather than encourage students to copy answers generated by AI.
+
+## FEATURE 08: Reading Comprehension Laboratory
+
+Develop an environment dedicated to improving reading comprehension and information-processing abilities.
+
+Students should be presented with passages of varying complexity, followed by questions that evaluate understanding.
+
+Assess different comprehension dimensions, including identifying main ideas, interpreting evidence, understanding vocabulary from context, recognising assumptions and drawing conclusions.
+
+Introduce exercises involving summaries, inference, critical interpretation and identifying inconsistencies.
+
+Allow learners to highlight passages and connect their answers to supporting evidence.
+
+The system should explain why an answer is correct or incorrect.
+
+Track development across different text types, including scientific writing, literature, news articles and academic passages.
+
+The feature should measure demonstrated comprehension rather than simply measuring reading speed.
+
+## FEATURE 09: Writing Development Laboratory
+
+Create an environment where students can develop structured writing abilities.
+
+Support different writing forms, including argumentative essays, descriptive writing, reports, research summaries, reflective writing and formal communication.
+
+Students should be able to submit drafts and receive feedback on organisation, clarity, coherence, grammar, vocabulary and argument development.
+
+The system should identify weak arguments, unsupported claims, repetition and unclear explanations.
+
+Allow students to compare successive drafts and understand how their writing has improved.
+
+Include a writing rubric that can be customised by teachers.
+
+Do not simply rewrite every submitted essay automatically. The system should explain problems and teach the learner how to correct them.
+
+Include opportunities for students to practise writing without AI assistance so that genuine independent writing ability can be evaluated.
+
+## FEATURE 10: Scientific Reasoning Laboratory
+
+Introduce an interactive environment for developing scientific thinking.
+
+Students should practise identifying variables, constructing hypotheses, interpreting experimental results and drawing conclusions from evidence.
+
+Provide virtual experiments involving scientific concepts where suitable.
+
+For example, students could investigate how changing temperature affects a simulated chemical reaction or how different variables influence the motion of an object.
+
+Allow learners to change experimental parameters and observe the consequences.
+
+Include questions that ask students to explain what happened and why.
+
+Track scientific reasoning abilities separately from memorised scientific knowledge.
+
+The system should distinguish between simulated experiments and actual physical laboratory experiments.
+
+Teachers should be able to assign investigations and assess students' reasoning processes.
+
+---
+
+# CATEGORY 2: ASSESSMENT, DIAGNOSTICS AND INTELLECTUAL DEVELOPMENT
+
+## FEATURE 11: Diagnostic Assessment Centre
+
+Create a central assessment environment that evaluates a learner's existing understanding before they begin studying a new topic.
+
+The system should generate short diagnostic assessments based on selected subjects and concepts.
+
+Unlike ordinary examinations, these assessments should aim to discover what the student already understands and where their knowledge becomes incomplete.
+
+Questions should progress through different levels of difficulty.
+
+When a student answers incorrectly, the system should identify the likely concept involved and recommend further diagnostic questions.
+
+Results should produce a detailed knowledge profile.
+
+Teachers should be able to use these findings to plan appropriate instruction.
+
+Students should understand that diagnostic assessments are not final judgments of their intelligence or potential.
+
+## FEATURE 12: Critical Thinking Assessment
+
+Develop an assessment environment focused on evaluating reasoning rather than memorisation.
+
+Present learners with arguments, scenarios, claims, conflicting information and unfamiliar problems.
+
+Ask students to identify assumptions, evaluate evidence, recognise logical fallacies and construct justified conclusions.
+
+The system should analyse the quality of reasoning demonstrated in the student's response.
+
+Include explanations showing how different reasoning approaches compare.
+
+Create a progression of exercises that gradually introduces more complicated arguments and less obvious assumptions.
+
+Allow teachers to inspect submitted responses and provide human evaluations.
+
+The platform should avoid claiming to measure someone's entire intelligence through a short assessment.
+
+Instead, it should report specific demonstrated reasoning behaviours and opportunities for development.
+
+## FEATURE 13: Problem-Solving Ability Evaluator
+
+Build an environment that evaluates how students approach unfamiliar problems.
+
+Students should receive problems that cannot always be solved by recalling a memorised formula or definition.
+
+They should be encouraged to identify the problem, determine available information, consider possible strategies, test solutions and evaluate outcomes.
+
+The platform should capture intermediate steps where possible.
+
+Introduce multiple valid approaches to the same problem.
+
+Provide feedback about strategy selection, logical consistency and efficient use of information.
+
+Create a history of completed problems that allows learners to observe changes in their approach over time.
+
+Teachers should be able to assign problem-solving exercises relevant to their subjects.
+
+The system should reward sound reasoning even when a student makes a minor calculation error.
+
+## FEATURE 14: Metacognitive Awareness Assessment
+
+Introduce a feature that helps learners understand how accurately they judge their own knowledge.
+
+Before answering selected questions, students should indicate how confident they are in their answer.
+
+After receiving feedback, the platform should compare confidence with actual performance.
+
+This can reveal patterns such as overconfidence, underconfidence or uncertainty about familiar material.
+
+The system should present these findings constructively.
+
+For example, a learner who frequently gives correct answers but reports very low confidence may benefit from exercises that strengthen confidence calibration.
+
+A learner who is consistently highly confident in incorrect answers may need more practice checking assumptions.
+
+The feature should not label students as arrogant, unintelligent or incapable.
+
+Its purpose is to develop self-awareness, realistic judgment and better learning decisions.
+
+## FEATURE 15: Transfer of Knowledge Assessment
+
+Develop an assessment system that determines whether learners can apply concepts in unfamiliar situations.
+
+A student may understand a formula in a textbook but struggle to recognise when the same principle applies in a practical scenario.
+
+Present questions that require applying previously learned ideas in new contexts.
+
+For example, mathematical ratios could be applied to budgeting, construction measurements, scientific experiments or business calculations.
+
+Track the learner's ability to recognise underlying principles across different scenarios.
+
+Provide explanations showing which previously learned concepts were relevant.
+
+This feature should distinguish between memorising an answer and understanding a transferable principle.
+
+The results should help teachers identify whether students need more contextual practice.
+
+## FEATURE 16: Cognitive Skills Practice Centre
+
+Create a structured environment for practising specific intellectual skills.
+
+Include exercises involving pattern recognition, logical sequencing, spatial reasoning, numerical reasoning, verbal reasoning and analytical interpretation.
+
+Each exercise should have clear instructions and appropriate difficulty levels.
+
+The system should track performance across different exercise categories without pretending that short online exercises establish a complete psychological intelligence profile.
+
+Introduce progressively challenging tasks and explanations of relevant strategies.
+
+Allow learners to practise voluntarily or complete teacher-assigned exercises.
+
+Results should show performance trends and identify exercise types where the learner may benefit from additional practice.
+
+Make the experience educational, accessible and suitable for different age groups.
+
+## FEATURE 17: Error Analysis and Learning Journal
+
+Build a structured environment where students can record mistakes and understand the reasons behind them.
+
+When students answer an exercise incorrectly, they should be able to save the question and explain what they found difficult.
+
+Introduce error categories such as conceptual misunderstanding, calculation error, misreading instructions, incomplete reasoning and careless execution.
+
+Allow learners to record the correction and what they learned.
+
+The system should identify recurring error patterns across subjects.
+
+For example, repeated mistakes involving negative numbers may indicate a foundational concept that deserves attention.
+
+Teachers should be able to review selected learning journals where appropriate permissions exist.
+
+The objective is to transform mistakes into useful learning evidence rather than treating them as permanent failures.
+
+## FEATURE 18: Examination Readiness Evaluator
+
+Create a preparation environment that estimates how ready a learner is for a specific examination.
+
+Students should select an examination, subject, topics and expected examination date.
+
+The system should evaluate their knowledge using practice assessments and existing verified performance data.
+
+Present readiness by topic rather than relying on one overall percentage.
+
+Identify areas where the learner has demonstrated consistent understanding and areas requiring more revision.
+
+Include uncertainty indicators when insufficient evidence is available.
+
+Allow students to simulate examination conditions.
+
+The system must clearly explain that readiness estimates are not guarantees of actual examination results.
+
+Where official examination structures are available, allow teachers or administrators to configure the appropriate format.
+
+## FEATURE 19: Learning Difficulty Pattern Monitor
+
+Introduce an educational pattern-monitoring system that helps identify recurring learning obstacles.
+
+It should examine observable patterns such as repeated errors, incomplete exercises, inconsistent understanding and difficulty progressing through prerequisite concepts.
+
+The system may recommend that a teacher review a particular learning area.
+
+It must not diagnose ADHD, dyslexia, autism or any other medical or psychological condition.
+
+All observations should be evidence-based and presented as educational indicators rather than medical conclusions.
+
+Students and authorised guardians should receive appropriate explanations of what information is being observed.
+
+Teachers should be able to add human observations and record whether recommended support was useful.
+
+The system should prioritise early educational support without attaching permanent labels to learners.
+
+## FEATURE 20: Learning Progress Experiment Centre
+
+Allow students to conduct personal learning experiments to discover which study approaches produce better results.
+
+For example, a student could compare learning through worked examples, practice questions, reading or visual explanations.
+
+The platform should help the learner define a learning objective, choose an approach and evaluate their performance afterwards.
+
+Record the duration, task difficulty, assessment results and subjective experience.
+
+Provide comparisons across multiple attempts.
+
+The system should avoid claiming that a short experiment proves a universal learning style.
+
+Instead, it should help learners understand which methods appear useful for particular subjects and tasks.
+
+Students should be able to retain their experiment history and use the findings to make informed learning decisions.
+
+---
+
+# CATEGORY 3: REAL-WORLD APPLICATION AND PRACTICAL INTELLIGENCE
+
+## FEATURE 21: Real-World Problem Database
+
+Create a searchable database of authentic problems that students can investigate and attempt to solve.
+
+Organise challenges around areas such as education, technology, business, environment, public services, health systems, transport and community development.
+
+Each problem should include background information, context, available evidence, constraints and possible objectives.
+
+Students should be encouraged to investigate before proposing solutions.
+
+Allow teachers to assign problems individually or to groups.
+
+Include age-appropriate and location-relevant scenarios.
+
+For Kenyan learners, examples could include public transport efficiency, access to educational resources, waste management and financial inclusion.
+
+The platform should distinguish real documented problems from fictional learning scenarios.
+
+## FEATURE 22: Project-Based Learning Studio
+
+Introduce a structured environment for developing complete projects from an initial idea to a finished outcome.
+
+Students should define a problem, research possible solutions, create a plan, document progress, develop a prototype and present their results.
+
+Provide dedicated sections for objectives, research, design decisions, implementation, testing and reflection.
+
+Allow students to upload files, images, documents and other project evidence.
+
+Introduce milestones and project review stages.
+
+Teachers should be able to evaluate the quality of the process rather than only the final presentation.
+
+Students should be able to convert completed projects into professional portfolio entries.
+
+This must be a full project-development workspace, not another ordinary goal tracker.
+
+## FEATURE 23: Innovation and Invention Workspace
+
+Build a dedicated environment for learners who want to develop original ideas and inventions.
+
+Students should be able to describe a problem, propose an invention, identify its intended users and document how it might work.
+
+Include idea sketches, design notes, technical specifications, prototype records and testing observations.
+
+Allow students to compare multiple possible designs.
+
+Introduce structured prompts that encourage creativity and feasibility analysis.
+
+Students should be able to document failed prototypes and lessons learned.
+
+Teachers and mentors may review projects and provide feedback.
+
+Do not imply that submitting an idea automatically creates intellectual property protection.
+
+Include clear ownership and privacy settings for unpublished inventions.
+
+## FEATURE 24: Digital Simulation Laboratory
+
+Create a collection of interactive simulations that demonstrate real-world systems.
+
+Possible areas include economics, physics, environmental science, engineering, mathematics and business.
+
+Students should manipulate variables and observe how changes affect outcomes.
+
+For example, a learner could simulate the effect of price changes on demand, population growth on resource consumption or different forces on an object's motion.
+
+Each simulation should include objectives, explanations and questions.
+
+Allow students to save experiment results.
+
+Introduce teacher-configurable simulations for classroom activities.
+
+Simulations must be clearly identified as models that simplify reality.
+
+Where results depend on assumptions, display those assumptions.
+
+## FEATURE 25: Entrepreneurship Learning Environment
+
+Develop an environment where learners can explore how businesses are created and operated.
+
+Students should be able to develop a business idea, identify customers, define a value proposition and estimate costs and revenue.
+
+Include interactive exercises covering pricing, budgeting, market research, competition and business sustainability.
+
+Introduce fictional business scenarios in which students make decisions and observe simulated consequences.
+
+Allow learners to build a basic business plan.
+
+Teachers should be able to assign entrepreneurship projects.
+
+The system should explain business concepts without implying that simulations guarantee real-world business success.
+
+Include opportunities to connect entrepreneurship projects with the student's existing portfolio.
+
+## FEATURE 26: Financial Literacy Simulator
+
+Create a practical financial education environment.
+
+Teach students how to manage income, expenses, savings, borrowing, interest, inflation and financial risk.
+
+Include interactive scenarios involving monthly budgets, unexpected expenses, savings targets and financial decisions.
+
+Students should be able to experiment with different financial choices and observe their long-term consequences.
+
+Introduce age-appropriate learning pathways.
+
+For Kenyan learners, include examples involving Kenyan shillings, mobile money, bank accounts, common household expenses and local financial situations.
+
+Do not connect to real financial accounts or initiate transactions.
+
+The simulator should use clearly labelled fictional scenarios and help learners understand financial trade-offs.
+
+## FEATURE 27: Research Skills Laboratory
+
+Develop a guided environment for teaching students how to conduct research.
+
+Include problem formulation, research questions, source evaluation, evidence collection, data interpretation and conclusion writing.
+
+Students should be able to organise sources and record where information originated.
+
+Introduce lessons on identifying unreliable sources, unsupported claims and misleading statistics.
+
+Allow students to create research projects with documented methodologies.
+
+Teachers should be able to review research quality and provide feedback.
+
+AI may assist with explaining research methods, but must not invent sources or fabricate citations.
+
+Every external source should be traceable to its original publication.
+
+## FEATURE 28: Community Research and Observation Projects
+
+Allow learners to conduct structured investigations within their communities.
+
+Students could examine issues such as access to learning resources, local environmental conditions, transport challenges or community development.
+
+Provide tools for designing observation forms, collecting non-sensitive information and organising findings.
+
+Allow learners to produce reports and visualise collected data.
+
+Introduce teacher approval for projects involving external participants or fieldwork.
+
+The platform must protect the privacy of community members and avoid collecting unnecessary personal information.
+
+Students should be taught ethical research practices before conducting investigations.
+
+The feature should help connect classroom knowledge with actual community conditions.
+
+## FEATURE 29: Practical Skills Assessment Centre
+
+Create a system for recording and evaluating practical demonstrations.
+
+Unlike written academic assessments, this environment should focus on observable activities and demonstrated competence.
+
+Examples include laboratory procedures, presentations, coding demonstrations, technical work, design tasks and practical problem-solving.
+
+Allow teachers to create assessment rubrics containing specific criteria.
+
+Students should be able to submit supporting evidence, including recordings, photographs and written reflections where appropriate.
+
+Teachers should record their observations and provide feedback.
+
+Include the date, assessment criteria and assessor identity.
+
+The system should distinguish between self-reported competence and independently verified practical ability.
+
+## FEATURE 30: Work Experience and Career Exposure Tracker
+
+Develop a structured environment for recording actual exposure to professional environments.
+
+Students should be able to document job-shadowing experiences, workplace visits, internships, volunteering and professional interviews.
+
+Each experience should include the organisation, field, activities observed, skills learned and personal reflections.
+
+Allow an authorised mentor or organisation representative to confirm participation where appropriate.
+
+Introduce reflection questions that help students understand what they learned about a particular profession.
+
+The system should distinguish between exposure to a profession and formal professional qualifications.
+
+Allow students to connect relevant experiences to their existing portfolios.
+
+---
+
+# CATEGORY 4: DISCOVERY, OPPORTUNITIES AND FUTURE PREPARATION
+
+## FEATURE 31: Scholarship Discovery and Matching Engine
+
+Create a scholarship discovery system that helps learners identify funding opportunities relevant to their circumstances and educational ambitions.
+
+Allow users to specify their educational level, country, academic interests, preferred study destinations and funding requirements.
+
+The system should match learners with scholarships using published eligibility requirements.
+
+Each opportunity should display its source, deadline, funding coverage, application requirements and eligibility conditions.
+
+Introduce deadline reminders and application progress tracking.
+
+Do not invent scholarships or guarantee eligibility.
+
+Whenever possible, retrieve information directly from official scholarship providers.
+
+Students should be able to save opportunities and compare requirements.
+
+Include separate categories for local, regional and international scholarships.
+
+## FEATURE 32: University and College Discovery Centre
+
+Build a comprehensive institution-discovery environment.
+
+Students should be able to explore universities, colleges and other recognised educational institutions.
+
+Include information about courses, admission requirements, tuition costs, locations, learning environments and application procedures where reliable data is available.
+
+Allow students to compare institutions based on their own priorities.
+
+Introduce filters for country, field of study, education level and funding opportunities.
+
+For Kenyan learners, support exploration of Kenyan universities and TVET institutions alongside international institutions.
+
+Information should identify the source and last verification date.
+
+Do not fabricate admission requirements or present outdated information as current.
+
+## FEATURE 33: Course and Degree Comparison Engine
+
+Allow learners to compare different academic programmes before choosing a course.
+
+The comparison should include curriculum content, programme duration, entry requirements, likely career pathways, practical components and available specialisations.
+
+Students should be able to compare related courses offered by different institutions.
+
+For example, they could compare Computer Science, Software Engineering, Information Technology and Data Science.
+
+The platform should explain meaningful differences between programmes rather than simply ranking them.
+
+Allow students to save comparisons and discuss them with authorised guardians or teachers.
+
+All factual admission and programme information should be sourced from institutions or official publications.
+
+## FEATURE 34: Career Reality Explorer
+
+Create an environment that helps learners understand what different professions actually involve.
+
+Each career profile should explain common responsibilities, daily activities, required competencies, typical working environments and possible challenges.
+
+Include realistic descriptions of the skills required rather than relying on attractive job titles.
+
+Introduce short professional scenarios where learners experience the types of decisions associated with different occupations.
+
+Allow students to compare careers based on interests, working conditions and educational requirements.
+
+Where salary information is shown, identify the source, location and date.
+
+Do not promise employment outcomes or suggest that a particular career is guaranteed to suit a student.
+
+## FEATURE 35: Professional Skills Gap Mapper
+
+Build a system that compares a learner's demonstrated abilities with the requirements of selected professions or educational pathways.
+
+For example, a student interested in software engineering may need to explore programming, mathematical reasoning, communication, teamwork and problem-solving.
+
+The system should identify which competencies have evidence, which are developing and which have not yet been assessed.
+
+It should then recommend suitable learning experiences.
+
+Allow learners to compare multiple professional pathways.
+
+Avoid presenting missing evidence as proof that someone lacks a particular ability.
+
+The feature should be transparent about how professional requirements were obtained and should support regularly updated occupational information.
+
+## FEATURE 36: Career Day-in-the-Life Experiences
+
+Introduce interactive experiences that allow students to explore the typical activities of different professions.
+
+Each experience should present realistic workplace situations and ask the learner to make decisions.
+
+A student exploring engineering might investigate a design problem, while someone exploring journalism might verify information before preparing a report.
+
+The experiences should include explanations of professional responsibilities and common challenges.
+
+Allow students to explore different roles without committing to a career choice.
+
+Where possible, include authentic contributions from professionals.
+
+Clearly distinguish fictional simulations from interviews or verified professional accounts.
+
+## FEATURE 37: Apprenticeship and Internship Marketplace
+
+Create a controlled opportunities marketplace where learners can discover suitable internships, apprenticeships and supervised work-experience programmes.
+
+Organisations should be able to publish opportunities with descriptions, eligibility criteria, location, duration and application requirements.
+
+Students should be able to save opportunities and submit applications where the organisation has enabled that functionality.
+
+Introduce organisation verification and moderation before opportunities become publicly visible.
+
+Protect minors through age restrictions, guardian involvement and appropriate safeguarding procedures.
+
+Do not permit unverified organisations to collect sensitive student information.
+
+The system should clearly distinguish educational exposure opportunities from formal employment.
+
+## FEATURE 38: Competition and Olympiad Discovery Centre
+
+Create a searchable database of academic, technical, creative and innovation competitions.
+
+Include mathematics competitions, science fairs, programming contests, debate events, robotics challenges, writing competitions and other recognised opportunities.
+
+Each listing should provide eligibility criteria, registration information, deadlines and official sources.
+
+Allow learners to save competitions and track their preparation.
+
+Introduce a history of competitions entered and achievements earned.
+
+For Kenyan students, prioritise opportunities available within Kenya while also supporting regional and international competitions.
+
+Never invent competition announcements, prizes or registration links.
+
+## FEATURE 39: Professional Mentor Directory
+
+Build a searchable directory of verified professionals who are willing to offer educational guidance.
+
+Mentors should have profiles describing their professional background, areas of expertise, experience and availability.
+
+Students should be able to discover mentors based on their interests.
+
+Introduce moderation, identity verification and safeguarding processes.
+
+Communication should happen through controlled platform channels where appropriate.
+
+For minors, require guardian approval and suitable supervision.
+
+Mentors should not be able to access unrelated student records.
+
+Allow students to provide feedback on mentoring experiences while preventing public exposure of private information.
+
+## FEATURE 40: Future Pathway Scenario Planner
+
+Develop a tool that helps students explore multiple possible educational and career pathways.
+
+A learner could compare different routes to a desired profession, including alternative qualifications, educational institutions and professional specialisations.
+
+The platform should display possible sequences of decisions and the requirements associated with each route.
+
+Allow students to change assumptions and explore alternative plans.
+
+Include financial, geographical and educational considerations where reliable data is available.
+
+The system should not claim to predict a student's future.
+
+It should help learners understand that multiple routes may lead to similar opportunities and that changing direction is possible.
+
+---
+
+# CATEGORY 5: COMMUNICATION, COLLABORATION AND SOCIAL LEARNING
+
+## FEATURE 41: Collaborative Document Workspace
+
+Introduce a shared document environment where authorised students can work together on educational documents.
+
+Allow multiple participants to contribute to research notes, reports, project plans and presentations.
+
+Include revision history, comments and contribution records.
+
+Teachers should be able to review group work and provide feedback.
+
+Introduce permission controls for viewing, editing and sharing documents.
+
+Prevent unauthorised access between institutions.
+
+Where real-time collaboration is not technically available, implement a reliable alternative with version tracking.
+
+The feature should encourage meaningful collaboration rather than merely provide a public file-sharing area.
+
+## FEATURE 42: Structured Academic Discussion Forums
+
+Create moderated discussion spaces organised around subjects, educational topics and specific questions.
+
+Students should be able to ask questions, explain concepts and discuss different approaches to problems.
+
+Introduce threaded conversations, accepted explanations and teacher moderation.
+
+Allow users to report inappropriate content.
+
+Support institution-specific discussion spaces and broader public educational communities.
+
+Do not allow students to access private conversations or records belonging to others.
+
+Introduce mechanisms for identifying helpful contributions without turning discussions into popularity contests.
+
+The system should prioritise accurate explanations, constructive disagreement and respectful academic discussion.
+
+## FEATURE 43: Peer Explanation Exchange
+
+Build a system where students can voluntarily explain concepts to other learners.
+
+A student who understands a topic could submit an explanation, worked example or short educational presentation.
+
+Other students could review the explanation and ask follow-up questions.
+
+Introduce moderation and teacher verification where appropriate.
+
+Track educational contributions without assuming that popularity equals correctness.
+
+Allow students to earn recognition for accurate, helpful explanations.
+
+The platform should encourage learners to understand concepts deeply enough to explain them.
+
+It should also provide reporting mechanisms for incorrect or harmful explanations.
+
+## FEATURE 44: Group Project Contribution Analytics
+
+Introduce transparent contribution records for collaborative assignments.
+
+Track submitted work, documented revisions, assigned responsibilities and completed project activities.
+
+Allow group members to record agreed responsibilities.
+
+Teachers should be able to review the contribution history when assessing group work.
+
+Avoid reducing collaboration to a simplistic measure of typing activity or time spent online.
+
+Include peer reflections and teacher observations.
+
+Students should be able to dispute inaccurate contribution records.
+
+The feature should help identify unequal workloads while recognising that different roles may involve different types of contributions.
+
+## FEATURE 45: Student Research Publication Space
+
+Create a moderated environment where students can publish selected research projects and educational articles.
+
+Allow students to submit reports, experiments, essays and documented investigations.
+
+Introduce editorial review and teacher approval before publication.
+
+Each publication should include an author, date, subject category and supporting references.
+
+Allow readers to provide constructive feedback.
+
+Clearly distinguish student publications from peer-reviewed academic research.
+
+Introduce privacy settings for unpublished drafts and work involving sensitive information.
+
+The objective is to encourage research communication and give students experience sharing knowledge responsibly.
+
+## FEATURE 46: Academic Debate Arena
+
+Build a structured environment for educational debates.
+
+Teachers or moderators should be able to create debate topics, assign positions and define participation rules.
+
+Students should submit arguments supported by evidence.
+
+Introduce stages for opening statements, rebuttals, counterarguments and final conclusions.
+
+Evaluate argument quality, evidence use, logical consistency and respectful engagement.
+
+Do not reward students merely for agreeing with a particular viewpoint.
+
+Allow participants to reflect on what they learned from opposing arguments.
+
+Introduce moderation and safeguards for controversial topics.
+
+The platform should develop intellectual openness and evidence-based disagreement.
+
+## FEATURE 47: Cross-School Collaboration Network
+
+Allow approved institutions to organise collaborative educational activities.
+
+Schools could create joint research projects, competitions, academic discussions and supervised learning events.
+
+Introduce institution verification and administrative approval.
+
+Students should only participate in activities permitted by their institution and applicable safeguarding requirements.
+
+Provide shared workspaces for approved projects.
+
+Allow teachers to supervise cross-school participation.
+
+The system should protect institutional data and prevent unauthorised access to student records.
+
+This feature should help learners interact with peers beyond their immediate school environment.
+
+## FEATURE 48: Student Interest Communities
+
+Create moderated communities around educational interests rather than personal popularity.
+
+Examples include mathematics, programming, literature, entrepreneurship, environmental science, robotics, art and research.
+
+Students should be able to join communities, share resources and participate in organised discussions.
+
+Allow teachers and approved mentors to support communities.
+
+Introduce clear community guidelines and reporting tools.
+
+Students should control what information is visible to other members.
+
+The system should encourage constructive learning interactions without becoming an unrestricted social media platform.
+
+## FEATURE 49: Educational Event Registration System
+
+Create a system for publishing and managing educational events.
+
+Institutions and approved organisations should be able to publish workshops, lectures, seminars, exhibitions and competitions.
+
+Each event should include its organiser, schedule, location or online participation details, eligibility and registration requirements.
+
+Students should be able to register where permitted.
+
+Introduce attendance confirmation and post-event reflections.
+
+For minors, include appropriate guardian permissions and safeguarding controls.
+
+Do not publish unverified events as official opportunities.
+
+Allow organisers to manage participant lists without receiving unnecessary student information.
+
+## FEATURE 50: Student Feedback and Representation Platform
+
+Introduce a structured environment where learners can communicate educational concerns and suggestions to authorised institutional representatives.
+
+Students should be able to submit feedback about learning resources, teaching experiences, accessibility barriers and educational facilities.
+
+Allow anonymous feedback where appropriate and safe.
+
+Introduce categories, status tracking and institutional responses.
+
+School administrators should be able to identify recurring concerns without exposing individual students unnecessarily.
+
+Include moderation to prevent harassment and misuse.
+
+The platform should help institutions understand learner experiences and demonstrate how feedback is being addressed.
+
+---
+
+# CATEGORY 6: ACCESSIBILITY, INCLUSION AND EDUCATIONAL EQUITY
+
+## FEATURE 51: Multilingual Learning Content Translator
+
+Create a learning-content translation environment that supports multiple languages.
+
+Students should be able to request translations of educational explanations and selected learning materials.
+
+Support English and Kiswahili as important starting languages, with an architecture that can support additional languages.
+
+Preserve technical terminology and mathematical notation.
+
+Allow users to compare the original text with the translated version.
+
+Clearly identify machine-generated translations.
+
+Introduce review options for important educational content.
+
+Do not silently change the meaning of examination questions or official documents.
+
+The system should make learning more accessible without compromising the accuracy of educational information.
+
+## FEATURE 52: Text-to-Speech Learning Assistant
+
+Introduce a text-to-speech capability that reads selected educational content aloud.
+
+Students should be able to listen to explanations, instructions and supported learning materials.
+
+Include playback controls, reading speed and voice selection where supported.
+
+Highlight the currently spoken sentence or paragraph when technically possible.
+
+Allow students to continue following the text while listening.
+
+Support accessibility settings and different device environments.
+
+Do not automatically read confidential content aloud in shared environments.
+
+The feature should make educational information more accessible to learners who benefit from auditory presentation or have difficulty reading long passages.
+
+## FEATURE 53: Speech-to-Text Learning Input
+
+Allow students to provide selected educational responses using speech.
+
+The system should convert spoken answers into text that learners can review and edit before submission.
+
+Potential uses include brainstorming, reflective responses, language practice and answering selected questions.
+
+Clearly display the transcription so students can correct recognition errors.
+
+Support appropriate language configurations.
+
+Do not treat speech-recognition accuracy as a measure of intelligence or knowledge.
+
+Allow users to disable microphone access at any time.
+
+Recording and processing must follow appropriate privacy requirements.
+
+## FEATURE 54: Accessibility Preference Profiles
+
+Create a dedicated accessibility configuration environment.
+
+Allow learners to adjust text size, contrast, visual presentation, motion effects, keyboard navigation and other supported interface settings.
+
+Where technically feasible, include support for screen readers and alternative interaction methods.
+
+Allow students to save preferences across supported devices.
+
+Ensure accessibility settings are not unnecessarily visible to other students.
+
+Provide clear descriptions of available options.
+
+Do not infer a medical diagnosis from an accessibility preference.
+
+The platform should make accessibility a normal part of product design rather than a collection of hidden special features.
+
+## FEATURE 55: Low-Bandwidth Learning Mode
+
+Develop an environment designed for users with limited or unreliable internet access.
+
+Prioritise lightweight pages, compressed assets and reduced unnecessary network requests.
+
+Allow students to download authorised learning materials for offline access.
+
+Queue selected learning activities for later synchronisation.
+
+Clearly indicate which information has been saved locally and which has successfully synchronised.
+
+Resolve conflicts safely when the same information changes on multiple devices.
+
+Avoid downloading large media files automatically.
+
+The feature should make PROWESSIFY usable in areas where connectivity and data affordability are significant barriers.
+
+## FEATURE 56: Offline Learning and Synchronisation
+
+Extend offline support beyond basic page caching.
+
+Students should be able to complete selected exercises, review saved materials and draft responses without an active internet connection.
+
+Store pending changes securely on the device.
+
+Synchronise them when connectivity returns.
+
+Introduce conflict handling and clear sync-status indicators.
+
+Protect locally stored student information and provide secure logout behaviour.
+
+Do not claim that every platform feature works offline unless it genuinely does.
+
+Create a transparent list of supported offline capabilities.
+
+This feature should be designed for mobile users and environments where continuous internet access cannot be assumed.
+
+## FEATURE 57: Learning Resource Accessibility Checker
+
+Introduce a system that evaluates uploaded learning materials for common accessibility problems.
+
+Where technically possible, detect missing image descriptions, difficult-to-read formatting, low-contrast visual elements and inaccessible document structures.
+
+Provide recommendations for improving the material.
+
+Allow teachers to review and correct detected problems.
+
+Do not automatically declare a document fully accessible based on a superficial scan.
+
+Support common educational document formats where technically feasible.
+
+The system should encourage the creation of learning resources that can be used by students with different accessibility requirements.
+
+## FEATURE 58: Inclusive Learning Resource Recommendations
+
+Develop a recommendation system that helps learners find educational materials presented in different formats.
+
+For a selected concept, the platform could recommend a written explanation, a visual diagram, an audio explanation or an interactive exercise.
+
+Allow learners to choose which formats are useful to them.
+
+Recommendations should be based on the educational objective and actual available resources.
+
+Avoid permanently categorising students into fixed learning-style groups.
+
+The feature should provide flexibility and choice.
+
+Teachers should be able to review resources before recommending them to their classes.
+
+## FEATURE 59: Educational Resource Affordability Monitor
+
+Create a system that helps students identify free or affordable learning materials.
+
+Search approved sources for openly accessible textbooks, educational videos, tutorials, practice materials and reference resources.
+
+Where pricing information exists, show its source and verification date.
+
+Allow learners to filter by subject, language, educational level and access requirements.
+
+Prioritise legally accessible resources.
+
+Do not encourage piracy or provide unauthorised copies of copyrighted material.
+
+Include information about free educational programmes and publicly available resources.
+
+## FEATURE 60: Educational Equity Insights
+
+Develop an institutional analytics feature that helps authorised administrators identify unequal access to educational opportunities.
+
+Examples include differences in access to learning resources, participation in enrichment activities and availability of practical learning experiences.
+
+Use aggregated and appropriately protected data.
+
+Avoid publicly ranking individual students based on their socioeconomic circumstances.
+
+Do not infer sensitive personal characteristics without a lawful and necessary basis.
+
+Provide explanations of data limitations.
+
+The objective should be to help institutions identify barriers and improve access, not to stigmatise disadvantaged learners.
+
+---
+
+# CATEGORY 7: TEACHER, CLASSROOM AND INSTITUTIONAL INTELLIGENCE
+
+## FEATURE 61: Curriculum Mapping and Coverage Monitor
+
+Create a system that maps educational activities and assessments against official curriculum requirements.
+
+Teachers should be able to select a curriculum framework, subject, learning area and intended outcomes.
+
+The system should display which learning outcomes have been addressed, assessed or not yet covered.
+
+Allow institutions to customise curriculum structures where necessary.
+
+Introduce coverage reports for classes and academic periods.
+
+Clearly identify the source and version of the curriculum framework.
+
+Do not assume that completing an activity automatically proves mastery of the corresponding outcome.
+
+The feature should help teachers understand curriculum coverage and identify areas requiring further attention.
+
+## FEATURE 62: Lesson Resource Authoring Studio
+
+Build a dedicated environment where teachers can prepare structured learning resources.
+
+Support lesson explanations, instructional documents, diagrams, worked examples, discussion questions and classroom activities.
+
+Allow teachers to organise materials by subject, grade and learning outcome.
+
+Introduce preview and revision capabilities.
+
+Allow selected resources to be shared with authorised classes.
+
+AI may assist with drafting content, but teachers must retain control over publication.
+
+Include resource version history.
+
+The system should distinguish between teacher-created content, AI-assisted content and externally sourced material.
+
+## FEATURE 63: Classroom Questioning and Live Response System
+
+Introduce a classroom interaction tool where teachers can present questions and students can submit responses.
+
+Support multiple-choice questions, short answers, polls and selected mathematical exercises.
+
+Display aggregated responses in real time where connectivity permits.
+
+Allow teachers to identify common misunderstandings.
+
+Provide options for anonymous participation where appropriate.
+
+Do not expose individual student performance publicly by default.
+
+Store responses only where necessary and permitted.
+
+The feature should help teachers adjust instruction based on actual classroom understanding.
+
+## FEATURE 64: Assessment Rubric Builder
+
+Create a flexible rubric-design environment for teachers.
+
+Allow teachers to define assessment criteria, performance descriptions, achievement levels and weighting.
+
+Support different assessment types, including projects, presentations, practical demonstrations and written assignments.
+
+Introduce reusable rubric templates.
+
+Allow students to view assessment criteria before submitting work.
+
+Teachers should be able to record feedback against individual criteria.
+
+The platform should preserve the rubric used for each assessment so historical results remain understandable even if a template changes later.
+
+## FEATURE 65: Assignment Distribution and Submission Centre
+
+Develop a structured assignment-management environment.
+
+Teachers should be able to create assignments, define instructions, attach resources, specify deadlines and assign work to selected classes.
+
+Students should be able to submit responses and supporting documents.
+
+Introduce submission timestamps, revision handling and teacher feedback.
+
+Clearly indicate late, missing and successfully submitted work.
+
+Allow teachers to manage extensions where appropriate.
+
+Do not automatically assume that a late submission reflects a lack of motivation or ability.
+
+The feature should provide a reliable record of academic tasks and submissions.
+
+## FEATURE 66: Class Knowledge Gap Dashboard
+
+Create an aggregate dashboard that helps teachers identify concepts that many students are struggling to understand.
+
+Use assessment responses and diagnostic results to identify recurring difficulties.
+
+Display concept-level patterns rather than simply ranking students.
+
+Allow teachers to investigate the questions or concepts associated with each identified gap.
+
+Recommend possible revision activities.
+
+Protect individual student privacy and enforce institution-level permissions.
+
+The dashboard should distinguish between genuine class-wide patterns and conclusions based on small or incomplete samples.
+
+## FEATURE 67: Teaching Strategy Experiment Tracker
+
+Allow teachers to document and evaluate different instructional approaches.
+
+A teacher could compare the results of different teaching methods across suitable classes or learning periods.
+
+Record the teaching approach, learning objectives, assessment evidence and contextual factors.
+
+Allow teachers to reflect on what worked and what did not.
+
+Avoid claiming that simple before-and-after comparisons prove causation.
+
+Introduce optional sharing of anonymised teaching insights within an institution.
+
+The purpose is to support reflective teaching and evidence-informed improvement.
+
+## FEATURE 68: School Resource Management Centre
+
+Create an institutional environment for managing educational resources.
+
+Allow authorised administrators to record available laboratory equipment, library resources, digital devices and selected learning facilities.
+
+Track availability, allocation and maintenance requirements.
+
+Teachers should be able to request resources for specific educational activities.
+
+Introduce usage records and resource reports.
+
+Do not attempt to become a complete financial or enterprise resource planning system.
+
+Focus on resources directly relevant to educational delivery.
+
+The system should help schools understand whether learners have practical access to the resources needed for their education.
+
+## FEATURE 69: Institutional Programme Evaluation
+
+Build an environment for evaluating school-wide educational initiatives.
+
+Administrators should be able to define programmes, objectives, intended participants and expected outcomes.
+
+Record participation and relevant outcome measures.
+
+Introduce periodic reviews and evidence attachments.
+
+Allow administrators to compare programme objectives with actual implementation.
+
+Clearly distinguish correlation from demonstrated impact.
+
+Use aggregated information where possible.
+
+The feature should help schools evaluate whether initiatives are producing meaningful educational benefits.
+
+## FEATURE 70: Teacher Professional Learning Record
+
+Create a dedicated record of teachers' professional learning and development.
+
+Allow teachers to document training, workshops, certifications, research activities and professional learning experiences.
+
+Include supporting evidence and verification by authorised institutional representatives.
+
+Allow teachers to reflect on how new knowledge has influenced their instructional practices.
+
+Introduce private and institution-visible sections.
+
+Do not use the record as an automatic measure of teaching quality.
+
+The purpose is to support professional growth and provide an organised history of development.
+
+---
+
+# CATEGORY 8: DATA INTELLIGENCE, INSIGHTS AND MEASUREMENT
+
+## FEATURE 71: Personal Learning Timeline
+
+Create a chronological view of a student's educational development.
+
+Display important learning events such as completed assessments, acquired competencies, submitted research, completed projects and verified practical demonstrations.
+
+Allow students to filter the timeline by subject, activity type and time period.
+
+Each event should link to its underlying record.
+
+Introduce reflections that allow students to explain why an achievement or learning experience mattered.
+
+The timeline should preserve historical context instead of replacing old records with the latest values.
+
+Students should be able to export selected parts of their timeline.
+
+This feature should tell the story of development over time without becoming another dashboard of numerical scores.
+
+## FEATURE 72: Knowledge Retention Analytics
+
+Introduce a dedicated analytical system for evaluating how well learners retain previously acquired knowledge.
+
+Use repeated assessments, revision exercises and concept-level performance over time.
+
+Distinguish between immediate understanding and demonstrated retention after longer intervals.
+
+Identify concepts where performance remains stable and concepts where understanding appears to decline.
+
+Explain the amount of evidence supporting each conclusion.
+
+Avoid presenting retention as a perfect measurement of memory.
+
+Allow students and teachers to identify suitable revision priorities.
+
+## FEATURE 73: Skill Evidence Reliability Index
+
+Create an internal mechanism for evaluating the strength of evidence supporting a recorded skill.
+
+Evidence could include self-reported experience, submitted projects, teacher verification, practical demonstrations and external certifications.
+
+The system should describe the evidence type and its verification status.
+
+It should not confuse the amount of evidence with the actual level of competence.
+
+For example, a student may have substantial experience but limited formal documentation.
+
+Display clear explanations of how evidence strength is determined.
+
+Allow learners to improve their records by adding stronger supporting evidence.
+
+## FEATURE 74: Learning Consistency Analysis
+
+Develop an analytical system that examines patterns in learning activity across extended periods.
+
+Look for patterns such as regular engagement, interruptions, changes in activity and consistency across different subjects.
+
+Do not simply equate time spent online with learning quality.
+
+Use completed educational activities and demonstrated outcomes wherever possible.
+
+Provide understandable explanations and avoid shaming students for periods of inactivity.
+
+Allow learners to compare their own activity patterns over time.
+
+The objective is to help learners recognise circumstances associated with effective study and make informed adjustments.
+
+## FEATURE 75: Academic Performance Context Engine
+
+Create a system that adds context to academic performance information.
+
+For example, a score should be interpreted alongside assessment difficulty, subject, educational level, assessment type and previous performance.
+
+Allow teachers to record relevant assessment conditions.
+
+Where comparable information exists, present comparisons carefully.
+
+Do not assume that scores from different institutions or assessment systems are directly equivalent.
+
+Clearly identify missing information.
+
+The feature should prevent simplistic interpretations of grades and provide a more meaningful understanding of educational performance.
+
+## FEATURE 76: Development Evidence Graph
+
+Build a visual graph connecting learning activities, demonstrated competencies, projects and educational outcomes.
+
+For example, a student may complete a research project that demonstrates data analysis, communication, critical thinking and problem-solving.
+
+The graph should show the evidence supporting each connection.
+
+Allow students to explore how different experiences contribute to broader capabilities.
+
+Teachers should be able to review and verify selected connections.
+
+Do not create unsupported relationships merely because two records exist together.
+
+This feature should help learners understand how individual experiences contribute to broader development.
+
+## FEATURE 77: Longitudinal Development Comparison
+
+Allow students to compare their development across different academic periods or years.
+
+Include subject-level understanding, verified competencies, project experience and other relevant educational evidence.
+
+Focus on personal progression rather than comparisons with unrelated individuals.
+
+Allow users to select the dimensions they want to examine.
+
+Clearly distinguish improvements in recorded performance from improvements in actual underlying ability.
+
+Preserve historical records and calculation definitions so comparisons remain interpretable.
+
+The feature should help students understand long-term development rather than judging themselves by one examination or academic term.
+
+## FEATURE 78: Learning Opportunity Gap Detector
+
+Create a system that identifies areas where students may have limited opportunities to develop particular competencies.
+
+For example, a student may have strong theoretical knowledge but little access to practical experiments or project-based learning.
+
+Use available evidence to identify potential opportunity gaps.
+
+Allow schools to examine whether suitable resources or activities are available.
+
+Do not assume that missing records prove that a student has never experienced an activity.
+
+Present findings as possible gaps requiring confirmation.
+
+The feature should connect educational measurement with practical opportunities for development.
+
+## FEATURE 79: Evidence-Based Recommendation Explainer
+
+Introduce a transparency layer for recommendations generated throughout PROWESSIFY.
+
+Whenever the platform recommends a learning activity, resource or educational next step, explain why it was recommended.
+
+Show the relevant information used, the intended outcome and any important uncertainty.
+
+Allow students to indicate whether the recommendation was useful.
+
+Allow teachers to review recommendations where appropriate.
+
+Do not expose private information to users who are not authorised to see it.
+
+The system should help users understand and question automated recommendations rather than treating AI decisions as unquestionable conclusions.
+
+## FEATURE 80: Personal Development Report Builder
+
+Create a flexible report-generation environment for students.
+
+Allow learners to select educational periods, subjects, achievements, projects and competencies.
+
+Generate structured reports containing supporting evidence, reflections and development observations.
+
+Provide different formats for personal reflection, academic review, university applications and professional presentations.
+
+Allow students to review reports before exporting or sharing them.
+
+Do not automatically include private records or sensitive information.
+
+Every report should identify which information is verified and which is self-reported.
+
+The feature should provide more control over how students present their educational development.
+
+---
+
+# CATEGORY 9: ENGAGEMENT, MOTIVATION AND PERSONAL DEVELOPMENT
+
+## FEATURE 81: Personal Challenge Designer
+
+Allow students to create their own educational challenges.
+
+Examples could include solving a certain number of mathematics problems, reading a selected book, completing a research investigation or learning a new technical skill.
+
+Students should define the challenge, intended outcome and completion criteria.
+
+Allow them to document progress and attach evidence.
+
+Introduce optional sharing with teachers or peers.
+
+Unlike existing platform-wide challenges, this feature should be entirely learner-designed.
+
+Provide reflection questions after completion.
+
+The purpose is to encourage initiative and personal ownership of learning.
+
+## FEATURE 82: Intellectual Curiosity Explorer
+
+Create a discovery environment that introduces learners to interesting concepts beyond their current curriculum.
+
+Present connections between science, mathematics, technology, history, philosophy, economics and other disciplines.
+
+Allow users to explore unfamiliar subjects through short educational introductions.
+
+Include links to deeper learning resources.
+
+Students should be able to save discoveries to their Personal Knowledge Library.
+
+Avoid turning this into an endless entertainment feed.
+
+Prioritise educational substance, accuracy and opportunities for further exploration.
+
+The objective is to encourage curiosity beyond examination requirements.
+
+## FEATURE 83: Personal Reflection and Decision Journal
+
+Introduce a private environment for recording important educational decisions and reflections.
+
+Students should be able to document choices, expectations, concerns and outcomes.
+
+For example, a learner choosing between university programmes could record why they selected a particular direction.
+
+Later, they could revisit the decision and reflect on what they learned.
+
+Include optional structured reflection prompts.
+
+Keep entries private unless the student explicitly chooses to share them.
+
+Do not use private journal entries for public scoring or institutional rankings.
+
+The feature should encourage self-awareness and thoughtful decision-making.
+
+## FEATURE 84: Learning Milestone Celebration Archive
+
+Create a system that records meaningful learning milestones.
+
+Examples include completing a difficult concept sequence, finishing a research project, independently solving a complex problem or demonstrating a newly acquired practical ability.
+
+Allow students to attach evidence and personal reflections.
+
+Provide a chronological archive of milestones.
+
+Recognition should be based on meaningful educational progress rather than only high numerical scores.
+
+Allow students to choose which milestones are private and which may be shared.
+
+This feature should preserve important developmental achievements over time.
+
+## FEATURE 85: Educational Decision Simulator
+
+Build an environment where students can explore the possible consequences of educational decisions.
+
+For example, they could compare different subject combinations, learning pathways or professional qualifications.
+
+Present relevant requirements, possible costs, time commitments and alternative routes.
+
+Allow users to change assumptions and explore different scenarios.
+
+Use reliable information and clearly label estimates.
+
+Do not pretend to predict an individual's actual future.
+
+The feature should help students reason through complex choices and understand the trade-offs involved.
+
+## FEATURE 86: Personal Values and Interest Exploration
+
+Introduce structured activities that help students reflect on what they find meaningful and interesting.
+
+Explore preferences involving problem-solving, creativity, social contribution, independent work, collaboration, research and practical activities.
+
+Allow students to compare their responses with educational and professional opportunities.
+
+Do not permanently classify learners or treat questionnaire results as psychological diagnoses.
+
+Students should be able to revisit and update their responses.
+
+The objective is to support thoughtful self-exploration rather than force students into predetermined categories.
+
+## FEATURE 87: Digital Citizenship Learning Centre
+
+Develop a learning environment focused on responsible participation in digital spaces.
+
+Cover online privacy, cybersecurity awareness, misinformation, digital footprints, respectful communication, intellectual property and responsible AI use.
+
+Include interactive scenarios and practical exercises.
+
+Teach students how to identify suspicious messages, evaluate online claims and protect personal information.
+
+Allow teachers to assign learning modules.
+
+Introduce age-appropriate content.
+
+The platform should help learners become responsible digital citizens rather than simply teaching them how to use technology.
+
+## FEATURE 88: Media and Information Literacy Laboratory
+
+Create an environment for evaluating information encountered online.
+
+Students should practise distinguishing fact from opinion, identifying misleading headlines, evaluating sources and checking evidence.
+
+Introduce simulated examples of misinformation and manipulated information.
+
+Allow learners to explain why a source appears trustworthy or unreliable.
+
+Include exercises involving statistics, photographs and written claims.
+
+Do not automatically label controversial material as false without evidence.
+
+The objective is to develop careful information evaluation and independent judgment.
+
+## FEATURE 89: Independent Learning Project Planner
+
+Allow students to create educational projects outside formal school assignments.
+
+Examples include learning a programming language, building a website, studying a scientific topic or creating an artistic project.
+
+Provide structured sections for objectives, learning resources, practical activities and final outcomes.
+
+Students should be able to document progress and upload completed work.
+
+Allow optional teacher or mentor feedback.
+
+Keep independent projects separate from compulsory school assignments.
+
+This feature should encourage self-directed exploration and the development of interests that may not fit into formal curriculum structures.
+
+## FEATURE 90: Personal Learning Strategy Library
+
+Build a searchable library of educational strategies.
+
+Include techniques such as retrieval practice, worked examples, deliberate practice, self-explanation, interleaving and reflective learning.
+
+Each strategy should explain how it works, when it may be useful and how students can apply it.
+
+Include practical demonstrations rather than presenting unsupported motivational claims.
+
+Allow learners to save strategies and record their experiences using them.
+
+The library should explain that different strategies may be appropriate for different learning objectives.
+
+It should help students become more deliberate about how they approach learning.
+
+---
+
+# CATEGORY 10: PLATFORM ECOSYSTEM AND DEVELOPER CONSOLE EXPANSION
+
+## FEATURE 91: Verified Educational Content Marketplace
+
+Create a marketplace where approved educators, institutions and educational organisations can publish learning resources.
+
+Resources may include lesson materials, exercises, revision documents, research guides and interactive educational content.
+
+Allow users to search by subject, educational level, curriculum and language.
+
+Introduce content verification and moderation.
+
+Allow resource creators to manage versions and publication status.
+
+If paid resources are introduced later, ensure payment processing is implemented through a legitimate payment provider.
+
+Respect intellectual property and licensing requirements.
+
+Do not allow unverified users to publish misleading materials as official educational resources.
+
+## FEATURE 92: Institutional Integration Centre
+
+Develop a dedicated integration environment for connecting PROWESSIFY with approved external educational systems.
+
+Potential integrations include learning management systems, institutional student-information systems and authorised educational data providers.
+
+Support documented APIs and secure data exchange.
+
+Allow administrators to configure integrations and inspect connection status.
+
+Introduce synchronisation logs and error reporting.
+
+Prevent institutions from accessing data belonging to other organisations.
+
+Do not build integrations based on undocumented assumptions.
+
+Provide clear configuration instructions and an integration test environment.
+
+## FEATURE 93: Public Developer API and Documentation Portal
+
+Create a controlled API environment for approved developers and institutional partners.
+
+Provide documentation explaining available endpoints, authentication requirements, data structures and usage limits.
+
+Introduce API key management, revocation, scopes and rate limits.
+
+Provide a sandbox environment with fictional data.
+
+Include versioning and change notices.
+
+Never expose private student information through public endpoints.
+
+The developer console should allow the platform owner to manage approved integrations and monitor API usage.
+
+This feature should make PROWESSIFY extensible without compromising the privacy of its users.
+
+## FEATURE 94: Advanced Platform Analytics Centre
+
+Expand the private developer console with deeper platform-level analytics.
+
+Provide aggregated information about user activity, institutional adoption, feature usage, system performance and operational trends.
+
+Allow the platform owner to filter information by time period and institution where authorised.
+
+Introduce charts that distinguish actual recorded data from estimates.
+
+Do not expose individual student records unnecessarily.
+
+Include data-quality indicators and reporting limitations.
+
+The purpose is to help the platform owner understand how PROWESSIFY is being used and where improvements are needed.
+
+## FEATURE 95: Feature Flag and Controlled Rollout Manager
+
+Introduce a system for enabling and disabling selected platform capabilities without requiring a complete application deployment.
+
+The platform owner should be able to activate features for internal testing, selected institutions or broader user groups.
+
+Include rollout percentages where appropriate.
+
+Record who changed each configuration and when.
+
+Provide a rollback mechanism.
+
+Ensure disabled features cannot still be accessed through unprotected backend endpoints.
+
+Use this system to introduce new capabilities gradually and reduce the risk of widespread failures.
+
+## FEATURE 96: Platform Experiment and A/B Testing Centre
+
+Create a controlled experimentation environment for evaluating product changes.
+
+The platform owner should be able to define an experiment, specify the participating user groups and select measurable outcomes.
+
+For example, the platform could compare two interface designs to understand which helps students complete a learning activity more successfully.
+
+Introduce experiment status, duration and results.
+
+Avoid collecting unnecessary personal information.
+
+Do not run experiments that disadvantage students educationally or expose them to inappropriate risks.
+
+Record experiment assumptions and limitations.
+
+## FEATURE 97: Automated Data Quality Monitor
+
+Build a platform-level service that regularly checks for data-quality problems.
+
+Identify incomplete records, invalid references, duplicate entries, inconsistent relationships and unexpected data values.
+
+Generate reports for authorised administrators.
+
+Allow safe correction workflows where possible.
+
+Never automatically delete student records merely because they appear unusual.
+
+Introduce review and approval for potentially destructive corrections.
+
+The developer console should display data-quality trends and unresolved issues.
+
+The system should improve the reliability of analytics and reduce errors caused by inconsistent information.
+
+## FEATURE 98: System Incident and Status Management Centre
+
+Introduce a developer-console environment for managing operational incidents.
+
+Track service interruptions, API failures, database problems and external integration failures.
+
+Allow the platform owner to create incident records, document their impact and record resolution steps.
+
+Introduce severity levels and timestamps.
+
+Provide an internal status overview.
+
+Where a public status page is implemented, expose only information appropriate for users.
+
+Do not publish sensitive infrastructure details.
+
+The system should help the platform owner understand operational problems and communicate service availability responsibly.
+
+## FEATURE 99: Data Portability and Account Lifecycle Centre
+
+Develop comprehensive tools for users to manage their own data and account lifecycle.
+
+Allow eligible users to request exports of their personal information.
+
+Provide appropriate account-deactivation and deletion workflows.
+
+Introduce clear explanations of which information is retained for legitimate legal, security or operational reasons.
+
+Ensure student records are handled according to applicable privacy requirements.
+
+Require suitable authorisation for actions involving minors.
+
+Record completed requests and their status.
+
+The developer console should provide administrative oversight without allowing unrestricted access to private user information.
+
+## FEATURE 100: PROWESSIFY Research and Innovation Observatory
+
+Create a long-term innovation environment within the private developer console.
+
+Allow the platform owner to document research questions, product hypotheses, educational experiments and potential future capabilities.
+
+Introduce a structured repository of ideas, supporting evidence, technical feasibility assessments and development priorities.
+
+Allow ideas to move through stages such as proposed, researching, approved, prototyping, testing and released.
+
+Include links to relevant platform analytics and anonymised evidence where appropriate.
+
+The observatory should help PROWESSIFY evolve through documented research rather than random feature additions.
+
+It should also provide a place to evaluate emerging educational technologies, AI capabilities and new approaches to human development.
+
+---
+
+# IMPLEMENTATION STRATEGY
+
+Do not attempt to implement all 100 features in one uncontrolled operation.
+
+First, inspect the existing application and produce a feature-overlap report.
+
+For each proposed feature, classify it as:
+
+- New: no equivalent implementation exists.
+- Partial: some supporting functionality exists but the proposed capability is materially different or incomplete.
+- Existing: substantially implemented already.
+- Dependent: requires another feature or external integration first.
+- Not currently feasible: requires unavailable infrastructure, data or permissions.
+
+Do not implement features classified as Existing.
+
+For Partial features, identify exactly what is missing before extending them.
+
+## PHASE 1: FOUNDATION AND LEARNING INTELLIGENCE
+
+Prioritise:
+
+- Adaptive Learning Path Engine.
+- Spaced Repetition Learning System.
+- Personal Knowledge Library.
+- Interactive Concept Explainer.
+- Intelligent Question Generator.
+- Knowledge Prerequisite Detector.
+- Diagnostic Assessment Centre.
+- Critical Thinking Assessment.
+- Problem-Solving Ability Evaluator.
+- Error Analysis and Learning Journal.
+
+## PHASE 2: PRACTICAL INTELLIGENCE
+
+Prioritise:
+
+- Real-World Problem Database.
+- Project-Based Learning Studio.
+- Innovation and Invention Workspace.
+- Digital Simulation Laboratory.
+- Entrepreneurship Learning Environment.
+- Financial Literacy Simulator.
+- Research Skills Laboratory.
+- Community Research Projects.
+- Practical Skills Assessment Centre.
+- Work Experience Tracker.
+
+## PHASE 3: OPPORTUNITIES AND FUTURE PREPARATION
+
+Prioritise:
+
+- Scholarship Discovery.
+- University and College Discovery.
+- Course Comparison.
+- Career Reality Explorer.
+- Professional Skills Gap Mapper.
+- Apprenticeship and Internship Marketplace.
+- Competition and Olympiad Discovery.
+- Professional Mentor Directory.
+- Future Pathway Scenario Planner.
+
+## PHASE 4: COLLABORATION AND INCLUSION
+
+Prioritise:
+
+- Collaborative Document Workspace.
+- Academic Discussion Forums.
+- Peer Explanation Exchange.
+- Student Research Publication.
+- Academic Debate Arena.
+- Cross-School Collaboration.
+- Multilingual Learning Translation.
+- Text-to-Speech.
+- Speech-to-Text.
+- Low-Bandwidth and Offline Learning.
+
+## PHASE 5: INSTITUTIONAL INTELLIGENCE
+
+Prioritise:
+
+- Curriculum Mapping.
+- Lesson Resource Authoring.
+- Classroom Live Responses.
+- Assessment Rubric Builder.
+- Assignment Distribution.
+- Class Knowledge Gap Dashboard.
+- Teaching Strategy Experiment Tracker.
+- Institutional Programme Evaluation.
+- Teacher Professional Learning Record.
+
+## PHASE 6: MEASUREMENT AND PERSONAL DEVELOPMENT
+
+Prioritise:
+
+- Personal Learning Timeline.
+- Knowledge Retention Analytics.
+- Skill Evidence Reliability.
+- Learning Consistency Analysis.
+- Academic Performance Context.
+- Development Evidence Graph.
+- Longitudinal Development Comparison.
+- Learning Opportunity Gap Detector.
+- Evidence-Based Recommendation Explainer.
+- Personal Development Report Builder.
+
+## PHASE 7: PLATFORM ECOSYSTEM
+
+Prioritise:
+
+- Verified Educational Content Marketplace.
+- Institutional Integration Centre.
+- Public Developer API.
+- Advanced Platform Analytics.
+- Feature Flag Manager.
+- A/B Testing Centre.
+- Data Quality Monitor.
+- Incident Management Centre.
+- Data Portability Centre.
+- Research and Innovation Observatory.
+
+---
+
+# TECHNICAL REQUIREMENTS FOR ALL NEW FEATURES
+
+## 1. Architecture
+
+Use the existing React, TypeScript, Vite and Express architecture.
+
+Preserve the current database approach unless there is a demonstrated reason to change it.
+
+Create reusable services and components.
+
+Do not place all new functionality into one enormous React component.
+
+Separate business logic, API communication, database operations and interface components.
+
+## 2. Database
+
+Create appropriate database tables and relationships.
+
+Use safe schema migrations.
+
+Add indexes where useful.
+
+Use transactions for operations involving multiple related records.
+
+Preserve existing records and avoid destructive migrations.
+
+Ensure every student-owned record has appropriate ownership and access controls.
+
+## 3. Authentication and Permissions
+
+Every new API endpoint must enforce server-side authorisation.
+
+Students should only access their own private records and authorised shared information.
+
+Parents should only access information they are legitimately authorised to see.
+
+Teachers should only access students and classes within their authorised responsibilities.
+
+School administrators should remain within their institution.
+
+Platform-owner access must remain separate and protected.
+
+Do not rely on frontend visibility as a security mechanism.
+
+## 4. AI Integration
+
+Use the existing Gemini integration where appropriate.
+
+Do not introduce AI into features that can be implemented more reliably with ordinary application logic.
+
+For AI-powered features:
+
+- Validate inputs and outputs.
+- Keep API credentials on the server.
+- Minimise personal information sent to AI services.
+- Handle failed and malformed responses.
+- Provide uncertainty where appropriate.
+- Prevent AI-generated misinformation from being presented as verified fact.
+- Maintain reasonable usage and cost controls.
+- Protect against prompt injection.
+- Preserve human review where educational decisions require it.
+
+## 5. Privacy and Child Protection
+
+PROWESSIFY may handle information belonging to minors.
+
+Implement appropriate consent, safeguarding, access control and data-retention mechanisms.
+
+Consider the Kenyan Data Protection Act and other applicable requirements.
+
+Do not expose student profiles publicly by default.
+
+Do not collect sensitive information without a clearly justified purpose and appropriate safeguards.
+
+Do not introduce public leaderboards that expose private student information.
+
+## 6. User Interface
+
+Maintain the existing PROWESSIFY visual identity.
+
+Use the current design system and reusable components.
+
+Keep the student experience understandable and uncluttered.
+
+Do not add 100 new navigation buttons to the existing sidebar.
+
+Organise new features into logical sections, expandable workspaces and contextual actions.
+
+Ensure responsive behaviour on desktop, mobile and supported packaged applications.
+
+Provide loading, empty, success and error states.
+
+## 7. Testing
+
+Every implemented feature should include appropriate tests.
+
+Test:
+
+- Database operations.
+- API validation.
+- Authentication.
+- Role-based access.
+- Institution isolation.
+- Data ownership.
+- Error handling.
+- Important user workflows.
+- Mobile responsiveness where relevant.
+
+Do not claim a feature is complete simply because its interface renders.
+
+## 8. Documentation
+
+Document each feature's purpose, user roles, data requirements, dependencies and limitations.
+
+Update the project documentation.
+
+Include required environment variables and external service configuration.
+
+Document any manual setup required.
+
+---
+
+# FINAL EXPECTATION
+
+I want PROWESSIFY to evolve into a platform that helps learners answer important questions:
+
+- What do I actually understand?
+- What am I struggling to understand?
+- Why am I struggling with it?
+- What should I learn next?
+- How can I apply what I know?
+- What capabilities am I developing?
+- What opportunities are available to me?
+- What could I pursue in the future?
+- How can I demonstrate what I am capable of?
+- How am I progressing over time?
+
+Do not build features merely to increase the number of features in the application.
+
+Every addition must have a clear educational purpose, a genuine user benefit and a technically sound implementation.
+
+Most importantly, PROWESSIFY should never reduce a learner to a single score, rank or AI-generated judgment.
+
+It should help people discover, develop and demonstrate their potential.
+
+Begin by analysing the existing repository and producing the complete feature-overlap report. Then present the implementation roadmap, identify dependencies and begin implementing the highest-priority genuinely new features in manageable phases.
+
+Do not overwrite or replace the existing application.

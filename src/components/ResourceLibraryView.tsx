@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, CheckCircle2, Download, Plus, Search, Trash2 } from 'lucide-react';
+import { BookOpen, CheckCircle2, Download, Plus, Search, ShieldCheck, Trash2, Volume2 } from 'lucide-react';
 import { addLearningResource } from '../lib/apiClient';
+import { fetchResourceAccessibilityAudits } from '../lib/expansionApiClient';
 import { hapticError, hapticSelection, hapticSuccess } from '../lib/haptics';
-import type { LearningResource, UserRole } from '../types/prowessify';
+import type { LearningResource, ResourceAccessibilityAudit, UserRole } from '../types/prowessify';
 
 const OFFLINE_CACHE_KEY = 'prowessify_offline_resources_v1';
 
@@ -25,6 +26,7 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
   const [selectedResource, setSelectedResource] = useState<LearningResource | null>(null);
   const [offlineSavedIds, setOfflineSavedIds] = useState<string[]>([]);
   const [cachedResources, setCachedResources] = useState<LearningResource[]>([]);
+  const [auditMap, setAuditMap] = useState<Record<string, ResourceAccessibilityAudit>>({});
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [title, setTitle] = useState('');
@@ -53,6 +55,19 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
       // ignore local storage parse issues
     }
   }, []);
+
+  useEffect(() => {
+    if (isOffline) return;
+    fetchResourceAccessibilityAudits()
+      .then((list) => {
+        const next: Record<string, ResourceAccessibilityAudit> = {};
+        for (const a of list) next[a.resourceId] = a;
+        setAuditMap(next);
+      })
+      .catch(() => {
+        // non-blocking audit enrichment
+      });
+  }, [resources.length, isOffline]);
 
   const toggleOfflineSave = (resItem: LearningResource) => {
     const exists = offlineSavedIds.includes(resItem.id);
@@ -352,9 +367,25 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
                         <span>{item.subject}</span>
                         <span aria-hidden="true">·</span>
                         <span>{item.gradeBand}</span>
+                        {auditMap[item.id] && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-semibold text-[#047857]">
+                              {auditMap[item.id].isOpenOerFree ? 'Open OER · KES 0' : `KES ${auditMap[item.id].estimatedCostKes}`}
+                            </span>
+                          </>
+                        )}
                       </div>
                       <h3 className="text-base font-bold text-[#1D1D1F]">{item.title}</h3>
                       <p className="text-sm text-[#6E6E73] mt-1">{item.summary}</p>
+                      {auditMap[item.id] && (
+                        <p className="text-[11px] text-[#6E6E73] mt-1.5">
+                          Formats: {auditMap[item.id].multimodalFormats.join(', ')} ·{' '}
+                          {auditMap[item.id].issuesFound.length === 0
+                            ? 'Accessibility Verified'
+                            : `${auditMap[item.id].issuesFound.length} structure note(s)`}
+                        </p>
+                      )}
                     </button>
 
                     <button
@@ -394,19 +425,59 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
                     {selectedResource.curriculum} · {selectedResource.subject} ·{' '}
                     {selectedResource.gradeBand}
                   </div>
-                  {offlineSavedIds.includes(selectedResource.id) && (
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => toggleOfflineSave(selectedResource)}
-                      className="text-xs text-[#E90052] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      onClick={() => {
+                        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                          window.speechSynthesis.cancel();
+                          const utter = new SpeechSynthesisUtterance(
+                            `${selectedResource.title}. ${selectedResource.summary}. ${selectedResource.contentMarkdown}`
+                          );
+                          window.speechSynthesis.speak(utter);
+                        }
+                      }}
+                      className="text-xs text-[#047857] hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Remove
+                      <Volume2 className="w-3.5 h-3.5" />
+                      Listen
                     </button>
-                  )}
+                    {offlineSavedIds.includes(selectedResource.id) && (
+                      <button
+                        type="button"
+                        onClick={() => toggleOfflineSave(selectedResource)}
+                        className="text-xs text-[#E90052] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <h3 className="text-lg font-bold text-[#1D1D1F]">{selectedResource.title}</h3>
                 <p className="text-sm text-[#6E6E73]">{selectedResource.summary}</p>
+                {auditMap[selectedResource.id] && (
+                  <div className="p-3 rounded-xl bg-[#047857]/8 border border-[#047857]/20 text-xs space-y-1">
+                    <div className="flex items-center justify-between font-semibold text-[#047857]">
+                      <span className="inline-flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        Accessibility &amp; OER Audit
+                      </span>
+                      <span>
+                        {auditMap[selectedResource.id].isOpenOerFree ? 'Free Open OER (KES 0)' : `KES ${auditMap[selectedResource.id].estimatedCostKes}`}
+                      </span>
+                    </div>
+                    <p className="text-[#1D1D1F]/80">{auditMap[selectedResource.id].readabilitySummary}</p>
+                    <p className="text-[11px] text-[#6E6E73]">
+                      Multimodal Formats: {auditMap[selectedResource.id].multimodalFormats.join(' · ')}
+                    </p>
+                    {auditMap[selectedResource.id].issuesFound.length > 0 && (
+                      <p className="text-[11px] text-amber-800">
+                        Structure Audit: {auditMap[selectedResource.id].issuesFound.join('; ')}
+                      </p>
+                    )}
+                  </div>
+                )}
                 <div className="p-4 bg-[#F5F5F7] rounded-2xl text-sm text-[#1D1D1F] whitespace-pre-wrap leading-relaxed">
                   {selectedResource.contentMarkdown}
                 </div>

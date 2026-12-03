@@ -1,32 +1,55 @@
 import React, { useEffect, useState } from 'react';
+import type { ConfirmationResult } from 'firebase/auth';
 import {
   AlertTriangle,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
+  Check,
   CheckCircle2,
   Clock,
   Compass,
-  Download,
+  Eye,
+  EyeOff,
+  FileText,
   GraduationCap,
+  HeartHandshake,
   Home,
+  KeyRound,
   Lock,
   LogIn,
+  Mail,
   Monitor,
+  Moon,
   ShieldCheck,
   Smartphone,
+  Sparkles,
+  Sun,
   ThumbsUp,
   UserPlus,
   Users,
+  X,
 } from 'lucide-react';
 import {
+  fetchGuestExploreShowcase,
   fetchPublicImpact,
   fetchRoadmapVotes,
   listInstitutions,
+  recordAuthFunnelStage,
   toggleRoadmapVote,
+  type GuestExploreShowcase,
   type PublicImpactMetrics,
   type RegisterAccountInput,
 } from '../lib/apiClient';
+import {
+  firebaseApplyEmailVerificationCode,
+  firebaseConfirmPhoneOtp,
+  firebaseConfirmResetCode,
+  firebaseSendResetEmail,
+  firebaseStartPhoneSignIn,
+  firebaseVerifyResetCode,
+  isFirebaseConfigured,
+} from '../lib/firebase';
 import { hapticNav, hapticSelection } from '../lib/haptics';
 import type {
   AccessibilityMode,
@@ -35,34 +58,70 @@ import type {
   LearningStyleType,
   SupportedLanguage,
   TeacherLevel,
+  ThemePreference,
 } from '../types/prowessify';
 import { HolisticRadarChart } from './AnalyticsCharts';
 import { DownloadAppsPanel } from './PWAComponents';
 import heroAtelierImg from '../assets/images/hero_academic_atelier_1795900599757.jpg';
 import bentoStemImg from '../assets/images/bento_stem_prototype_1795900599638.jpg';
 
-export type PublicAccountCategory = 'student' | 'parent' | 'teacher' | 'school_admin';
+export type PublicAccountCategory =
+  | 'student'
+  | 'parent'
+  | 'teacher'
+  | 'school_admin'
+  | 'stakeholder';
 
 interface PublicAuthViewProps {
-  onLoginWithEmail: (email: string, password: string) => Promise<void>;
+  onLoginWithEmail: (email: string, password: string, rememberMe: boolean) => Promise<void>;
+  onLoginWithGoogle: (
+    rememberMe: boolean,
+    category?: PublicAccountCategory
+  ) => Promise<void>;
+  onLoginWithFirebaseToken: (
+    idToken: string,
+    rememberMe: boolean,
+    category?: PublicAccountCategory
+  ) => Promise<void>;
   onResetPassword: (email: string) => Promise<string>;
-  onRegister: (payload: RegisterAccountInput) => Promise<void>;
+  onRegister: (payload: RegisterAccountInput & { rememberMe?: boolean }) => Promise<void>;
   authError: string | null;
   busy: boolean;
   maintenanceMode?: boolean;
+  themeMode: ThemePreference;
+  onToggleTheme: () => void;
   onNavigateDeveloper: () => void;
+}
+
+function evaluatePasswordStrength(pw: string) {
+  const checks = {
+    minLength: pw.length >= 8,
+    hasLower: /[a-z]/.test(pw),
+    hasUpper: /[A-Z]/.test(pw),
+    hasNumber: /\d/.test(pw),
+    hasSymbol: /[^A-Za-z0-9]/.test(pw),
+  };
+  const score = Object.values(checks).filter(Boolean).length;
+  const label =
+    score <= 2 ? 'Weak' : score === 3 ? 'Fair' : score === 4 ? 'Good' : 'Strong';
+  return { checks, score, label };
 }
 
 export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
   onLoginWithEmail,
+  onLoginWithGoogle,
+  onLoginWithFirebaseToken,
   onResetPassword,
   onRegister,
   authError,
   busy,
   maintenanceMode = false,
+  themeMode,
+  onToggleTheme,
   onNavigateDeveloper,
 }) => {
-  const [mode, setMode] = useState<'welcome' | 'login' | 'register'>('welcome');
+  const [mode, setMode] = useState<'welcome' | 'login' | 'register' | 'action_link'>('welcome');
+  const [loginMethod, setLoginMethod] = useState<'email' | 'phone'>('email');
   const [category, setCategory] = useState<PublicAccountCategory | null>(null);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [publicImpact, setPublicImpact] = useState<PublicImpactMetrics | null>(null);
@@ -85,16 +144,100 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [stemImgFailed, setStemImgFailed] = useState(false);
 
-  // Login form
+  // Guest Explore & Legal Modals
+  const [showGuestModal, setShowGuestModal] = useState(false);
+  const [guestShowcase, setGuestShowcase] = useState<GuestExploreShowcase | null>(null);
+  const [guestLoading, setGuestLoading] = useState(false);
+  const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
+
+  // Login form & Phone OTP & Password Reset modal
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [phoneNumberInput, setPhoneNumberInput] = useState('');
+  const [phoneConfirmation, setPhoneConfirmation] = useState<ConfirmationResult | null>(null);
+  const [phoneOtpCode, setPhoneOtpCode] = useState('');
+  const [phoneResendCooldown, setPhoneResendCooldown] = useState(0);
+  const [phoneAuthBusy, setPhoneAuthBusy] = useState(false);
+  const [phoneAuthError, setPhoneAuthError] = useState<string | null>(null);
+
   const [resetNotice, setResetNotice] = useState<string | null>(null);
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
   const [resetBusy, setResetBusy] = useState(false);
+  const [resetModalError, setResetModalError] = useState<string | null>(null);
+  const [resetModalSuccess, setResetModalSuccess] = useState<string | null>(null);
+
+  // Firebase email/password action link state (?mode=resetPassword|verifyEmail&oobCode=...)
+  const [actionMode, setActionMode] = useState<'resetPassword' | 'verifyEmail' | null>(null);
+  const [actionOobCode, setActionOobCode] = useState('');
+  const [actionEmail, setActionEmail] = useState('');
+  const [actionNewPassword, setActionNewPassword] = useState('');
+  const [actionConfirmPassword, setActionConfirmPassword] = useState('');
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+
+  const openResetModal = () => {
+    hapticSelection();
+    setResetEmail(loginEmail.trim());
+    setResetModalError(null);
+    setResetModalSuccess(null);
+    setShowResetModal(true);
+  };
+
+  const handlePasswordResetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanedEmail = resetEmail.trim();
+    if (!cleanedEmail || !cleanedEmail.includes('@')) {
+      setResetModalError('Please enter a valid email address.');
+      return;
+    }
+    setResetModalError(null);
+    setResetBusy(true);
+    try {
+      if (isFirebaseConfigured) {
+        await firebaseSendResetEmail(cleanedEmail).catch(() => undefined);
+      }
+      const msg = await onResetPassword(cleanedEmail);
+      setResetModalSuccess(msg);
+      setResetNotice(msg);
+    } catch (err: unknown) {
+      setResetModalError(
+        err instanceof Error && err.message ? err.message : 'Unable to send password recovery request.'
+      );
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  const handleOpenGuestExplore = async () => {
+    hapticSelection();
+    setShowGuestModal(true);
+    if (!guestShowcase) {
+      setGuestLoading(true);
+      try {
+        const data = await fetchGuestExploreShowcase();
+        setGuestShowcase(data);
+      } catch {
+        setGuestShowcase(null);
+      } finally {
+        setGuestLoading(false);
+      }
+    }
+  };
 
   // Registration shared fields
-  const [displayName, setDisplayName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [registerValidationError, setRegisterValidationError] = useState<string | null>(null);
   const [country, setCountry] = useState('Kenya');
   const [phone, setPhone] = useState('');
   const [language, setLanguage] = useState<SupportedLanguage>('en');
@@ -119,9 +262,18 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
   const [qualifications, setQualifications] = useState('B.Ed Science');
   const [teacherLevel, setTeacherLevel] = useState<TeacherLevel>(1);
 
-  // School Admin fields
+  // School Admin & Stakeholder fields
   const [adminPosition, setAdminPosition] = useState('Dean of Studies');
   const [schoolRegistrationCode, setSchoolRegistrationCode] = useState('');
+  const [stakeholderAffiliation, setStakeholderAffiliation] = useState('');
+
+  useEffect(() => {
+    if (phoneResendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setPhoneResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [phoneResendCooldown]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -131,6 +283,41 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
         setMode('register');
         setCategory('parent');
         setLinkCode(rawLink);
+      }
+      const fbMode = params.get('mode');
+      const oobCode = (params.get('oobCode') || '').trim();
+      if (oobCode && (fbMode === 'resetPassword' || fbMode === 'verifyEmail')) {
+        setMode('action_link');
+        setActionMode(fbMode);
+        setActionOobCode(oobCode);
+        setActionBusy(true);
+        if (fbMode === 'resetPassword') {
+          firebaseVerifyResetCode(oobCode)
+            .then((resolvedEmail) => {
+              setActionEmail(resolvedEmail);
+              setActionError(null);
+            })
+            .catch((err: unknown) => {
+              setActionError(
+                err instanceof Error ? err.message : 'This password reset link is invalid or expired.'
+              );
+            })
+            .finally(() => setActionBusy(false));
+        } else {
+          firebaseApplyEmailVerificationCode(oobCode)
+            .then(() => {
+              setActionSuccess(
+                'Your email address has been verified. Sign in or refresh your PROWESSIFY session.'
+              );
+              setActionError(null);
+            })
+            .catch((err: unknown) => {
+              setActionError(
+                err instanceof Error ? err.message : 'Unable to apply email verification link.'
+              );
+            })
+            .finally(() => setActionBusy(false));
+        }
       }
     }
     listInstitutions()
@@ -165,13 +352,47 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
     }
   };
 
+  const passwordMetrics = evaluatePasswordStrength(password);
+  const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const passwordsMatch = password.length > 0 && password === confirmPassword;
+
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!category) return;
+    setRegisterValidationError(null);
+
+    if (!firstName.trim() || !lastName.trim()) {
+      setRegisterValidationError('Please enter both your first name and last name.');
+      return;
+    }
+    if (!isEmailValid) {
+      setRegisterValidationError('Please enter a valid email address.');
+      return;
+    }
+    if (password.length < 8) {
+      setRegisterValidationError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (!passwordsMatch) {
+      setRegisterValidationError('Password and Confirm Password must match.');
+      return;
+    }
+    if (!termsAccepted || !privacyAccepted) {
+      setRegisterValidationError(
+        'Please accept both the Terms of Service and Privacy Policy to continue.'
+      );
+      return;
+    }
+
+    void recordAuthFunnelStage('submitted', 'password');
+    const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
+
     await onRegister({
       category,
-      displayName,
-      email,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      displayName: fullName,
+      email: email.trim(),
       password,
       language,
       accessibilityMode,
@@ -190,9 +411,52 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
       teachingSubjects,
       qualifications,
       teacherLevel,
-      adminPosition,
+      adminPosition:
+        category === 'stakeholder'
+          ? stakeholderAffiliation.trim() || adminPosition
+          : adminPosition,
       schoolRegistrationCode,
+      termsAccepted,
+      privacyAccepted,
+      rememberMe: true,
     });
+  };
+
+  const handleStartPhoneOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPhoneAuthError(null);
+    if (!phoneNumberInput.trim().startsWith('+')) {
+      setPhoneAuthError('Use international +E.164 format, e.g. +254712345678.');
+      return;
+    }
+    setPhoneAuthBusy(true);
+    try {
+      const conf = await firebaseStartPhoneSignIn(
+        phoneNumberInput.trim(),
+        'prowessify-phone-recaptcha'
+      );
+      setPhoneConfirmation(conf);
+      setPhoneResendCooldown(30);
+    } catch (err: unknown) {
+      setPhoneAuthError(err instanceof Error ? err.message : 'Unable to send verification SMS.');
+    } finally {
+      setPhoneAuthBusy(false);
+    }
+  };
+
+  const handleVerifyPhoneOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!phoneConfirmation) return;
+    setPhoneAuthError(null);
+    setPhoneAuthBusy(true);
+    try {
+      const { idToken } = await firebaseConfirmPhoneOtp(phoneConfirmation, phoneOtpCode.trim());
+      await onLoginWithFirebaseToken(idToken, rememberMe, category || 'student');
+    } catch (err: unknown) {
+      setPhoneAuthError(err instanceof Error ? err.message : 'Invalid verification code.');
+    } finally {
+      setPhoneAuthBusy(false);
+    }
   };
 
   const radarAxes = [
@@ -231,11 +495,13 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
     }, 30);
   };
 
+  const isDark = themeMode === 'dark';
+
   return (
-    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] flex flex-col">
+    <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#0D0B10] text-[#1D1D1F] dark:text-[#F5F5F7] flex flex-col">
       {/* Strict 3-Zone Top Navigation Bar */}
-      <header className="sticky top-0 z-30 w-full apple-glass border-b border-black/[0.07]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+      <header className="sticky top-0 z-30 w-full apple-glass border-b border-black/[0.07] dark:border-white/[0.1]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => {
@@ -243,19 +509,20 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               setMode('welcome');
               setCategory(null);
             }}
-            className="text-lg font-bold tracking-tight text-[#1D1D1F] font-display whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#1D1D1F] dark:text-white font-display whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Prowessify
+            <img src="/icon.svg" alt="PROWESSIFY" className="w-7 h-7 rounded-xl shadow-sm" />
+            <span>Prowessify</span>
           </button>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#52525B]">
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#52525B] dark:text-[#A1A1AA]">
             <a
               href="#capabilities"
               onClick={(e) => {
                 e.preventDefault();
                 scrollToSection('capabilities');
               }}
-              className="hover:text-[#1D1D1F] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#1D1D1F] dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Capabilities
             </a>
@@ -265,7 +532,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 e.preventDefault();
                 scrollToSection('comparison');
               }}
-              className="hover:text-[#1D1D1F] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#1D1D1F] dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Beyond Grades
             </a>
@@ -275,7 +542,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 e.preventDefault();
                 scrollToSection('roles');
               }}
-              className="hover:text-[#1D1D1F] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#1D1D1F] dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Roles
             </a>
@@ -285,7 +552,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 e.preventDefault();
                 scrollToSection('downloads');
               }}
-              className="hover:text-[#1D1D1F] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#1D1D1F] dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Downloads
             </a>
@@ -295,23 +562,50 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 e.preventDefault();
                 scrollToSection('roadmap');
               }}
-              className="hover:text-[#1D1D1F] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#1D1D1F] dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Roadmap
             </a>
           </nav>
 
-          <div className="shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`}
+              className="p-2 min-h-[38px] rounded-xl bg-black/[0.05] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white hover:opacity-80 cursor-pointer"
+            >
+              {isDark ? <Sun className="w-4 h-4 text-[#00FF85]" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenGuestExplore}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#1D1D1F] dark:text-white bg-black/[0.05] dark:bg-white/[0.08] rounded-xl hover:bg-black/[0.1] cursor-pointer whitespace-nowrap"
+            >
+              <Compass className="w-3.5 h-3.5 text-[#37003C] dark:text-[#00FF85]" />
+              Guest Explore
+            </button>
             <button
               type="button"
               onClick={() => {
                 hapticNav();
-                setMode(mode === 'login' ? 'register' : 'login');
-                setCategory(null);
+                setMode('login');
               }}
-              className="px-4 py-2 min-h-[40px] text-xs sm:text-sm font-semibold bg-[#37003C] text-white rounded-xl hover:bg-[#240028] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[#37003C] dark:text-white border border-[#37003C]/25 dark:border-white/20 rounded-xl hover:bg-[#37003C]/[0.05] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {mode === 'login' ? 'Create Account' : 'Log In'}
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                hapticNav();
+                setMode('register');
+                setCategory(null);
+                void recordAuthFunnelStage('started', 'password');
+              }}
+              className="px-4 py-2 min-h-[38px] text-xs font-semibold bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] rounded-xl hover:opacity-90 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Create Account
             </button>
           </div>
         </div>
@@ -319,7 +613,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 md:pb-16">
         {maintenanceMode && (
-          <div className="mb-8 p-4 rounded-2xl bg-[#B45309]/10 border border-[#B45309]/25 text-sm text-[#92400E] flex items-center gap-2.5">
+          <div className="mb-8 p-4 rounded-2xl bg-[#B45309]/10 border border-[#B45309]/25 text-sm text-[#92400E] dark:text-amber-300 flex items-center gap-2.5">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>
               Scheduled platform maintenance is active. Native downloads remain available while account services sync.
@@ -328,30 +622,30 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
         )}
 
         {authError && (
-          <div className="mb-8 p-4 rounded-2xl bg-[#E90052]/8 border border-[#E90052]/25 text-sm text-[#A6003A]">
+          <div className="mb-8 p-4 rounded-2xl bg-[#E90052]/8 border border-[#E90052]/25 text-sm text-[#A6003A] dark:text-[#FF8FB6]">
             {authError}
           </div>
         )}
 
         {mode === 'welcome' && (
           <div className="space-y-16 sm:space-y-20">
-            {/* Editorial Asymmetric Hero */}
+            {/* Editorial Asymmetric Split Hero */}
             <section className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-stretch pt-2 sm:pt-4">
               <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
-                <div className="space-y-6">
-                  <p className="text-sm font-medium text-[#37003C]">
-                    Holistic Learner Records · Kenya &amp; Global Curricula
+                <div className="space-y-5">
+                  <p className="text-sm font-medium text-[#37003C] dark:text-[#00FF85]">
+                    PROWESSIFY · Discover Potential · Learn Intelligently
                   </p>
 
                   <h1
-                    className="font-display font-bold text-[#1D1D1F] leading-[1.06] tracking-tight max-w-2xl"
+                    className="font-display font-bold text-[#1D1D1F] dark:text-white leading-[1.06] tracking-tight max-w-2xl"
                     style={{ fontSize: 'clamp(2.35rem, 4.3vw, 3.85rem)' }}
                   >
                     Understand the individual behind the grades.
                   </h1>
 
-                  <p className="text-base sm:text-lg text-[#52525B] leading-relaxed max-w-xl">
-                    Prowessify brings together verified academic records, practical engineering and arts portfolios, and Socratic study coaching across CBC, 8-4-4, IGCSE, and IB schools.
+                  <p className="text-base sm:text-lg text-[#52525B] dark:text-[#A1A1AA] leading-relaxed max-w-xl">
+                    Discover your strengths, master concepts with adaptive AI coaching, verify real-world portfolios, and navigate career pathways across CBC, 8-4-4, IGCSE, and IB.
                   </p>
 
                   <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -361,46 +655,95 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         hapticNav();
                         setMode('register');
                         setCategory(null);
+                        void recordAuthFunnelStage('started', 'password');
                       }}
-                      className="inline-flex items-center gap-2 px-6 py-3.5 min-h-[48px] bg-[#37003C] text-white text-sm font-semibold rounded-xl hover:bg-[#240028] transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-2 px-6 py-3.5 min-h-[48px] bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] text-sm font-semibold rounded-xl hover:opacity-90 transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      Create Free Account
-                      <ArrowRight className="w-4 h-4 text-[#00FF85]" />
+                      Create Account
+                      <ArrowRight className="w-4 h-4" />
                     </button>
 
-                    <a
-                      href="#downloads"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        scrollToSection('downloads');
+                    <button
+                      type="button"
+                      onClick={() => {
+                        hapticNav();
+                        setMode('login');
                       }}
-                      className="inline-flex items-center gap-2 px-5 py-3.5 min-h-[48px] text-sm font-semibold text-[#1D1D1F] bg-white border border-black/[0.1] rounded-xl hover:bg-black/[0.03] transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-2 px-5 py-3.5 min-h-[48px] text-sm font-semibold text-[#1D1D1F] dark:text-white bg-white dark:bg-[#16141A] border border-black/[0.1] dark:border-white/15 rounded-xl hover:opacity-90 transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      <Download className="w-4 h-4 text-[#37003C]" />
-                      Download Apps
-                    </a>
+                      <LogIn className="w-4 h-4 text-[#37003C] dark:text-[#00FF85]" />
+                      Sign In
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={busy || !isFirebaseConfigured}
+                      onClick={() => {
+                        hapticSelection();
+                        void onLoginWithGoogle(true, 'student');
+                      }}
+                      className="inline-flex items-center gap-2 px-5 py-3.5 min-h-[48px] text-sm font-semibold text-[#1D1D1F] dark:text-white bg-white dark:bg-[#16141A] border border-black/[0.1] dark:border-white/15 rounded-xl hover:opacity-90 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <span className="w-4 h-4 rounded-full bg-[#37003C] text-[#00FF85] text-[10px] font-bold flex items-center justify-center">
+                        G
+                      </span>
+                      Continue with Google
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                    <button
+                      type="button"
+                      onClick={handleOpenGuestExplore}
+                      className="inline-flex items-center gap-1.5 font-semibold text-[#37003C] dark:text-[#00FF85] hover:underline cursor-pointer"
+                    >
+                      <Compass className="w-3.5 h-3.5" />
+                      Explore PROWESSIFY as Guest
+                    </button>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={() => setLegalDoc('privacy')}
+                      className="hover:underline cursor-pointer"
+                    >
+                      Privacy Policy
+                    </button>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={() => setLegalDoc('terms')}
+                      className="hover:underline cursor-pointer"
+                    >
+                      Terms of Service
+                    </button>
                   </div>
                 </div>
 
                 {/* Quantitative Baseline Strip */}
-                <div className="grid grid-cols-3 gap-6 pt-6 border-t border-black/[0.08] max-w-2xl">
+                <div className="grid grid-cols-3 gap-6 pt-6 border-t border-black/[0.08] dark:border-white/10 max-w-2xl">
                   <div>
-                    <p className="font-mono text-lg sm:text-xl font-bold text-[#1D1D1F] tabular-nums">
+                    <p className="font-mono text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-white tabular-nums">
                       4 Curricula
                     </p>
-                    <p className="text-xs text-[#6E6E73] mt-0.5">CBC, 8-4-4, IGCSE &amp; IB</p>
-                  </div>
-                  <div>
-                    <p className="font-mono text-lg sm:text-xl font-bold text-[#1D1D1F] tabular-nums">
-                      5 Educator Tiers
+                    <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
+                      CBC, 8-4-4, IGCSE &amp; IB
                     </p>
-                    <p className="text-xs text-[#6E6E73] mt-0.5">Subject Teacher to Principal</p>
                   </div>
                   <div>
-                    <p className="font-mono text-lg sm:text-xl font-bold text-[#1D1D1F] tabular-nums">
+                    <p className="font-mono text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-white tabular-nums">
+                      5 Account Roles
+                    </p>
+                    <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
+                      Learner to Stakeholder
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-white tabular-nums">
                       3 Platforms
                     </p>
-                    <p className="text-xs text-[#6E6E73] mt-0.5">Web, Android APK &amp; Windows</p>
+                    <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
+                      Web, Android APK &amp; Windows
+                    </p>
                   </div>
                 </div>
               </div>
@@ -1117,22 +1460,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   <label className="block text-xs font-semibold text-[#1D1D1F]">Password</label>
                   <button
                     type="button"
-                    disabled={resetBusy || !loginEmail.trim()}
-                    onClick={async () => {
-                      setResetNotice(null);
-                      setResetBusy(true);
-                      try {
-                        const msg = await onResetPassword(loginEmail);
-                        setResetNotice(msg);
-                      } catch {
-                        // Surfaced in authError
-                      } finally {
-                        setResetBusy(false);
-                      }
-                    }}
-                    className="text-xs font-medium text-[#37003C] hover:underline disabled:opacity-45 cursor-pointer"
+                    onClick={openResetModal}
+                    className="text-xs font-semibold text-[#37003C] hover:underline cursor-pointer"
                   >
-                    {resetBusy ? 'Sending...' : 'Forgot password?'}
+                    Forgot password?
                   </button>
                 </div>
                 <input
@@ -1286,15 +1617,15 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
-                      Password (min 6 characters)
+                      Password (min 8 characters)
                     </label>
                     <input
                       type="password"
                       required
-                      minLength={6}
+                      minLength={8}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Create a secure password"
+                      placeholder="Create a secure password (min 8 characters)"
                       className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                     />
                   </div>
@@ -1737,6 +2068,127 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
           </button>
         </div>
       </nav>
+
+      {/* PASSWORD RESET MODAL */}
+      {showResetModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="password-reset-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !resetBusy) {
+              setShowResetModal(false);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !resetBusy) {
+              setShowResetModal(false);
+            }
+          }}
+        >
+          <div className="w-full max-w-md apple-card p-6 sm:p-7 space-y-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#37003C] text-[#00FF85] flex items-center justify-center shrink-0">
+                  <KeyRound className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3
+                    id="password-reset-modal-title"
+                    className="text-lg font-bold text-[#1D1D1F]"
+                  >
+                    Reset Password
+                  </h3>
+                  <p className="text-xs text-[#6E6E73]">
+                    Secure email-based account recovery
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close password reset dialog"
+                disabled={resetBusy}
+                onClick={() => setShowResetModal(false)}
+                className="p-2 rounded-xl text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {resetModalSuccess ? (
+              <div className="space-y-4">
+                <div className="p-4 rounded-xl bg-[#047857]/10 border border-[#047857]/25 flex items-start gap-2.5 text-xs text-[#047857] leading-relaxed">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{resetModalSuccess}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapticNav();
+                    setShowResetModal(false);
+                  }}
+                  className="w-full py-2.5 min-h-[44px] px-4 bg-[#37003C] text-white text-sm font-semibold rounded-xl hover:bg-[#240028] transition-colors cursor-pointer"
+                >
+                  Back to Log In
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handlePasswordResetSubmit} className="space-y-4">
+                <p className="text-xs sm:text-sm text-[#6E6E73] leading-relaxed">
+                  Enter the email address linked to your Prowessify account. We will submit a secure recovery request so your password can be reset safely.
+                </p>
+
+                <div>
+                  <label
+                    htmlFor="reset-account-email"
+                    className="block text-xs font-semibold text-[#1D1D1F] mb-1.5"
+                  >
+                    Account Email Address
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-[#6E6E73] absolute left-3.5 top-3.5" />
+                    <input
+                      id="reset-account-email"
+                      type="email"
+                      required
+                      autoFocus
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      placeholder="name@school.edu"
+                      className="w-full pl-10 pr-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#37003C]"
+                    />
+                  </div>
+                </div>
+
+                {resetModalError && (
+                  <div className="p-3 rounded-xl bg-[#E90052]/10 border border-[#E90052]/25 text-xs text-[#9E0037]">
+                    {resetModalError}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    disabled={resetBusy}
+                    onClick={() => setShowResetModal(false)}
+                    className="px-4 py-2.5 min-h-[44px] text-xs font-semibold text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={resetBusy}
+                    className="px-5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-60 transition-colors cursor-pointer"
+                  >
+                    {resetBusy ? 'Sending Request...' : 'Send Recovery Request'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

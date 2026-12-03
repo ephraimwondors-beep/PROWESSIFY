@@ -5,7 +5,12 @@ import type {
   AcademicRecord,
   AccessibilityMode,
   AiDevelopmentReport,
+  AiReportReviewStatus,
   AuditLog,
+  AuthFunnelAnalyticsSummary,
+  AuthProviderId,
+  AuthSessionInfo,
+  CalibrationSummary,
   CareerMilestone,
   CareerMilestoneCategory,
   CareerMilestoneStatus,
@@ -13,25 +18,54 @@ import type {
   ChallengeCategory,
   ChallengeLeaderboardEntry,
   CommunicationMessage,
+  ConceptComplexity,
+  ConceptExplanation,
+  ConfidenceLevel,
+  ConsentStatus,
+  CriticalThinkingSubmission,
   CurriculumSystem,
   DailyHabit,
   DevelopmentGoal,
+  DiagnosticAttempt,
+  ErrorCategory,
+  ErrorJournalEntry,
+  ErrorPatternSummary,
   ExtracurricularActivity,
+  FirebaseConfigStatus,
   FocusSession,
+  GeneratedQuestion,
+  GeneratedQuestionType,
   GlobalChallenge,
   GoalStreakCheckin,
   GrowthNewsletter,
   HabitCategory,
   Institution,
   InterventionFeedback,
+  KnowledgeNote,
+  LearningLabsBundle,
+  LearningPathSnapshot,
   LearningResource,
+  LearningStudiosBundle,
   LearningStyleType,
+  LinkedSwitchAccount,
+  LoginHistoryEvent,
   MentorshipPostType,
   MentorshipStatus,
+  NotificationPreferences,
+  OnboardingProfileData,
+  ParentalConsentRecord,
   PeerMentorshipPost,
   PortfolioItem,
+  PrivacyPreferences,
+  ProblemSolvingSubmission,
+  QuestionAttempt,
+  QuestionDifficulty,
+  RetentionAnalytics,
+  ReviewRating,
+  SecurityAlertItem,
   SkillCategory,
   SkillProficiency,
+  SpacedRepetitionCard,
   SpotlightCategory,
   StudentProfile,
   StudentSkill,
@@ -40,10 +74,12 @@ import type {
   SupportedLanguage,
   SystemConfig,
   TeacherLevel,
+  ThemePreference,
   UserAccount,
   UserRole,
   VerificationStatus,
 } from '../types/prowessify';
+import { firebaseSignOutCurrentUser } from './firebase';
 
 export const PLATFORM_OWNER_EMAIL = 'ephraimwondors@gmail.com';
 const NATIVE_TOKEN_KEY = 'prowessify_native_session_v1';
@@ -114,7 +150,19 @@ export function getClientSessionHeaders(extra?: Record<string, string>): Record<
   return headers;
 }
 
-async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(resolveApiUrl(url), {
     credentials: 'include',
     ...init,
@@ -132,20 +180,35 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
     }
   }
   if (!res.ok) {
+    const code = typeof parsed.code === 'string' ? parsed.code : undefined;
+    const isAuthAttemptRoute =
+      url.startsWith('/api/auth/login') ||
+      url.startsWith('/api/auth/register') ||
+      url.startsWith('/api/auth/firebase/exchange') ||
+      url.startsWith('/api/developer/login') ||
+      url.startsWith('/api/developer/bootstrap');
+    if (
+      !isAuthAttemptRoute &&
+      (res.status === 401 || code === 'ACCOUNT_SUSPENDED' || code === 'ACCOUNT_DISABLED')
+    ) {
+      setClientSessionToken(null);
+    }
     const errMsg =
       typeof parsed.error === 'string' && parsed.error && !parsed.error.trimStart().startsWith('<')
         ? parsed.error
         : `Request failed (${res.status})`;
-    throw new Error(errMsg);
+    throw new ApiError(errMsg, res.status, code);
   }
   if (text && !jsonValid) {
-    throw new Error('Server returned a non-JSON API response.');
+    throw new ApiError('Server returned a non-JSON API response.', res.status);
   }
   return parsed as T;
 }
 
 export interface RegisterAccountInput {
-  category: 'student' | 'parent' | 'teacher' | 'school_admin';
+  category: 'student' | 'parent' | 'teacher' | 'school_admin' | 'stakeholder';
+  firstName?: string;
+  lastName?: string;
   displayName: string;
   email: string;
   password: string;
@@ -168,6 +231,8 @@ export interface RegisterAccountInput {
   teacherLevel?: TeacherLevel;
   adminPosition?: string;
   schoolRegistrationCode?: string;
+  termsAccepted?: boolean;
+  privacyAccepted?: boolean;
 }
 
 export async function fetchSystemHealth(): Promise<{
@@ -240,10 +305,14 @@ export async function registerWithEmail(payload: RegisterAccountInput): Promise<
   return data.user;
 }
 
-export async function loginWithEmail(email: string, password: string): Promise<UserAccount> {
+export async function loginWithEmail(
+  email: string,
+  password: string,
+  rememberMe = false
+): Promise<UserAccount> {
   const data = await apiFetch<{ user?: UserAccount; token?: string }>('/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, rememberMe }),
   });
   if (!data?.user || typeof data.user.role !== 'string') {
     throw new Error('Sign-in response did not include a valid user account.');
@@ -252,10 +321,77 @@ export async function loginWithEmail(email: string, password: string): Promise<U
   return data.user;
 }
 
+export async function exchangeFirebaseToken(params: {
+  idToken: string;
+  rememberMe?: boolean;
+  isRegistration?: boolean;
+  category?: RegisterAccountInput['category'];
+  firstName?: string;
+  lastName?: string;
+  displayName?: string;
+  country?: string;
+  phone?: string;
+  language?: SupportedLanguage;
+  accessibilityMode?: AccessibilityMode;
+  themeMode?: ThemePreference;
+  institutionId?: string;
+  institutionName?: string;
+  classGrade?: string;
+  curriculum?: CurriculumSystem;
+  learningStyle?: LearningStyleType;
+  linkCode?: string;
+  teachingSubjects?: string;
+  adminPosition?: string;
+  termsAccepted?: boolean;
+  privacyAccepted?: boolean;
+}): Promise<{ user: UserAccount; isNewUser: boolean }> {
+  const data = await apiFetch<{
+    user?: UserAccount;
+    token?: string;
+    isNewUser?: boolean;
+  }>('/api/auth/firebase/exchange', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+  if (!data?.user || typeof data.user.role !== 'string') {
+    throw new Error('Firebase identity exchange did not return a valid PROWESSIFY account.');
+  }
+  if (data.token) setClientSessionToken(data.token);
+  return { user: data.user, isNewUser: Boolean(data.isNewUser) };
+}
+
+export async function syncFirebaseVerification(idToken: string): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount }>('/api/auth/sync-verification', {
+    method: 'POST',
+    body: JSON.stringify({ idToken }),
+  });
+  return data.user;
+}
+
+export async function linkAuthProvider(params: {
+  idToken: string;
+  providerId?: AuthProviderId;
+}): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount }>('/api/auth/providers/link', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+  return data.user;
+}
+
+export async function unlinkAuthProvider(providerId: AuthProviderId): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount }>('/api/auth/providers/unlink', {
+    method: 'POST',
+    body: JSON.stringify({ providerId }),
+  });
+  return data.user;
+}
+
 export async function logoutSession(): Promise<void> {
   try {
     await apiFetch('/api/auth/logout', { method: 'POST', body: JSON.stringify({}) });
   } finally {
+    await firebaseSignOutCurrentUser();
     setClientSessionToken(null);
   }
 }
@@ -277,6 +413,200 @@ export async function updateUserPreferences(patch: {
     body: JSON.stringify(patch),
   });
   return data.user;
+}
+
+export async function updateUserProfileSettings(patch: {
+  firstName?: string;
+  lastName?: string;
+  displayName?: string;
+  photoUrl?: string;
+  country?: string;
+  phone?: string;
+  preferredLanguage?: SupportedLanguage;
+  accessibilityMode?: AccessibilityMode;
+  themeMode?: ThemePreference;
+  notificationPrefs?: Partial<NotificationPreferences>;
+  privacyPrefs?: Partial<PrivacyPreferences>;
+}): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount }>('/api/auth/profile', {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+  return data.user;
+}
+
+export async function saveOnboardingProgress(
+  payload: Partial<OnboardingProfileData> & {
+    completed?: boolean;
+    skip?: boolean;
+    category?: RegisterAccountInput['category'];
+    classGrade?: string;
+    curriculum?: CurriculumSystem;
+    learningStyle?: LearningStyleType;
+    country?: string;
+    institutionId?: string;
+    institutionName?: string;
+    teachingSubjects?: string;
+    adminPosition?: string;
+    linkCode?: string;
+  }
+): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount }>('/api/auth/onboarding', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+  return data.user;
+}
+
+export async function changeAccountPassword(params: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount; token?: string }>('/api/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+  if (data.token) setClientSessionToken(data.token);
+  return data.user;
+}
+
+export async function reauthenticateSession(params: {
+  password?: string;
+  idToken?: string;
+}): Promise<{ verified: boolean; method: string; reauthenticatedAt: string }> {
+  return apiFetch('/api/auth/reauthenticate', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+export async function fetchSecurityCentre(): Promise<{
+  user: UserAccount;
+  activeSessions: AuthSessionInfo[];
+  loginHistory: LoginHistoryEvent[];
+  securityAlerts: SecurityAlertItem[];
+  firebaseStatus: FirebaseConfigStatus;
+}> {
+  return apiFetch('/api/auth/security-centre', { method: 'GET' });
+}
+
+export async function revokeAuthSession(jti: string): Promise<{ ok: boolean; revokedCurrent: boolean }> {
+  return apiFetch(`/api/auth/sessions/${encodeURIComponent(jti)}/revoke`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export async function revokeOtherAuthSessions(): Promise<{ ok: boolean; user: UserAccount }> {
+  const data = await apiFetch<{ ok: boolean; token?: string; user: UserAccount }>(
+    '/api/auth/sessions/revoke-others',
+    {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }
+  );
+  if (data.token) setClientSessionToken(data.token);
+  return { ok: data.ok, user: data.user };
+}
+
+export async function fetchLinkedSwitchAccounts(): Promise<LinkedSwitchAccount[]> {
+  const data = await apiFetch<{ accounts: LinkedSwitchAccount[] }>('/api/auth/linked-accounts', {
+    method: 'GET',
+  });
+  return data.accounts || [];
+}
+
+export async function linkExistingSwitchAccount(params: {
+  email: string;
+  password: string;
+}): Promise<{ ok: boolean; linkedUid: string }> {
+  return apiFetch('/api/auth/linked-accounts', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+export async function switchActiveAccount(targetUid: string): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount; token?: string }>('/api/auth/switch-account', {
+    method: 'POST',
+    body: JSON.stringify({ targetUid }),
+  });
+  if (data.token) setClientSessionToken(data.token);
+  return data.user;
+}
+
+export async function requestAccountDeletion(): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount }>('/api/auth/request-deletion', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+  return data.user;
+}
+
+export async function cancelAccountDeletion(): Promise<UserAccount> {
+  const data = await apiFetch<{ user: UserAccount }>('/api/auth/cancel-deletion', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+  return data.user;
+}
+
+export async function exportMyAccountData(): Promise<Record<string, unknown>> {
+  return apiFetch<Record<string, unknown>>('/api/auth/export-my-data', {
+    method: 'GET',
+  });
+}
+
+export async function deleteMyAccount(
+  passwordOrParams: string | { password?: string; reauthIdToken?: string }
+): Promise<{ ok: boolean }> {
+  const payload =
+    typeof passwordOrParams === 'string'
+      ? { password: passwordOrParams }
+      : passwordOrParams;
+  const data = await apiFetch<{ ok: boolean }>('/api/auth/delete-account', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  await firebaseSignOutCurrentUser();
+  setClientSessionToken(null);
+  return data;
+}
+
+export async function fetchFirebaseConfigStatus(): Promise<FirebaseConfigStatus> {
+  return apiFetch<FirebaseConfigStatus>('/api/auth/firebase/config-status', { method: 'GET' });
+}
+
+export async function recordAuthFunnelStage(
+  stage: 'started' | 'role_selected' | 'submitted' | 'created' | 'email_verified' | 'onboarding_completed' | 'abandoned',
+  providerId: AuthProviderId = 'password'
+): Promise<void> {
+  await apiFetch('/api/auth/funnel', {
+    method: 'POST',
+    body: JSON.stringify({ stage, providerId }),
+  }).catch(() => undefined);
+}
+
+export interface GuestExploreShowcase {
+  guestMode: boolean;
+  notice: string;
+  stats: {
+    verifiedInstitutions: number;
+    trackedProfiles: number;
+    supportedCurricula: string[];
+  };
+  sampleLearner: {
+    alias: string;
+    gradeLevel: string;
+    learningStyle: string;
+    holisticIndices: { dimension: string; score: number }[];
+    samplePathways: string[];
+  };
+  highlights: string[];
+}
+
+export async function fetchGuestExploreShowcase(): Promise<GuestExploreShowcase> {
+  return apiFetch<GuestExploreShowcase>('/api/public/guest-explore', { method: 'GET' });
 }
 
 // --- Institutions ---
@@ -406,10 +736,57 @@ export async function linkAccountToStudentByCode(params: {
   return data.studentName;
 }
 
-export async function toggleParentalConsent(studentId: string, verified: boolean): Promise<void> {
-  await apiFetch(`/api/students/${encodeURIComponent(studentId)}/consent`, {
+export async function rotateStudentLinkCode(studentId: string): Promise<{
+  linkCode: string;
+  expiresAt: string;
+  student: StudentProfile;
+}> {
+  return apiFetch(`/api/students/${encodeURIComponent(studentId)}/link-code/rotate`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export async function revokeStudentLinkCode(studentId: string): Promise<{
+  ok: boolean;
+  student: StudentProfile;
+}> {
+  return apiFetch(`/api/students/${encodeURIComponent(studentId)}/link-code`, {
+    method: 'DELETE',
+    body: JSON.stringify({}),
+  });
+}
+
+export async function getParentalConsentHistory(studentId: string): Promise<{
+  studentId: string;
+  consentStatus: ConsentStatus;
+  verified: boolean;
+  latest: ParentalConsentRecord | null;
+  history: ParentalConsentRecord[];
+}> {
+  return apiFetch(`/api/students/${encodeURIComponent(studentId)}/consent`, {
+    method: 'GET',
+  });
+}
+
+export async function updateParentalConsent(
+  studentId: string,
+  payload: {
+    status: 'granted' | 'withdrawn';
+    consentVersion?: string;
+    note?: string;
+  }
+): Promise<{ student: StudentProfile; consentRecord: ParentalConsentRecord }> {
+  return apiFetch(`/api/students/${encodeURIComponent(studentId)}/consent`, {
     method: 'PATCH',
-    body: JSON.stringify({ verified }),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function toggleParentalConsent(studentId: string, verified: boolean): Promise<void> {
+  await updateParentalConsent(studentId, {
+    status: verified ? 'granted' : 'withdrawn',
+    consentVersion: 'v2026.1',
   });
 }
 
@@ -1092,6 +1469,21 @@ export async function saveAiReport(
   return data.id;
 }
 
+export async function reviewAiReport(
+  studentId: string,
+  reportId: string,
+  payload: { reviewStatus: AiReportReviewStatus; reviewerNotes?: string }
+): Promise<AiDevelopmentReport> {
+  const data = await apiFetch<{ report: AiDevelopmentReport }>(
+    `/api/students/${encodeURIComponent(studentId)}/ai-reports/${encodeURIComponent(reportId)}/review`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }
+  );
+  return data.report;
+}
+
 // --- Resource Library & Sample Cohort ---
 export async function listLearningResources(): Promise<LearningResource[]> {
   const data = await apiFetch<{ resources: LearningResource[] }>('/api/resources', {
@@ -1195,17 +1587,58 @@ export async function saveDeveloperConfig(patch: Partial<SystemConfig>): Promise
   return data.config;
 }
 
-export async function listAllUsersForDeveloper(): Promise<UserAccount[]> {
-  const data = await apiFetch<{ users: UserAccount[] }>('/api/developer/users', {
-    method: 'GET',
+export async function listAllUsersForDeveloper(params?: {
+  limit?: number;
+  offset?: number;
+}): Promise<UserAccount[]> {
+  const res = await fetchDeveloperUsersPage(params);
+  return res.users;
+}
+
+export async function fetchDeveloperUsersPage(params?: {
+  limit?: number;
+  offset?: number;
+}): Promise<{
+  users: UserAccount[];
+  pagination: { total: number; limit: number; offset: number };
+}> {
+  const search = new URLSearchParams();
+  if (params?.limit !== undefined) search.set('limit', String(params.limit));
+  if (params?.offset !== undefined) search.set('offset', String(params.offset));
+  const qs = search.toString() ? `?${search.toString()}` : '';
+  return apiFetch(`/api/developer/users${qs}`, { method: 'GET' });
+}
+
+export interface PasswordResetRequestItem {
+  id: string;
+  email: string;
+  status: string;
+  requestedAt: string;
+}
+
+export async function listDeveloperPasswordResetRequests(): Promise<PasswordResetRequestItem[]> {
+  const data = await apiFetch<{ requests: PasswordResetRequestItem[] }>(
+    '/api/developer/password-reset-requests',
+    { method: 'GET' }
+  );
+  return data.requests;
+}
+
+export async function developerResetUserPassword(
+  targetUid: string,
+  newPassword?: string
+): Promise<{ ok: boolean; email: string; temporaryPassword?: string }> {
+  return apiFetch(`/api/developer/users/${encodeURIComponent(targetUid)}/reset-password`, {
+    method: 'POST',
+    body: JSON.stringify(newPassword ? { newPassword } : {}),
   });
-  return data.users;
 }
 
 export async function developerUpdateUserAccount(params: {
   targetUid: string;
   updates: Partial<{
-    accountStatus: 'active' | 'suspended';
+    accountStatus: 'active' | 'suspended' | 'disabled';
+    suspendedReason: string;
     verificationStatus: VerificationStatus;
     role: UserRole;
     teacherLevel: TeacherLevel;
@@ -1236,11 +1669,26 @@ export async function developerUpdateInstitutionStatus(params: {
   );
 }
 
-export async function listAuditLogs(): Promise<AuditLog[]> {
-  const data = await apiFetch<{ auditLogs: AuditLog[] }>('/api/developer/audit-logs', {
-    method: 'GET',
-  });
-  return data.auditLogs;
+export async function listAuditLogs(params?: {
+  limit?: number;
+  offset?: number;
+}): Promise<AuditLog[]> {
+  const res = await fetchAuditLogsPage(params);
+  return res.auditLogs;
+}
+
+export async function fetchAuditLogsPage(params?: {
+  limit?: number;
+  offset?: number;
+}): Promise<{
+  auditLogs: AuditLog[];
+  pagination: { total: number; limit: number; offset: number };
+}> {
+  const search = new URLSearchParams();
+  if (params?.limit !== undefined) search.set('limit', String(params.limit));
+  if (params?.offset !== undefined) search.set('offset', String(params.offset));
+  const qs = search.toString() ? `?${search.toString()}` : '';
+  return apiFetch(`/api/developer/audit-logs${qs}`, { method: 'GET' });
 }
 
 export async function fetchAcademicAiInsights(params: {
@@ -1266,6 +1714,389 @@ export async function generateGrowthNewsletter(
     }
   );
   return data.newsletter;
+}
+
+// --- Phase 1: Foundation & Learning Intelligence (Learning Labs) ---
+
+export async function fetchLearningLabsBundle(studentId: string): Promise<LearningLabsBundle> {
+  return apiFetch<LearningLabsBundle>(
+    `/api/students/${encodeURIComponent(studentId)}/learning-labs`
+  );
+}
+
+export async function exportKnowledgeLibraryText(
+  studentId: string,
+  format: 'json' | 'markdown'
+): Promise<string> {
+  const res = await fetch(
+    resolveApiUrl(
+      `/api/students/${encodeURIComponent(studentId)}/knowledge-notes/export?format=${encodeURIComponent(format)}`
+    ),
+    {
+      method: 'GET',
+      credentials: 'include',
+      headers: getClientSessionHeaders(),
+    }
+  );
+  const text = await res.text();
+  if (!res.ok) {
+    throw new ApiError(`Unable to export knowledge library (${res.status})`, res.status);
+  }
+  return text;
+}
+
+export async function createKnowledgeNote(
+  studentId: string,
+  payload: {
+    title: string;
+    subject: string;
+    curriculum: CurriculumSystem;
+    topicKey?: string;
+    summary?: string;
+    contentMarkdown: string;
+    tags?: string[];
+    linkedNoteIds?: string[];
+  }
+): Promise<{ note: KnowledgeNote; notes: KnowledgeNote[] }> {
+  return apiFetch<{ note: KnowledgeNote; notes: KnowledgeNote[] }>(
+    `/api/students/${encodeURIComponent(studentId)}/knowledge-notes`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function deleteKnowledgeNote(studentId: string, noteId: string): Promise<void> {
+  await apiFetch<{ ok: boolean }>(
+    `/api/students/${encodeURIComponent(studentId)}/knowledge-notes/${encodeURIComponent(noteId)}`,
+    { method: 'DELETE' }
+  );
+}
+
+export async function convertNoteToFlashcard(
+  studentId: string,
+  noteId: string,
+  payload?: { front?: string; back?: string; hint?: string }
+): Promise<{ card: SpacedRepetitionCard; retentionAnalytics: RetentionAnalytics }> {
+  return apiFetch<{ card: SpacedRepetitionCard; retentionAnalytics: RetentionAnalytics }>(
+    `/api/students/${encodeURIComponent(studentId)}/knowledge-notes/${encodeURIComponent(noteId)}/to-flashcard`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    }
+  );
+}
+
+export async function createFlashcard(
+  studentId: string,
+  payload: {
+    subject: string;
+    curriculum: CurriculumSystem;
+    topicKey?: string;
+    sourceNoteId?: string;
+    front: string;
+    back: string;
+    hint?: string;
+    tags?: string[];
+  }
+): Promise<{ card: SpacedRepetitionCard; retentionAnalytics: RetentionAnalytics }> {
+  return apiFetch<{ card: SpacedRepetitionCard; retentionAnalytics: RetentionAnalytics }>(
+    `/api/students/${encodeURIComponent(studentId)}/flashcards`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function reviewFlashcard(
+  studentId: string,
+  cardId: string,
+  rating: ReviewRating
+): Promise<{ card: SpacedRepetitionCard; retentionAnalytics: RetentionAnalytics }> {
+  return apiFetch<{ card: SpacedRepetitionCard; retentionAnalytics: RetentionAnalytics }>(
+    `/api/students/${encodeURIComponent(studentId)}/flashcards/${encodeURIComponent(cardId)}/review`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ rating }),
+    }
+  );
+}
+
+export async function deleteFlashcard(studentId: string, cardId: string): Promise<void> {
+  await apiFetch<{ ok: boolean }>(
+    `/api/students/${encodeURIComponent(studentId)}/flashcards/${encodeURIComponent(cardId)}`,
+    { method: 'DELETE' }
+  );
+}
+
+export async function updateLearningPathTopic(
+  studentId: string,
+  topicKey: string,
+  payload: {
+    priorityRank?: number;
+    studentPinned?: boolean;
+    educatorNote?: string;
+  }
+): Promise<{ learningPath: LearningPathSnapshot }> {
+  return apiFetch<{ learningPath: LearningPathSnapshot }>(
+    `/api/students/${encodeURIComponent(studentId)}/learning-path/${encodeURIComponent(topicKey)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function submitDiagnosticCheck(
+  studentId: string,
+  topicKey: string,
+  payload: {
+    selectedOptionIndex: number;
+    confidenceLevel: ConfidenceLevel;
+  }
+): Promise<{
+  attempt: DiagnosticAttempt;
+  calibrationSummary: CalibrationSummary;
+  learningPath: LearningPathSnapshot;
+}> {
+  return apiFetch<{
+    attempt: DiagnosticAttempt;
+    calibrationSummary: CalibrationSummary;
+    learningPath: LearningPathSnapshot;
+  }>(
+    `/api/students/${encodeURIComponent(studentId)}/diagnostics/${encodeURIComponent(topicKey)}/submit`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function createErrorJournalEntry(
+  studentId: string,
+  payload: {
+    attemptId?: string;
+    topicKey?: string;
+    subject: string;
+    title: string;
+    category: ErrorCategory;
+    whatHappened: string;
+    rootCause?: string;
+    correctionStrategy: string;
+  }
+): Promise<{
+  entry: ErrorJournalEntry;
+  errorPatterns: ErrorPatternSummary[];
+  learningPath: LearningPathSnapshot;
+}> {
+  return apiFetch<{
+    entry: ErrorJournalEntry;
+    errorPatterns: ErrorPatternSummary[];
+    learningPath: LearningPathSnapshot;
+  }>(`/api/students/${encodeURIComponent(studentId)}/error-journal`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateErrorJournalEntry(
+  studentId: string,
+  entryId: string,
+  payload: {
+    resolved?: boolean;
+    correctionStrategy?: string;
+    rootCause?: string;
+  }
+): Promise<{
+  entry: ErrorJournalEntry;
+  errorPatterns: ErrorPatternSummary[];
+  learningPath: LearningPathSnapshot;
+}> {
+  return apiFetch<{
+    entry: ErrorJournalEntry;
+    errorPatterns: ErrorPatternSummary[];
+    learningPath: LearningPathSnapshot;
+  }>(
+    `/api/students/${encodeURIComponent(studentId)}/error-journal/${encodeURIComponent(entryId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function deleteErrorJournalEntry(studentId: string, entryId: string): Promise<void> {
+  await apiFetch<{ ok: boolean }>(
+    `/api/students/${encodeURIComponent(studentId)}/error-journal/${encodeURIComponent(entryId)}`,
+    { method: 'DELETE' }
+  );
+}
+
+// --- Phase 1 Studios: F04 Concept Explainer, F05 Question Generator, F12 Critical Thinking, F13 Problem-Solving ---
+
+export async function fetchLearningStudiosBundle(
+  studentId: string
+): Promise<LearningStudiosBundle> {
+  return apiFetch<LearningStudiosBundle>(
+    `/api/students/${encodeURIComponent(studentId)}/learning-studios`
+  );
+}
+
+export async function generateConceptExplanation(
+  studentId: string,
+  payload: {
+    concept: string;
+    subject: string;
+    complexityLevel: ConceptComplexity;
+    topicKey?: string;
+    priorExplanationId?: string;
+  }
+): Promise<{ explanation: ConceptExplanation }> {
+  return apiFetch<{ explanation: ConceptExplanation }>(
+    `/api/students/${encodeURIComponent(studentId)}/learning-studios/explain`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function askConceptFollowUp(
+  studentId: string,
+  explanationId: string,
+  question: string
+): Promise<{ explanation: ConceptExplanation }> {
+  return apiFetch<{ explanation: ConceptExplanation }>(
+    `/api/students/${encodeURIComponent(studentId)}/learning-studios/explain/${encodeURIComponent(explanationId)}/followup`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ question }),
+    }
+  );
+}
+
+export async function generatePracticeQuestions(
+  studentId: string,
+  payload: {
+    subject: string;
+    topicFocus: string;
+    topicKey?: string;
+    questionType: GeneratedQuestionType;
+    difficulty: QuestionDifficulty;
+    quantity: number;
+  }
+): Promise<{ questions: GeneratedQuestion[] }> {
+  return apiFetch<{ questions: GeneratedQuestion[] }>(
+    `/api/students/${encodeURIComponent(studentId)}/learning-studios/questions/generate`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function submitQuestionAttempt(
+  studentId: string,
+  questionId: string,
+  studentAnswer: string
+): Promise<{ attempt: QuestionAttempt; question: GeneratedQuestion }> {
+  return apiFetch<{ attempt: QuestionAttempt; question: GeneratedQuestion }>(
+    `/api/students/${encodeURIComponent(studentId)}/learning-studios/questions/${encodeURIComponent(questionId)}/attempt`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ studentAnswer }),
+    }
+  );
+}
+
+export async function approveGeneratedQuestion(
+  studentId: string,
+  questionId: string,
+  approved: boolean
+): Promise<{ question: GeneratedQuestion }> {
+  return apiFetch<{ question: GeneratedQuestion }>(
+    `/api/students/${encodeURIComponent(studentId)}/learning-studios/questions/${encodeURIComponent(questionId)}/approve`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ approved }),
+    }
+  );
+}
+
+export async function submitCriticalThinking(
+  studentId: string,
+  payload: {
+    scenarioKey: string;
+    identifiedAssumption: string;
+    evidenceEvaluation: string;
+    justifiedConclusion: string;
+  }
+): Promise<{ submission: CriticalThinkingSubmission }> {
+  return apiFetch<{ submission: CriticalThinkingSubmission }>(
+    `/api/students/${encodeURIComponent(studentId)}/learning-studios/critical-thinking/submit`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function reviewCriticalThinkingSubmission(
+  studentId: string,
+  subId: string,
+  educatorObservation: string
+): Promise<{ submission: CriticalThinkingSubmission }> {
+  return apiFetch<{ submission: CriticalThinkingSubmission }>(
+    `/api/students/${encodeURIComponent(studentId)}/learning-studios/critical-thinking/${encodeURIComponent(subId)}/review`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ educatorObservation }),
+    }
+  );
+}
+
+export async function submitProblemSolving(
+  studentId: string,
+  payload: {
+    problemKey: string;
+    problemStatementNotes: string;
+    availableInfo: string;
+    strategySelected: string;
+    workingSteps: string;
+    finalOutcome: string;
+  }
+): Promise<{ submission: ProblemSolvingSubmission }> {
+  return apiFetch<{ submission: ProblemSolvingSubmission }>(
+    `/api/students/${encodeURIComponent(studentId)}/learning-studios/problem-solving/submit`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function reviewProblemSolvingSubmission(
+  studentId: string,
+  subId: string,
+  educatorObservation: string
+): Promise<{ submission: ProblemSolvingSubmission }> {
+  return apiFetch<{ submission: ProblemSolvingSubmission }>(
+    `/api/students/${encodeURIComponent(studentId)}/learning-studios/problem-solving/${encodeURIComponent(subId)}/review`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ educatorObservation }),
+    }
+  );
+}
+
+export async function fetchDeveloperAuthAnalytics(): Promise<AuthFunnelAnalyticsSummary> {
+  const data = await apiFetch<{ analytics: AuthFunnelAnalyticsSummary }>(
+    '/api/developer/auth-analytics',
+    { method: 'GET' }
+  );
+  return data.analytics;
 }
 
 

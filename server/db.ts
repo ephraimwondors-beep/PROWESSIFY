@@ -3,15 +3,20 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { DatabaseSync } from "node:sqlite";
+import { initializePhase2To7Schema } from "./expansionSchema.ts";
 import {
   BLUEPRINT_LIMITS,
   TEACHER_LEVEL_LABELS,
   TEACHER_LEVEL_PERMISSIONS,
   type AcademicRecord,
   type AccessibilityMode,
+  type AccountState,
   type AccountStatus,
+  type AiDataSufficiency,
   type AiDevelopmentReport,
+  type AiReportReviewStatus,
   type AuditLog,
+  type AuthProviderId,
   type CareerMilestone,
   type CareerMilestoneCategory,
   type CareerMilestoneStatus,
@@ -19,6 +24,7 @@ import {
   type ChallengeCategory,
   type ChallengeLeaderboardEntry,
   type CommunicationMessage,
+  type ConsentStatus,
   type CurriculumSystem,
   type DailyHabit,
   type DevelopmentGoal,
@@ -35,8 +41,12 @@ import {
   type LearningStyleType,
   type MentorshipPostType,
   type MentorshipStatus,
+  type NotificationPreferences,
+  type OnboardingProfileData,
+  type ParentalConsentRecord,
   type PeerMentorshipPost,
   type PortfolioItem,
+  type PrivacyPreferences,
   type SkillCategory,
   type SkillProficiency,
   type SpotlightCategory,
@@ -47,6 +57,7 @@ import {
   type SupportedLanguage,
   type SystemConfig,
   type TeacherLevel,
+  type ThemePreference,
   type UserAccount,
   type UserRole,
   type VerificationStatus,
@@ -102,6 +113,8 @@ CREATE TABLE IF NOT EXISTS users (
   school_registration_code TEXT DEFAULT '',
   preferred_language TEXT NOT NULL DEFAULT 'en',
   accessibility_mode TEXT NOT NULL DEFAULT 'standard',
+  token_version INTEGER NOT NULL DEFAULT 1,
+  deleted_at TEXT DEFAULT '',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -152,6 +165,11 @@ CREATE TABLE IF NOT EXISTS link_codes (
   code TEXT PRIMARY KEY,
   student_id TEXT NOT NULL,
   owner_uid TEXT NOT NULL,
+  expires_at TEXT DEFAULT '',
+  max_uses INTEGER NOT NULL DEFAULT 5,
+  uses_count INTEGER NOT NULL DEFAULT 0,
+  revoked INTEGER NOT NULL DEFAULT 0,
+  issued_by_uid TEXT DEFAULT '',
   created_at TEXT NOT NULL,
   FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
 );
@@ -281,6 +299,15 @@ CREATE TABLE IF NOT EXISTS ai_reports (
   recommended_careers_json TEXT NOT NULL DEFAULT '[]',
   parent_teacher_guidance TEXT NOT NULL,
   advisory_disclaimer TEXT NOT NULL,
+  model_used TEXT DEFAULT '',
+  input_summary_json TEXT DEFAULT '{}',
+  data_sufficiency TEXT DEFAULT 'moderate',
+  limitations_json TEXT DEFAULT '[]',
+  review_status TEXT NOT NULL DEFAULT 'pending_review',
+  reviewed_by_uid TEXT DEFAULT '',
+  reviewed_by_name TEXT DEFAULT '',
+  reviewed_at TEXT DEFAULT '',
+  reviewer_notes TEXT DEFAULT '',
   created_at TEXT NOT NULL,
   FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
 );
@@ -303,10 +330,12 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   id TEXT PRIMARY KEY,
   actor_uid TEXT NOT NULL,
   actor_email TEXT NOT NULL,
+  actor_role TEXT DEFAULT '',
   action TEXT NOT NULL,
   target_type TEXT NOT NULL,
   target_id TEXT NOT NULL,
   details TEXT NOT NULL,
+  context_json TEXT DEFAULT '{}',
   created_at TEXT NOT NULL
 );
 
@@ -499,10 +528,52 @@ CREATE TABLE IF NOT EXISTS growth_newsletters (
   FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS password_reset_requests (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL COLLATE NOCASE,
+  status TEXT NOT NULL DEFAULT 'pending',
+  requested_at TEXT NOT NULL,
+  resolved_by_uid TEXT DEFAULT '',
+  resolved_at TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS revoked_tokens (
+  jti TEXT PRIMARY KEY,
+  uid TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  revoked_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS rate_limit_buckets (
+  bucket_key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL DEFAULT 0,
+  window_reset_at INTEGER NOT NULL,
+  locked_until INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS parental_consents (
+  id TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL,
+  parent_uid TEXT NOT NULL,
+  parent_email TEXT DEFAULT '',
+  status TEXT NOT NULL,
+  consent_version TEXT NOT NULL,
+  consent_method TEXT NOT NULL,
+  note TEXT DEFAULT '',
+  granted_at TEXT DEFAULT '',
+  withdrawn_at TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+
 CREATE INDEX IF NOT EXISTS idx_users_institution ON users(institution_id);
 CREATE INDEX IF NOT EXISTS idx_students_owner ON students(owner_uid);
 CREATE INDEX IF NOT EXISTS idx_students_institution ON students(institution_id);
+CREATE INDEX IF NOT EXISTS idx_students_inst_updated ON students(institution_id, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_academics_student ON academics(student_id);
+CREATE INDEX IF NOT EXISTS idx_academics_student_date ON academics(student_id, recorded_at DESC);
 CREATE INDEX IF NOT EXISTS idx_extracurriculars_student ON extracurriculars(student_id);
 CREATE INDEX IF NOT EXISTS idx_goals_student ON goals(student_id);
 CREATE INDEX IF NOT EXISTS idx_daily_habits_student ON daily_habits(student_id);
@@ -516,18 +587,352 @@ CREATE INDEX IF NOT EXISTS idx_global_challenge_entries_user ON global_challenge
 CREATE INDEX IF NOT EXISTS idx_goal_streak_student ON goal_streak_checkins(student_id);
 CREATE INDEX IF NOT EXISTS idx_student_skills_student ON student_skills(student_id);
 CREATE INDEX IF NOT EXISTS idx_growth_newsletters_student ON growth_newsletters(student_id);
+CREATE INDEX IF NOT EXISTS idx_password_reset_email ON password_reset_requests(email, status);
 CREATE INDEX IF NOT EXISTS idx_portfolio_student ON portfolio_items(student_id);
 CREATE INDEX IF NOT EXISTS idx_messages_student ON messages(student_id);
 CREATE INDEX IF NOT EXISTS idx_feedback_student ON feedback(student_id);
 CREATE INDEX IF NOT EXISTS idx_ai_reports_student ON ai_reports(student_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_parental_consents_student ON parental_consents(student_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_revoked_tokens_exp ON revoked_tokens(expires_at);
+CREATE INDEX IF NOT EXISTS idx_link_codes_student ON link_codes(student_id, revoked);
+
+CREATE TABLE IF NOT EXISTS knowledge_notes (
+  id TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL,
+  student_owner_uid TEXT NOT NULL,
+  title TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  curriculum TEXT NOT NULL,
+  topic_key TEXT DEFAULT '',
+  content_markdown TEXT NOT NULL,
+  summary TEXT DEFAULT '',
+  tags_json TEXT NOT NULL DEFAULT '[]',
+  created_by_uid TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS knowledge_links (
+  student_id TEXT NOT NULL,
+  source_note_id TEXT NOT NULL,
+  target_note_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (student_id, source_note_id, target_note_id),
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+  FOREIGN KEY (source_note_id) REFERENCES knowledge_notes(id) ON DELETE CASCADE,
+  FOREIGN KEY (target_note_id) REFERENCES knowledge_notes(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS spaced_repetition_cards (
+  id TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL,
+  student_owner_uid TEXT NOT NULL,
+  source_note_id TEXT DEFAULT '',
+  subject TEXT NOT NULL,
+  curriculum TEXT NOT NULL,
+  topic_key TEXT DEFAULT '',
+  front TEXT NOT NULL,
+  back TEXT NOT NULL,
+  hint TEXT DEFAULT '',
+  tags_json TEXT NOT NULL DEFAULT '[]',
+  ease_factor REAL NOT NULL DEFAULT 2.5,
+  interval_days INTEGER NOT NULL DEFAULT 0,
+  repetitions INTEGER NOT NULL DEFAULT 0,
+  lapses INTEGER NOT NULL DEFAULT 0,
+  last_rating TEXT DEFAULT '',
+  last_reviewed_at TEXT DEFAULT '',
+  next_review_at TEXT NOT NULL,
+  review_history_count INTEGER NOT NULL DEFAULT 0,
+  created_by_uid TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS learning_topics (
+  topic_key TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  curriculum TEXT NOT NULL,
+  grade_band TEXT NOT NULL,
+  order_index INTEGER NOT NULL DEFAULT 0,
+  estimated_minutes INTEGER NOT NULL DEFAULT 25,
+  summary TEXT NOT NULL,
+  diagnostic_prompt TEXT NOT NULL,
+  diagnostic_options_json TEXT NOT NULL,
+  correct_option_index INTEGER NOT NULL DEFAULT 0,
+  diagnostic_explanation TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS learning_topic_prerequisites (
+  topic_key TEXT NOT NULL,
+  prerequisite_key TEXT NOT NULL,
+  PRIMARY KEY (topic_key, prerequisite_key),
+  FOREIGN KEY (topic_key) REFERENCES learning_topics(topic_key) ON DELETE CASCADE,
+  FOREIGN KEY (prerequisite_key) REFERENCES learning_topics(topic_key) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS learning_path_progress (
+  student_id TEXT NOT NULL,
+  topic_key TEXT NOT NULL,
+  priority_rank INTEGER NOT NULL DEFAULT 50,
+  student_pinned INTEGER NOT NULL DEFAULT 0,
+  educator_note TEXT DEFAULT '',
+  updated_by_uid TEXT DEFAULT '',
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (student_id, topic_key),
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+  FOREIGN KEY (topic_key) REFERENCES learning_topics(topic_key) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS diagnostic_attempts (
+  id TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL,
+  student_owner_uid TEXT NOT NULL,
+  topic_key TEXT NOT NULL,
+  topic_title TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  curriculum TEXT NOT NULL,
+  selected_option_index INTEGER NOT NULL,
+  is_correct INTEGER NOT NULL,
+  confidence_level TEXT NOT NULL,
+  calibration_bucket TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS error_journal_entries (
+  id TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL,
+  student_owner_uid TEXT NOT NULL,
+  attempt_id TEXT DEFAULT '',
+  topic_key TEXT DEFAULT '',
+  subject TEXT NOT NULL,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL,
+  what_happened TEXT NOT NULL,
+  root_cause TEXT DEFAULT '',
+  correction_strategy TEXT NOT NULL,
+  resolved INTEGER NOT NULL DEFAULT 0,
+  created_by_uid TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_knowledge_notes_student ON knowledge_notes(student_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_sr_cards_student_due ON spaced_repetition_cards(student_id, next_review_at);
+CREATE INDEX IF NOT EXISTS idx_diagnostics_student ON diagnostic_attempts(student_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_error_journal_student ON error_journal_entries(student_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS concept_explanations (
+  id TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL,
+  student_owner_uid TEXT NOT NULL,
+  topic_key TEXT DEFAULT '',
+  subject TEXT NOT NULL,
+  curriculum TEXT NOT NULL,
+  concept TEXT NOT NULL,
+  complexity_level TEXT NOT NULL,
+  attempt_number INTEGER NOT NULL DEFAULT 1,
+  intuitive_explanation TEXT NOT NULL,
+  step_by_step_json TEXT NOT NULL DEFAULT '[]',
+  advanced_treatment TEXT NOT NULL,
+  visual_analogy TEXT NOT NULL,
+  follow_up_question TEXT DEFAULT '',
+  follow_up_answer TEXT DEFAULT '',
+  model_used TEXT NOT NULL,
+  created_by_uid TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS generated_questions (
+  id TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL,
+  student_owner_uid TEXT NOT NULL,
+  topic_key TEXT DEFAULT '',
+  subject TEXT NOT NULL,
+  curriculum TEXT NOT NULL,
+  question_type TEXT NOT NULL,
+  difficulty TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  options_json TEXT NOT NULL DEFAULT '[]',
+  correct_answer TEXT NOT NULL,
+  explanation TEXT NOT NULL,
+  marking_criteria_json TEXT NOT NULL DEFAULT '[]',
+  source_origin TEXT NOT NULL DEFAULT 'ai_generated',
+  teacher_approved INTEGER NOT NULL DEFAULT 0,
+  approved_by_uid TEXT DEFAULT '',
+  created_by_uid TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS question_attempts (
+  id TEXT PRIMARY KEY,
+  question_id TEXT NOT NULL,
+  student_id TEXT NOT NULL,
+  student_answer TEXT NOT NULL,
+  is_correct INTEGER,
+  self_score_pct INTEGER NOT NULL DEFAULT 0,
+  educator_feedback TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (question_id) REFERENCES generated_questions(id) ON DELETE CASCADE,
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS critical_thinking_submissions (
+  id TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL,
+  student_owner_uid TEXT NOT NULL,
+  scenario_key TEXT NOT NULL,
+  scenario_title TEXT NOT NULL,
+  difficulty TEXT NOT NULL,
+  identified_assumption TEXT NOT NULL,
+  evidence_evaluation TEXT NOT NULL,
+  justified_conclusion TEXT NOT NULL,
+  rubric_score_pct INTEGER NOT NULL DEFAULT 0,
+  reasoning_strengths_json TEXT NOT NULL DEFAULT '[]',
+  improvement_areas_json TEXT NOT NULL DEFAULT '[]',
+  educator_observation TEXT DEFAULT '',
+  reviewed_by_uid TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS problem_solving_submissions (
+  id TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL,
+  student_owner_uid TEXT NOT NULL,
+  problem_key TEXT NOT NULL,
+  problem_title TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  problem_statement_notes TEXT NOT NULL,
+  available_info TEXT NOT NULL,
+  strategy_selected TEXT NOT NULL,
+  working_steps TEXT NOT NULL,
+  final_outcome TEXT NOT NULL,
+  strategy_score_pct INTEGER NOT NULL DEFAULT 0,
+  execution_score_pct INTEGER NOT NULL DEFAULT 0,
+  process_feedback TEXT NOT NULL,
+  educator_observation TEXT DEFAULT '',
+  reviewed_by_uid TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_concept_explanations_student ON concept_explanations(student_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_generated_questions_student ON generated_questions(student_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_question_attempts_student ON question_attempts(student_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_critical_thinking_student ON critical_thinking_submissions(student_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_problem_solving_student ON problem_solving_submissions(student_id, created_at DESC);
 `);
 
-const careerMilestoneColumns = db
-  .prepare("PRAGMA table_info(career_milestones)")
-  .all() as Array<{ name: string }>;
-if (!careerMilestoneColumns.some((col) => col.name === "tasks_json")) {
-  db.exec("ALTER TABLE career_milestones ADD COLUMN tasks_json TEXT NOT NULL DEFAULT '[]';");
+function ensureColumn(table: string, column: string, definition: string): void {
+  const cols = db
+    .prepare(`PRAGMA table_info(${table})`)
+    .all() as Array<{ name: string }>;
+  if (!cols.some((col) => col.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+  }
 }
+
+ensureColumn("career_milestones", "tasks_json", "TEXT NOT NULL DEFAULT '[]'");
+ensureColumn("users", "token_version", "INTEGER NOT NULL DEFAULT 1");
+ensureColumn("users", "deleted_at", "TEXT DEFAULT ''");
+ensureColumn("link_codes", "expires_at", "TEXT DEFAULT ''");
+ensureColumn("link_codes", "max_uses", "INTEGER NOT NULL DEFAULT 5");
+ensureColumn("link_codes", "uses_count", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("link_codes", "revoked", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("link_codes", "issued_by_uid", "TEXT DEFAULT ''");
+ensureColumn("ai_reports", "model_used", "TEXT DEFAULT ''");
+ensureColumn("ai_reports", "input_summary_json", "TEXT DEFAULT '{}'");
+ensureColumn("ai_reports", "data_sufficiency", "TEXT DEFAULT 'moderate'");
+ensureColumn("ai_reports", "limitations_json", "TEXT DEFAULT '[]'");
+ensureColumn("ai_reports", "review_status", "TEXT NOT NULL DEFAULT 'pending_review'");
+ensureColumn("ai_reports", "reviewed_by_uid", "TEXT DEFAULT ''");
+ensureColumn("ai_reports", "reviewed_by_name", "TEXT DEFAULT ''");
+ensureColumn("ai_reports", "reviewed_at", "TEXT DEFAULT ''");
+ensureColumn("ai_reports", "reviewer_notes", "TEXT DEFAULT ''");
+ensureColumn("audit_logs", "actor_role", "TEXT DEFAULT ''");
+ensureColumn("audit_logs", "context_json", "TEXT DEFAULT '{}'");
+
+// Firebase Authentication & Identity Management schema extensions
+ensureColumn("users", "firebase_uid", "TEXT DEFAULT ''");
+ensureColumn("users", "first_name", "TEXT DEFAULT ''");
+ensureColumn("users", "last_name", "TEXT DEFAULT ''");
+ensureColumn("users", "photo_url", "TEXT DEFAULT ''");
+ensureColumn("users", "email_verified", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("users", "phone_verified", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("users", "linked_providers_json", "TEXT NOT NULL DEFAULT '[\"password\"]'");
+ensureColumn("users", "onboarding_completed", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("users", "onboarding_data_json", "TEXT NOT NULL DEFAULT '{}'");
+ensureColumn("users", "notification_prefs_json", "TEXT NOT NULL DEFAULT '{}'");
+ensureColumn("users", "privacy_prefs_json", "TEXT NOT NULL DEFAULT '{}'");
+ensureColumn("users", "theme_mode", "TEXT NOT NULL DEFAULT 'light'");
+ensureColumn("users", "account_state", "TEXT NOT NULL DEFAULT 'active'");
+ensureColumn("users", "last_login_at", "TEXT DEFAULT ''");
+ensureColumn("users", "last_password_change_at", "TEXT DEFAULT ''");
+ensureColumn("users", "terms_accepted_at", "TEXT DEFAULT ''");
+ensureColumn("users", "privacy_accepted_at", "TEXT DEFAULT ''");
+ensureColumn("users", "deletion_requested_at", "TEXT DEFAULT ''");
+ensureColumn("users", "suspended_reason", "TEXT DEFAULT ''");
+
+db.exec(`
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_firebase_uid
+  ON users(firebase_uid)
+  WHERE COALESCE(firebase_uid, '') != '';
+
+CREATE TABLE IF NOT EXISTS auth_sessions (
+  jti TEXT PRIMARY KEY,
+  uid TEXT NOT NULL,
+  provider_id TEXT NOT NULL DEFAULT 'password',
+  device_label TEXT NOT NULL DEFAULT 'Web Browser',
+  browser TEXT DEFAULT '',
+  os TEXT DEFAULT '',
+  ip_masked TEXT DEFAULT '',
+  remember_me INTEGER NOT NULL DEFAULT 0,
+  expires_at TEXT NOT NULL,
+  last_active_at TEXT NOT NULL,
+  revoked_at TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (uid) REFERENCES users(uid) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_auth_sessions_uid ON auth_sessions(uid, last_active_at DESC);
+
+CREATE TABLE IF NOT EXISTS auth_events (
+  id TEXT PRIMARY KEY,
+  uid TEXT DEFAULT '',
+  email_hash TEXT DEFAULT '',
+  event_type TEXT NOT NULL,
+  provider_id TEXT DEFAULT 'password',
+  success INTEGER NOT NULL DEFAULT 1,
+  device_summary TEXT DEFAULT '',
+  ip_masked TEXT DEFAULT '',
+  reason TEXT DEFAULT '',
+  stage TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_auth_events_uid ON auth_events(uid, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_auth_events_type ON auth_events(event_type, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS user_account_links (
+  id TEXT PRIMARY KEY,
+  primary_uid TEXT NOT NULL,
+  linked_uid TEXT NOT NULL,
+  relationship_label TEXT DEFAULT 'linked_profile',
+  verified_by_uid TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  UNIQUE(primary_uid, linked_uid),
+  FOREIGN KEY (primary_uid) REFERENCES users(uid) ON DELETE CASCADE,
+  FOREIGN KEY (linked_uid) REFERENCES users(uid) ON DELETE CASCADE
+);
+`);
 
 export function clip(value: string | undefined | null, max: number): string {
   return (value ?? "").trim().slice(0, max);
@@ -626,23 +1031,114 @@ function parseMilestoneTasks(raw: unknown): CareerMilestoneTask[] {
   }
 }
 
-function generateLinkCode(): string {
+export const LINK_CODE_TTL_DAYS = 14;
+export const DEFAULT_LINK_CODE_MAX_USES = 5;
+
+export function generateLinkCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let suffix = "";
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     suffix += chars.charAt(crypto.randomInt(0, chars.length));
   }
   return `PRW-${suffix}`;
 }
 
+export function defaultLinkCodeExpiryIso(): string {
+  return new Date(Date.now() + LINK_CODE_TTL_DAYS * 86_400_000).toISOString();
+}
+
+const DEFAULT_NOTIFICATION_PREFS: NotificationPreferences = {
+  emailProgressDigests: true,
+  securityAlerts: true,
+  guardianUpdates: true,
+  productAnnouncements: false,
+};
+
+const DEFAULT_PRIVACY_PREFS: PrivacyPreferences = {
+  directoryVisible: false,
+  allowBenchmarkComparisons: true,
+  sharePortfolioWithVerifiedEducators: true,
+};
+
+function safeParseObject<T extends object>(raw: unknown, fallback: T): T {
+  if (typeof raw !== "string" || !raw.trim()) return { ...fallback };
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return { ...fallback, ...(parsed as Partial<T>) };
+    }
+    return { ...fallback };
+  } catch {
+    return { ...fallback };
+  }
+}
+
+export function deriveAccountState(row: Record<string, unknown>): AccountState {
+  if (typeof row.deleted_at === "string" && row.deleted_at.trim() !== "") {
+    return "deletion_completed";
+  }
+  if (typeof row.deletion_requested_at === "string" && row.deletion_requested_at.trim() !== "") {
+    return "deletion_requested";
+  }
+  const status = String(row.account_status || "active");
+  if (status === "disabled") return "disabled";
+  if (status === "suspended") return "suspended";
+
+  const role = String(row.role || "student");
+  const verification = String(row.verification_status || "verified");
+  const emailVerified = Number(row.email_verified ?? 0) === 1;
+  const phoneVerified = Number(row.phone_verified ?? 0) === 1;
+  const storedState = String(row.account_state || "");
+
+  if (storedState === "consent_withdrawn") return "consent_withdrawn";
+  if (storedState === "consent_pending") return "consent_pending";
+  if (role === "teacher" && verification === "pending") return "pending_educator_verification";
+  if ((role === "school_admin" || role === "stakeholder") && verification === "pending") {
+    return "pending_institution_verification";
+  }
+  if (!emailVerified && !phoneVerified && storedState === "email_verification_pending") {
+    return "email_verification_pending";
+  }
+  return "active";
+}
+
 export function mapUserRow(row: Record<string, unknown>): UserAccount {
+  const fullName = String(row.display_name || "").trim();
+  const splitParts = fullName ? fullName.split(/\s+/) : [];
+  const firstName = String(row.first_name || "").trim() || splitParts[0] || "";
+  const lastName = String(row.last_name || "").trim() || splitParts.slice(1).join(" ") || "";
+  const providersRaw = parseJsonArray(row.linked_providers_json).filter(
+    (p): p is AuthProviderId => p === "password" || p === "google.com" || p === "phone"
+  );
+  const themeRaw = String(row.theme_mode || "light");
+  const themeMode: ThemePreference =
+    themeRaw === "dark" || themeRaw === "system" ? themeRaw : "light";
+
   return {
     uid: String(row.uid),
+    firebaseUid: String(row.firebase_uid || "") || undefined,
     email: String(row.email),
-    displayName: String(row.display_name),
+    firstName,
+    lastName,
+    displayName: fullName || `${firstName} ${lastName}`.trim() || "Prowessify Member",
+    photoUrl: String(row.photo_url || "") || undefined,
     role: String(row.role) as UserRole,
     accountStatus: String(row.account_status) as AccountStatus,
+    accountState: deriveAccountState(row),
     verificationStatus: String(row.verification_status) as VerificationStatus,
+    emailVerified: Number(row.email_verified ?? 0) === 1,
+    phoneVerified: Number(row.phone_verified ?? 0) === 1,
+    linkedProviders: providersRaw.length > 0 ? providersRaw : ["password"],
+    onboardingCompleted: Number(row.onboarding_completed ?? 0) === 1,
+    onboardingData: safeParseObject<OnboardingProfileData>(row.onboarding_data_json, {
+      completedSteps: [],
+    }),
+    notificationPrefs: safeParseObject<NotificationPreferences>(
+      row.notification_prefs_json,
+      DEFAULT_NOTIFICATION_PREFS
+    ),
+    privacyPrefs: safeParseObject<PrivacyPreferences>(row.privacy_prefs_json, DEFAULT_PRIVACY_PREFS),
+    themeMode,
     institutionId: String(row.institution_id || ""),
     institutionName: String(row.institution_name || ""),
     teacherLevel:
@@ -664,8 +1160,15 @@ export function mapUserRow(row: Record<string, unknown>): UserAccount {
     qualifications: String(row.qualifications || ""),
     adminPosition: String(row.admin_position || ""),
     schoolRegistrationCode: String(row.school_registration_code || ""),
-    preferredLanguage: (String(row.preferred_language || "en") as SupportedLanguage),
-    accessibilityMode: (String(row.accessibility_mode || "standard") as AccessibilityMode),
+    preferredLanguage: String(row.preferred_language || "en") as SupportedLanguage,
+    accessibilityMode: String(row.accessibility_mode || "standard") as AccessibilityMode,
+    tokenVersion: Number(row.token_version ?? 1),
+    lastLoginAt: String(row.last_login_at || "") || undefined,
+    lastPasswordChangeAt: String(row.last_password_change_at || "") || undefined,
+    termsAcceptedAt: String(row.terms_accepted_at || "") || undefined,
+    privacyAcceptedAt: String(row.privacy_accepted_at || "") || undefined,
+    deletionRequestedAt: String(row.deletion_requested_at || "") || undefined,
+    suspendedReason: String(row.suspended_reason || "") || undefined,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
   };
@@ -688,9 +1191,115 @@ export function mapInstitutionRow(row: Record<string, unknown>): Institution {
   };
 }
 
-export function mapStudentRow(row: Record<string, unknown>): StudentProfile {
+export function mapParentalConsentRow(row: Record<string, unknown>): ParentalConsentRecord {
+  const rawStatus = String(row.status || "pending");
+  const status: ConsentStatus =
+    rawStatus === "granted" ||
+    rawStatus === "withdrawn" ||
+    rawStatus === "invalid" ||
+    rawStatus === "pending"
+      ? rawStatus
+      : "pending";
   return {
     id: String(row.id),
+    studentId: String(row.student_id),
+    parentUid: String(row.parent_uid),
+    parentEmail: String(row.parent_email || ""),
+    status,
+    consentVersion: String(row.consent_version || "v2026.1"),
+    consentMethod: String(row.consent_method || "guardian_portal"),
+    note: String(row.note || ""),
+    grantedAt: String(row.granted_at || ""),
+    withdrawnAt: String(row.withdrawn_at || ""),
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  };
+}
+
+export function getLatestParentalConsent(studentId: string): ParentalConsentRecord | null {
+  const row = db
+    .prepare(
+      "SELECT * FROM parental_consents WHERE student_id = ? ORDER BY created_at DESC LIMIT 1"
+    )
+    .get(studentId) as Record<string, unknown> | undefined;
+  return row ? mapParentalConsentRow(row) : null;
+}
+
+export function getParentalConsentHistory(studentId: string): ParentalConsentRecord[] {
+  const rows = db
+    .prepare(
+      "SELECT * FROM parental_consents WHERE student_id = ? ORDER BY created_at DESC LIMIT 25"
+    )
+    .all(studentId) as Record<string, unknown>[];
+  return rows.map(mapParentalConsentRow);
+}
+
+export function recordParentalConsent(params: {
+  studentId: string;
+  parentUid: string;
+  parentEmail?: string;
+  status: ConsentStatus;
+  consentVersion?: string;
+  consentMethod?: string;
+  note?: string;
+}): ParentalConsentRecord {
+  const id = newId();
+  const now = nowIso();
+  const grantedAt = params.status === "granted" ? now : "";
+  const withdrawnAt = params.status === "withdrawn" ? now : "";
+  const consentVersion = clip(params.consentVersion, 32) || "v2026.1";
+  const consentMethod = clip(params.consentMethod, 60) || "guardian_portal";
+  const note = clip(params.note, 300);
+
+  db.prepare(
+    `INSERT INTO parental_consents (
+      id, student_id, parent_uid, parent_email, status, consent_version,
+      consent_method, note, granted_at, withdrawn_at, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    params.studentId,
+    params.parentUid,
+    clip(params.parentEmail, 160),
+    params.status,
+    consentVersion,
+    consentMethod,
+    note,
+    grantedAt,
+    withdrawnAt,
+    now,
+    now
+  );
+
+  db.prepare(
+    "UPDATE students SET parental_consent_verified = ?, updated_at = ? WHERE id = ?"
+  ).run(params.status === "granted" ? 1 : 0, now, params.studentId);
+
+  const row = db
+    .prepare("SELECT * FROM parental_consents WHERE id = ?")
+    .get(id) as Record<string, unknown>;
+  return mapParentalConsentRow(row);
+}
+
+export function mapStudentRow(row: Record<string, unknown>): StudentProfile {
+  const studentId = String(row.id);
+  const latestConsent = getLatestParentalConsent(studentId);
+  const parentalConsentVerified = latestConsent
+    ? latestConsent.status === "granted"
+    : Boolean(row.parental_consent_verified);
+  const consentStatus: ConsentStatus = latestConsent
+    ? latestConsent.status
+    : parentalConsentVerified
+      ? "granted"
+      : "pending";
+  const linkRow = db
+    .prepare(
+      "SELECT expires_at, revoked FROM link_codes WHERE code = ? LIMIT 1"
+    )
+    .get(String(row.link_code || "")) as { expires_at?: string; revoked?: number } | undefined;
+
+  return {
+    id: studentId,
     ownerUid: String(row.owner_uid),
     fullName: String(row.full_name),
     gradeLevel: String(row.grade_level),
@@ -702,7 +1311,9 @@ export function mapStudentRow(row: Record<string, unknown>): StudentProfile {
     interests: parseJsonArray(row.interests_json),
     talents: parseJsonArray(row.talents_json),
     accessibilityNeeds: parseJsonArray(row.accessibility_needs_json),
-    parentalConsentVerified: Boolean(row.parental_consent_verified),
+    parentalConsentVerified,
+    consentStatus,
+    linkCodeExpiresAt: linkRow?.revoked ? "" : String(linkRow?.expires_at || ""),
     xpPoints: Number(row.xp_points || 0),
     streakDays: Number(row.streak_days || 1),
     earnedMilestones: parseJsonArray(row.earned_milestones_json),
@@ -1338,6 +1949,29 @@ export function mapAiReportRow(
   row: Record<string, unknown>,
   student: StudentProfile
 ): AiDevelopmentReport {
+  let inputSummary: Record<string, unknown> | undefined;
+  try {
+    const parsed = JSON.parse(String(row.input_summary_json || "{}"));
+    if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
+      inputSummary = parsed as Record<string, unknown>;
+    }
+  } catch {
+    inputSummary = undefined;
+  }
+  const rawSufficiency = String(row.data_sufficiency || "moderate");
+  const dataSufficiency: AiDataSufficiency =
+    rawSufficiency === "insufficient" ||
+    rawSufficiency === "limited" ||
+    rawSufficiency === "moderate" ||
+    rawSufficiency === "rich"
+      ? rawSufficiency
+      : "moderate";
+  const rawReview = String(row.review_status || "pending_review");
+  const reviewStatus: AiReportReviewStatus =
+    rawReview === "accepted" || rawReview === "rejected" || rawReview === "pending_review"
+      ? rawReview
+      : "pending_review";
+
   return {
     id: String(row.id),
     studentId: String(row.student_id),
@@ -1361,6 +1995,15 @@ export function mapAiReportRow(
     recommendedCareers: parseJsonArray(row.recommended_careers_json),
     parentTeacherGuidance: String(row.parent_teacher_guidance),
     advisoryDisclaimer: String(row.advisory_disclaimer),
+    modelUsed: String(row.model_used || ""),
+    dataSufficiency,
+    limitations: parseJsonArray(row.limitations_json),
+    inputSummary,
+    reviewStatus,
+    reviewedByUid: String(row.reviewed_by_uid || ""),
+    reviewedByName: String(row.reviewed_by_name || ""),
+    reviewedAt: String(row.reviewed_at || ""),
+    reviewerNotes: String(row.reviewer_notes || ""),
     createdAt: String(row.created_at),
   };
 }
@@ -1382,14 +2025,25 @@ export function mapResourceRow(row: Record<string, unknown>): LearningResource {
 }
 
 export function mapAuditLogRow(row: Record<string, unknown>): AuditLog {
+  let context: Record<string, unknown> | undefined;
+  try {
+    const parsed = JSON.parse(String(row.context_json || "{}"));
+    if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
+      context = parsed as Record<string, unknown>;
+    }
+  } catch {
+    context = undefined;
+  }
   return {
     id: String(row.id),
     actorUid: String(row.actor_uid),
     actorEmail: String(row.actor_email),
+    actorRole: String(row.actor_role || ""),
     action: String(row.action),
     targetType: String(row.target_type),
     targetId: String(row.target_id),
     details: String(row.details),
+    context,
     createdAt: String(row.created_at),
   };
 }
@@ -1397,22 +2051,26 @@ export function mapAuditLogRow(row: Record<string, unknown>): AuditLog {
 export function insertAuditLog(params: {
   actorUid: string;
   actorEmail: string;
+  actorRole?: string;
   action: string;
   targetType: string;
   targetId: string;
   details: string;
+  context?: Record<string, unknown>;
 }): void {
   db.prepare(
-    `INSERT INTO audit_logs (id, actor_uid, actor_email, action, target_type, target_id, details, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO audit_logs (id, actor_uid, actor_email, actor_role, action, target_type, target_id, details, context_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     newId(),
     params.actorUid,
     clip(params.actorEmail, 160),
+    clip(params.actorRole, 40),
     clip(params.action, 120),
     clip(params.targetType, 60),
     clip(params.targetId, 128),
     clip(params.details, 600),
+    JSON.stringify(params.context ?? {}),
     nowIso()
   );
 }
@@ -1456,6 +2114,42 @@ export function saveDeveloperConfig(patch: Partial<SystemConfig>): SystemConfig 
   return merged;
 }
 
+export function allocateUniqueLinkCode(): string {
+  let code = generateLinkCode();
+  for (let i = 0; i < 8; i++) {
+    const exists = db.prepare("SELECT 1 FROM link_codes WHERE code = ?").get(code);
+    if (!exists) return code;
+    code = generateLinkCode();
+  }
+  return `PRW-${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
+}
+
+export function rotateStudentLinkCode(
+  studentId: string,
+  ownerUid: string,
+  issuedByUid: string
+): { code: string; expiresAt: string } {
+  const now = nowIso();
+  const expiresAt = defaultLinkCodeExpiryIso();
+  const nextCode = allocateUniqueLinkCode();
+  db.prepare("UPDATE link_codes SET revoked = 1 WHERE student_id = ?").run(studentId);
+  db.prepare(
+    `INSERT INTO link_codes (code, student_id, owner_uid, expires_at, max_uses, uses_count, revoked, issued_by_uid, created_at)
+     VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?)`
+  ).run(nextCode, studentId, ownerUid, expiresAt, DEFAULT_LINK_CODE_MAX_USES, issuedByUid, now);
+  db.prepare("UPDATE students SET link_code = ?, updated_at = ? WHERE id = ?").run(
+    nextCode,
+    now,
+    studentId
+  );
+  return { code: nextCode, expiresAt };
+}
+
+export function revokeStudentLinkCodes(studentId: string): void {
+  db.prepare("UPDATE link_codes SET revoked = 1 WHERE student_id = ?").run(studentId);
+  db.prepare("UPDATE students SET updated_at = ? WHERE id = ?").run(nowIso(), studentId);
+}
+
 export function createStudentRecord(params: {
   ownerUid: string;
   fullName: string;
@@ -1473,13 +2167,10 @@ export function createStudentRecord(params: {
   cohortTag?: string;
 }): StudentProfile {
   const id = newId();
-  let code = generateLinkCode();
-  for (let i = 0; i < 6; i++) {
-    const exists = db.prepare("SELECT 1 FROM link_codes WHERE code = ?").get(code);
-    if (!exists) break;
-    code = generateLinkCode();
-  }
+  const code = allocateUniqueLinkCode();
   const now = nowIso();
+  const expiresAt = defaultLinkCodeExpiryIso();
+
   db.prepare(
     `INSERT INTO students (
       id, owner_uid, full_name, grade_level, curriculum, learning_style,
@@ -1516,8 +2207,20 @@ export function createStudentRecord(params: {
   );
 
   db.prepare(
-    "INSERT INTO link_codes (code, student_id, owner_uid, created_at) VALUES (?, ?, ?, ?)"
-  ).run(code, id, params.ownerUid, now);
+    `INSERT INTO link_codes (code, student_id, owner_uid, expires_at, max_uses, uses_count, revoked, issued_by_uid, created_at)
+     VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?)`
+  ).run(code, id, params.ownerUid, expiresAt, DEFAULT_LINK_CODE_MAX_USES, params.ownerUid, now);
+
+  if (params.parentalConsentVerified) {
+    recordParentalConsent({
+      studentId: id,
+      parentUid: params.ownerUid,
+      status: "granted",
+      consentVersion: "v2026.1",
+      consentMethod: "cohort_seed",
+      note: "Demo comparison cohort consent initialized.",
+    });
+  }
 
   const created = db.prepare("SELECT * FROM students WHERE id = ?").get(id) as Record<
     string,
@@ -2024,6 +2727,7 @@ export function bootstrapInitialDatabaseData(): void {
   }
 }
 
+initializePhase2To7Schema(db);
 bootstrapInitialDatabaseData();
 
 export function formatTeacherMeta(level: TeacherLevel | undefined): {

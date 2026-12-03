@@ -1,0 +1,70 @@
+{
+  "entities": {
+    "HealthCheck": {
+      "title": "HealthCheck",
+      "description": "Read-only connectivity probe document used by the Firebase SDK connection check.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["ok"],
+          "maxLength": 16
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["status", "updatedAt"]
+    },
+    "UserIdentityMirror": {
+      "title": "UserIdentityMirror",
+      "description": "Minimal non-PII client workspace mirror keyed by Firebase UID. All PII and educational records reside exclusively in PROWESSIFY SQLite.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["light", "dark", "system"],
+          "maxLength": 16
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "sw", "fr"],
+          "maxLength": 8
+        },
+        "onboardingCompleted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "themeMode", "preferredLanguage", "onboardingCompleted", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/test/{docId}": {
+      "schema": {
+        "$ref": "#/entities/HealthCheck"
+      },
+      "description": "Publicly readable single-document connectivity probe at /test/connection."
+    },
+    "/userIdentityMirror/{uid}": {
+      "schema": {
+        "$ref": "#/entities/UserIdentityMirror"
+      },
+      "description": "Owner-only non-PII UI and onboarding state mirror keyed strictly by verified Firebase Auth UID."
+    }
+  }
+}
