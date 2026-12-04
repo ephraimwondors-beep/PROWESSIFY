@@ -7,11 +7,14 @@ import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import { Type } from "@google/genai";
 import {
+  checkpointDatabaseWal,
   clip,
   computeHabitStreaks,
   createStudentRecord,
+  createVerifiedDatabaseBackup,
   db,
   formatTeacherMeta,
+  getDatabaseStorageMetrics,
   getDeveloperConfig,
   getGlobalChallengesSnapshot,
   getGoalStreakCheckinsForStudent,
@@ -53,13 +56,17 @@ import {
   verifySecret,
 } from "./server/db.ts";
 import {
+  buildTotpUri,
   bumpUserTokenVersion,
   canMutateStudentRecords,
   canUserAccessStudent,
   clearRateLimit,
   clearSessionCookie,
   consumeRateLimit,
+  decryptSensitiveValue,
+  encryptSensitiveValue,
   extractRequestToken,
+  generateTotpSecret,
   getClientIp,
   getStudentById,
   isEducatorForStudent,
@@ -77,6 +84,7 @@ import {
   setSessionCookie,
   signSessionToken,
   verifySessionToken,
+  verifyTotpCode,
   type AuthedRequest,
 } from "./server/security.ts";
 import { verifyFirebaseIdToken } from "./server/firebaseAuth.ts";
@@ -4161,10 +4169,14 @@ export async function createApp(options: { enableVite?: boolean } = {}) {
       .prepare("SELECT uid FROM users WHERE LOWER(email) = ? OR role = 'platform_owner' LIMIT 1")
       .get(PLATFORM_OWNER_EMAIL.toLowerCase()) as { uid?: string } | undefined;
     const cfg = getDeveloperConfig();
+    const hasTotp =
+      Boolean(cfg.mfaTotpEnabled && cfg.mfaTotpSecretEncrypted) ||
+      Boolean(process.env.DEVELOPER_TOTP_SECRET?.trim());
     return res.json({
       ownerEmail: PLATFORM_OWNER_EMAIL,
       needsBootstrap: !owner,
       hasMfaPin: Boolean(cfg.mfaPinHash),
+      hasTotp,
     });
   });
 
@@ -4335,10 +4347,14 @@ export async function createApp(options: { enableVite?: boolean } = {}) {
     });
     setSessionCookie(req, res, token);
     const cfg = getDeveloperConfig();
+    const hasTotp =
+      Boolean(cfg.mfaTotpEnabled && cfg.mfaTotpSecretEncrypted) ||
+      Boolean(process.env.DEVELOPER_TOTP_SECRET?.trim());
     return res.json({
       user,
       token,
       hasMfaPin: Boolean(cfg.mfaPinHash),
+      hasTotp,
     });
   });
 
@@ -4409,22 +4425,52 @@ export async function createApp(options: { enableVite?: boolean } = {}) {
         action: "DEV_MFA_LOCKED",
         targetType: "developerConsole",
         targetId: user.uid,
-        details: "Developer Console MFA locked after repeated invalid PIN attempts",
+        details: "Developer Console MFA locked after repeated invalid verification attempts",
         context: { ip, retryAfterSeconds: rl.retryAfterSeconds },
       });
       return res.status(429).json({
-        error: `MFA PIN verification locked due to repeated failures. Retry in ${rl.retryAfterSeconds}s.`,
+        error: `MFA verification locked due to repeated failures. Retry in ${rl.retryAfterSeconds}s.`,
       });
     }
 
-    const pin = String(req.body?.pin || "");
-    if (!pin) return res.status(400).json({ error: "MFA verification PIN is required." });
+    const submittedCode = String(req.body?.code || "").trim();
+    const submittedPin = String(req.body?.pin || "").trim();
+    const candidate = submittedCode || submittedPin;
+    if (!candidate) {
+      return res.status(400).json({ error: "MFA verification code or PIN is required." });
+    }
 
     const cfg = getDeveloperConfig();
-    if (!cfg.mfaPinHash) {
-      return res.status(400).json({ error: "MFA PIN not configured yet." });
+    const envTotpSecret = process.env.DEVELOPER_TOTP_SECRET?.trim() || "";
+    const storedTotpSecret =
+      cfg.mfaTotpEnabled && cfg.mfaTotpSecretEncrypted
+        ? decryptSensitiveValue(cfg.mfaTotpSecretEncrypted) || ""
+        : "";
+    const activeTotpSecret = envTotpSecret || storedTotpSecret;
+    const totpDecryptFailed =
+      !envTotpSecret &&
+      Boolean(cfg.mfaTotpEnabled && cfg.mfaTotpSecretEncrypted && !storedTotpSecret);
+
+    let verifiedMethod: "totp" | "pin" | null = null;
+    if (activeTotpSecret && /^\d{6}$/.test(candidate.replace(/[\s-]+/g, ""))) {
+      if (verifyTotpCode(activeTotpSecret, candidate, 1)) {
+        verifiedMethod = "totp";
+      }
     }
-    if (!verifySecret(pin, cfg.mfaPinHash)) {
+    if (!verifiedMethod && submittedPin && cfg.mfaPinHash && verifySecret(submittedPin, cfg.mfaPinHash)) {
+      verifiedMethod = "pin";
+    }
+
+    if (!activeTotpSecret && !cfg.mfaPinHash) {
+      return res.status(400).json({ error: "MFA PIN or TOTP authenticator not configured yet." });
+    }
+    if (!verifiedMethod && totpDecryptFailed && submittedCode) {
+      return res.status(401).json({
+        error:
+          "Stored authenticator secret could not be decrypted with the current key. Sign in with your Recovery MFA PIN (or set TOTP_ENCRYPTION_KEY_PREVIOUS / DEVELOPER_TOTP_SECRET) and re-enroll.",
+      });
+    }
+    if (!verifiedMethod) {
       insertAuditLog({
         actorUid: user.uid,
         actorEmail: user.email,
@@ -4432,10 +4478,10 @@ export async function createApp(options: { enableVite?: boolean } = {}) {
         action: "DEV_MFA_FAILED",
         targetType: "developerConsole",
         targetId: user.uid,
-        details: "Invalid Developer Console MFA PIN submitted",
+        details: "Invalid Developer Console MFA verification code or PIN submitted",
         context: { ip },
       });
-      return res.status(401).json({ error: "Invalid MFA security PIN." });
+      return res.status(401).json({ error: "Invalid MFA authenticator code or security PIN." });
     }
 
     clearRateLimit(`dev:mfa:${user.uid}:${ip}`);
@@ -4446,8 +4492,8 @@ export async function createApp(options: { enableVite?: boolean } = {}) {
       action: "DEV_MFA_VERIFIED",
       targetType: "developerConsole",
       targetId: user.uid,
-      details: "Platform Owner verified Developer Console MFA session",
-      context: { ip },
+      details: `Platform Owner verified Developer Console MFA session (${verifiedMethod.toUpperCase()})`,
+      context: { ip, method: verifiedMethod },
     });
 
     const token = signSessionToken(
@@ -4461,7 +4507,127 @@ export async function createApp(options: { enableVite?: boolean } = {}) {
       1000 * 60 * 60 * 4
     );
     setSessionCookie(req, res, token);
-    return res.json({ verified: true, token });
+    return res.json({ verified: true, method: verifiedMethod, token });
+  });
+
+  app.post("/api/developer/mfa/totp/setup", requireDeveloperAuth, (req: AuthedRequest, res) => {
+    const actor = req.authUser!;
+    const secret = generateTotpSecret(20);
+    const otpauthUri = buildTotpUri({
+      secret,
+      accountEmail: actor.email,
+      issuer: "Prowessify Developer Console",
+    });
+    saveDeveloperConfig({
+      mfaTotpPendingSecretEncrypted: encryptSensitiveValue(secret),
+    });
+    insertAuditLog({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      actorRole: actor.role,
+      action: "DEV_TOTP_SETUP_INITIATED",
+      targetType: "developerConsole",
+      targetId: actor.uid,
+      details: "Generated pending RFC 6238 TOTP authenticator enrollment secret",
+    });
+    return res.json({ secret, otpauthUri });
+  });
+
+  app.post("/api/developer/mfa/totp/enable", requireDeveloperAuth, (req: AuthedRequest, res) => {
+    const actor = req.authUser!;
+    const code = String(req.body?.code || "").trim();
+    const cfg = getDeveloperConfig();
+    if (!cfg.mfaTotpPendingSecretEncrypted) {
+      return res.status(400).json({ error: "Start TOTP enrollment first before verifying a code." });
+    }
+    const pendingSecret = decryptSensitiveValue(cfg.mfaTotpPendingSecretEncrypted);
+    if (!pendingSecret || !verifyTotpCode(pendingSecret, code, 1)) {
+      return res.status(400).json({ error: "Invalid 6-digit authenticator code. Confirm device clock sync and retry." });
+    }
+    saveDeveloperConfig({
+      mfaTotpEnabled: true,
+      mfaTotpSecretEncrypted: cfg.mfaTotpPendingSecretEncrypted,
+      mfaTotpPendingSecretEncrypted: "",
+    });
+    insertAuditLog({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      actorRole: actor.role,
+      action: "DEV_TOTP_ENABLED",
+      targetType: "developerConsole",
+      targetId: actor.uid,
+      details: "Enabled RFC 6238 TOTP authenticator MFA for Platform Owner",
+    });
+    return res.json({ enabled: true });
+  });
+
+  app.post("/api/developer/mfa/totp/disable", requireDeveloperAuth, (req: AuthedRequest, res) => {
+    const actor = req.authUser!;
+    const pin = String(req.body?.pin || "");
+    const cfg = getDeveloperConfig();
+    if (cfg.mfaPinHash && !verifySecret(pin, cfg.mfaPinHash)) {
+      return res.status(401).json({ error: "Valid recovery MFA PIN is required to disable TOTP." });
+    }
+    saveDeveloperConfig({
+      mfaTotpEnabled: false,
+      mfaTotpSecretEncrypted: "",
+      mfaTotpPendingSecretEncrypted: "",
+    });
+    insertAuditLog({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      actorRole: actor.role,
+      action: "DEV_TOTP_DISABLED",
+      targetType: "developerConsole",
+      targetId: actor.uid,
+      details: "Disabled TOTP authenticator MFA on Developer Console",
+    });
+    return res.json({ enabled: false });
+  });
+
+  app.get("/api/developer/db-health", requireDeveloperAuth, (_req, res) => {
+    return res.json({ metrics: getDatabaseStorageMetrics() });
+  });
+
+  app.post("/api/developer/db-maintenance", requireDeveloperAuth, (req: AuthedRequest, res) => {
+    const actor = req.authUser!;
+    const action = req.body?.action === "backup" ? "backup" : "checkpoint";
+    if (action === "backup") {
+      const backup = createVerifiedDatabaseBackup();
+      insertAuditLog({
+        actorUid: actor.uid,
+        actorEmail: actor.email,
+        actorRole: actor.role,
+        action: "DB_VERIFIED_BACKUP_CREATED",
+        targetType: "database",
+        targetId: "sqlite",
+        details: `Created and verified SQLite backup (${Math.round(backup.bytes / 1024)} KB)`,
+        context: { bytes: backup.bytes, integrity: backup.integrity },
+      });
+      return res.json({
+        ok: true,
+        action: "backup",
+        backup: { bytes: backup.bytes, integrity: backup.integrity, createdAt: backup.createdAt },
+        metrics: getDatabaseStorageMetrics(),
+      });
+    }
+    const checkpoint = checkpointDatabaseWal("TRUNCATE");
+    insertAuditLog({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      actorRole: actor.role,
+      action: "DB_WAL_CHECKPOINT",
+      targetType: "database",
+      targetId: "sqlite",
+      details: `Executed WAL TRUNCATE checkpoint (${checkpoint.checkpointedFrames}/${checkpoint.logFrames} frames)`,
+      context: checkpoint,
+    });
+    return res.json({
+      ok: true,
+      action: "checkpoint",
+      checkpoint,
+      metrics: getDatabaseStorageMetrics(),
+    });
   });
 
   app.get("/api/developer/config", requireDeveloperAuth, (_req, res) => {
@@ -4473,6 +4639,9 @@ export async function createApp(options: { enableVite?: boolean } = {}) {
         maintenanceMode: cfg.maintenanceMode,
         lastBackupAt: cfg.lastBackupAt,
         hasMfaPin: Boolean(cfg.mfaPinHash),
+        mfaTotpEnabled:
+          Boolean(cfg.mfaTotpEnabled && cfg.mfaTotpSecretEncrypted) ||
+          Boolean(process.env.DEVELOPER_TOTP_SECRET?.trim()),
       },
     });
   });

@@ -1521,6 +1521,7 @@ export async function fetchDeveloperBootstrapStatus(): Promise<{
   ownerEmail: string;
   needsBootstrap: boolean;
   hasMfaPin: boolean;
+  hasTotp?: boolean;
 }> {
   return apiFetch('/api/developer/bootstrap-status', { method: 'GET' });
 }
@@ -1541,14 +1542,16 @@ export async function bootstrapPlatformOwner(params: {
 export async function loginDeveloperOwner(params: {
   email: string;
   password: string;
-}): Promise<{ user: UserAccount; token: string; hasMfaPin: boolean }> {
-  const data = await apiFetch<{ user: UserAccount; token: string; hasMfaPin: boolean }>(
-    '/api/developer/login',
-    {
-      method: 'POST',
-      body: JSON.stringify(params),
-    }
-  );
+}): Promise<{ user: UserAccount; token: string; hasMfaPin: boolean; hasTotp?: boolean }> {
+  const data = await apiFetch<{
+    user: UserAccount;
+    token: string;
+    hasMfaPin: boolean;
+    hasTotp?: boolean;
+  }>('/api/developer/login', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
   if (data.token) setClientSessionToken(data.token);
   return data;
 }
@@ -1562,20 +1565,70 @@ export async function setupDeveloperPin(pin: string): Promise<{ token: string }>
   return data;
 }
 
-export async function verifyDeveloperPin(pin: string): Promise<{ token: string }> {
-  const data = await apiFetch<{ verified: boolean; token: string }>('/api/developer/verify-mfa', {
-    method: 'POST',
-    body: JSON.stringify({ pin }),
-  });
+export async function verifyDeveloperPin(
+  pinOrCode: string,
+  mode: 'pin' | 'totp' = 'pin'
+): Promise<{ token: string; method?: 'totp' | 'pin' }> {
+  const data = await apiFetch<{ verified: boolean; token: string; method?: 'totp' | 'pin' }>(
+    '/api/developer/verify-mfa',
+    {
+      method: 'POST',
+      body: JSON.stringify(mode === 'totp' ? { code: pinOrCode } : { pin: pinOrCode }),
+    }
+  );
   if (data.token) setClientSessionToken(data.token);
   return data;
 }
 
-export async function fetchDeveloperConfig(): Promise<SystemConfig & { hasMfaPin?: boolean }> {
-  const data = await apiFetch<{ config: SystemConfig & { hasMfaPin?: boolean } }>(
-    '/api/developer/config',
+export async function initiateDeveloperTotpSetup(): Promise<{
+  secret: string;
+  otpauthUri: string;
+}> {
+  return apiFetch('/api/developer/mfa/totp/setup', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export async function enableDeveloperTotp(code: string): Promise<{ enabled: boolean }> {
+  return apiFetch('/api/developer/mfa/totp/enable', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+}
+
+export async function disableDeveloperTotp(pin: string): Promise<{ enabled: boolean }> {
+  return apiFetch('/api/developer/mfa/totp/disable', {
+    method: 'POST',
+    body: JSON.stringify({ pin }),
+  });
+}
+
+export async function fetchDeveloperDbHealth(): Promise<import('../types/prowessify').DatabaseStorageMetrics> {
+  const data = await apiFetch<{ metrics: import('../types/prowessify').DatabaseStorageMetrics }>(
+    '/api/developer/db-health',
     { method: 'GET' }
   );
+  return data.metrics;
+}
+
+export async function runDeveloperDbMaintenance(action: 'checkpoint' | 'backup'): Promise<{
+  ok: boolean;
+  action: 'checkpoint' | 'backup';
+  metrics: import('../types/prowessify').DatabaseStorageMetrics;
+}> {
+  return apiFetch('/api/developer/db-maintenance', {
+    method: 'POST',
+    body: JSON.stringify({ action }),
+  });
+}
+
+export async function fetchDeveloperConfig(): Promise<
+  SystemConfig & { hasMfaPin?: boolean; mfaTotpEnabled?: boolean }
+> {
+  const data = await apiFetch<{
+    config: SystemConfig & { hasMfaPin?: boolean; mfaTotpEnabled?: boolean };
+  }>('/api/developer/config', { method: 'GET' });
   return data.config;
 }
 

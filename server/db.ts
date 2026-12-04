@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import { DatabaseSync } from "node:sqlite";
@@ -69,12 +70,121 @@ const ROOT_DIR = path.resolve(__dirname, "..");
 
 export const PLATFORM_OWNER_EMAIL = "ephraimwondors@gmail.com";
 
+export function sanitizeRuntimeDirectory(
+  resolvedDir: string,
+  fallbackDir: string,
+  envName: string
+): string {
+  if (process.env.ALLOW_UNSAFE_DATABASE_PATH === "true") {
+    return path.resolve(resolvedDir);
+  }
+  const normalized = path.resolve(resolvedDir);
+  const tmpDir = path.resolve(os.tmpdir());
+  if (normalized === tmpDir || normalized.startsWith(tmpDir + path.sep)) {
+    return normalized;
+  }
+  const repoDataDir = path.resolve(ROOT_DIR, "data");
+  if (normalized === repoDataDir || normalized.startsWith(repoDataDir + path.sep)) {
+    return normalized;
+  }
+  if (normalized === ROOT_DIR || normalized.startsWith(ROOT_DIR + path.sep)) {
+    console.warn(
+      `[db] Unsafe ${envName} "${normalized}" inside repository root redirected to "${fallbackDir}".`
+    );
+    return fallbackDir;
+  }
+  return normalized;
+}
+
+export function resolveDataDirectory(): string {
+  const defaultDir = path.resolve(ROOT_DIR, "data");
+  const configured =
+    process.env.DATA_DIR?.trim() || process.env.PROWESSIFY_DATA_DIR?.trim();
+  if (configured) {
+    const resolved = path.isAbsolute(configured)
+      ? path.resolve(configured)
+      : path.resolve(ROOT_DIR, configured);
+    return sanitizeRuntimeDirectory(resolved, defaultDir, "DATA_DIR");
+  }
+  return defaultDir;
+}
+
+const PROTECTED_REPO_SUBDIRS = [
+  "src",
+  "server",
+  "public",
+  "scripts",
+  "tests",
+  "docs",
+  "android",
+  "electron",
+  ".github",
+  ".githooks",
+];
+
+export function validateDatabaseStoragePath(resolvedPath: string): void {
+  if (process.env.ALLOW_UNSAFE_DATABASE_PATH === "true") return;
+  const normalized = path.resolve(resolvedPath);
+  const tmpDir = path.resolve(os.tmpdir());
+  if (normalized === tmpDir || normalized.startsWith(tmpDir + path.sep)) {
+    return;
+  }
+  const parentDir = path.dirname(normalized);
+  if (parentDir === ROOT_DIR) {
+    throw new Error(
+      `Refusing to place SQLite database directly in repository root (${normalized}). Use DATA_DIR/prowessify.db or a runtime directory.`
+    );
+  }
+  for (const sub of PROTECTED_REPO_SUBDIRS) {
+    const blockedPrefix = path.resolve(ROOT_DIR, sub);
+    if (
+      normalized === blockedPrefix ||
+      normalized.startsWith(blockedPrefix + path.sep)
+    ) {
+      throw new Error(
+        `Refusing to place SQLite database inside tracked source directory (${normalized}).`
+      );
+    }
+  }
+}
+
 export function resolveDatabasePath(): string {
   const configured = process.env.DATABASE_PATH?.trim();
   if (configured) {
-    return path.isAbsolute(configured) ? configured : path.resolve(ROOT_DIR, configured);
+    const resolved = path.isAbsolute(configured)
+      ? path.resolve(configured)
+      : path.resolve(ROOT_DIR, configured);
+    try {
+      validateDatabaseStoragePath(resolved);
+      return resolved;
+    } catch (err) {
+      const safeFallback = path.join(resolveDataDirectory(), "prowessify.db");
+      console.warn(
+        `[db] Unsafe DATABASE_PATH "${configured}" redirected to "${safeFallback}": ${
+          err instanceof Error ? err.message : String(err)
+        }`
+      );
+      return safeFallback;
+    }
   }
-  return path.resolve(ROOT_DIR, "data", "prowessify.db");
+  return path.join(resolveDataDirectory(), "prowessify.db");
+}
+
+export function resolveBackupDirectory(): string {
+  const defaultBackups = path.join(resolveDataDirectory(), "backups");
+  const configured = process.env.DB_BACKUP_DIR?.trim();
+  if (configured) {
+    const resolved = path.isAbsolute(configured)
+      ? path.resolve(configured)
+      : path.resolve(ROOT_DIR, configured);
+    return sanitizeRuntimeDirectory(resolved, defaultBackups, "DB_BACKUP_DIR");
+  }
+  const activeDb = resolveDatabasePath();
+  const tmpDir = path.resolve(os.tmpdir());
+  if (activeDb.startsWith(tmpDir + path.sep)) {
+    return path.join(tmpDir, "prowessify-backups");
+  }
+  return defaultBackups;
 }
 
 const dbPath = resolveDatabasePath();
@@ -83,6 +193,41 @@ fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 export const db = new DatabaseSync(dbPath);
 db.exec("PRAGMA journal_mode = WAL;");
 db.exec("PRAGMA foreign_keys = ON;");
+db.exec("PRAGMA busy_timeout = 5000;");
+
+function safeFileSize(filePath: string): number {
+  try {
+    return fs.existsSync(filePath) && fs.statSync(filePath).isFile()
+      ? fs.statSync(filePath).size
+      : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function checkpointDatabaseWal(
+  mode: "PASSIVE" | "TRUNCATE" = "PASSIVE"
+): { mode: "PASSIVE" | "TRUNCATE"; busy: number; logFrames: number; checkpointedFrames: number } {
+  const safeMode = mode === "TRUNCATE" ? "TRUNCATE" : "PASSIVE";
+  const row = db
+    .prepare(`PRAGMA wal_checkpoint(${safeMode});`)
+    .get() as { busy?: number; log?: number; checkpointed?: number } | undefined;
+  return {
+    mode: safeMode,
+    busy: Number(row?.busy ?? 0),
+    logFrames: Number(row?.log ?? 0),
+    checkpointedFrames: Number(row?.checkpointed ?? 0),
+  };
+}
+
+// Automatically checkpoint large WAL logs cleanly on startup without blocking readers
+if (safeFileSize(`${dbPath}-wal`) > 64 * 1024 * 1024) {
+  try {
+    checkpointDatabaseWal("PASSIVE");
+  } catch {
+    // non-fatal startup WAL maintenance
+  }
+}
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
@@ -2729,6 +2874,126 @@ export function bootstrapInitialDatabaseData(): void {
 
 initializePhase2To7Schema(db);
 bootstrapInitialDatabaseData();
+
+export function getDatabaseStorageMetrics() {
+  const activeDbPath = resolveDatabasePath();
+  const backupDir = resolveBackupDirectory();
+  const mainFileBytes = safeFileSize(activeDbPath);
+  const walFileBytes = safeFileSize(`${activeDbPath}-wal`);
+  const shmFileBytes = safeFileSize(`${activeDbPath}-shm`);
+  const totalActiveBytes = mainFileBytes + walFileBytes + shmFileBytes;
+  const totalActiveMb = Number((totalActiveBytes / (1024 * 1024)).toFixed(2));
+  const rawThresholdMb = Number(process.env.DB_WARNING_THRESHOLD_MB || 512);
+  const warningThresholdMb =
+    Number.isFinite(rawThresholdMb) && rawThresholdMb > 0 ? rawThresholdMb : 512;
+
+  let backupCount = 0;
+  let backupTotalBytes = 0;
+  let latestBackupAt: string | null = null;
+  let latestBackupBytes = 0;
+  if (fs.existsSync(backupDir)) {
+    const backups = fs
+      .readdirSync(backupDir)
+      .filter((name) => name.endsWith(".db"))
+      .map((name) => {
+        const full = path.join(backupDir, name);
+        const st = fs.statSync(full);
+        return { name, st };
+      })
+      .filter((entry) => entry.st.isFile())
+      .sort((a, b) => b.st.mtimeMs - a.st.mtimeMs);
+    backupCount = backups.length;
+    for (const b of backups) {
+      backupTotalBytes += b.st.size;
+    }
+    if (backups.length > 0) {
+      latestBackupAt = new Date(backups[0].st.mtimeMs).toISOString();
+      latestBackupBytes = backups[0].st.size;
+    }
+  }
+
+  let journalMode = "wal";
+  try {
+    const jm = db.prepare("PRAGMA journal_mode;").get() as { journal_mode?: string } | undefined;
+    if (jm?.journal_mode) journalMode = String(jm.journal_mode);
+  } catch {
+    // ignore
+  }
+
+  const repoLocalDataDir = path.resolve(ROOT_DIR, "data");
+  const isInsideRepoLocalData =
+    activeDbPath === repoLocalDataDir ||
+    activeDbPath.startsWith(repoLocalDataDir + path.sep);
+  const hasExternalDataDir = Boolean(
+    process.env.DATA_DIR?.trim() ||
+      process.env.PROWESSIFY_DATA_DIR?.trim() ||
+      (process.env.DATABASE_PATH?.trim() && !isInsideRepoLocalData)
+  );
+  const ephemeralStorageRisk = isInsideRepoLocalData && !hasExternalDataDir;
+
+  return {
+    databaseBasename: path.basename(activeDbPath),
+    usingExternalVolume: hasExternalDataDir,
+    ephemeralStorageRisk,
+    ephemeralStorageNote: ephemeralStorageRisk
+      ? "SQLite is stored in local ./data inside the app directory. Containerized or serverless hosts without a mounted persistent volume reset this directory on redeploy."
+      : "Database path points outside repository ./data.",
+    journalMode,
+    mainFileBytes,
+    walFileBytes,
+    shmFileBytes,
+    totalActiveBytes,
+    totalActiveMb,
+    warningThresholdMb,
+    warningExceeded: totalActiveMb >= warningThresholdMb,
+    walCheckpointRecommended: walFileBytes >= 32 * 1024 * 1024,
+    backupCount,
+    backupTotalBytes,
+    latestBackupAt,
+    latestBackupBytes,
+  };
+}
+
+export function createVerifiedDatabaseBackup(outputPath?: string): {
+  backupPath: string;
+  bytes: number;
+  integrity: string;
+  createdAt: string;
+} {
+  const backupDir = resolveBackupDirectory();
+  fs.mkdirSync(backupDir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const target = outputPath
+    ? path.resolve(outputPath)
+    : path.join(backupDir, `prowessify-backup-${stamp}.db`);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  if (fs.existsSync(target)) {
+    fs.unlinkSync(target);
+  }
+  const escaped = target.replace(/'/g, "''");
+  db.exec(`VACUUM INTO '${escaped}'`);
+
+  const verifyDb = new DatabaseSync(target, { readOnly: true });
+  try {
+    const row = verifyDb
+      .prepare("PRAGMA integrity_check")
+      .get() as { integrity_check?: string } | undefined;
+    const integrity = String(row?.integrity_check || "");
+    if (integrity.toLowerCase() !== "ok") {
+      throw new Error(`Backup verification failed: ${integrity}`);
+    }
+    const createdAt = nowIso();
+    saveDeveloperConfig({ lastBackupAt: createdAt });
+    return {
+      backupPath: target,
+      bytes: fs.statSync(target).size,
+      integrity,
+      createdAt,
+    };
+  } finally {
+    verifyDb.close();
+  }
+}
 
 export function formatTeacherMeta(level: TeacherLevel | undefined): {
   teacherLevel?: TeacherLevel;

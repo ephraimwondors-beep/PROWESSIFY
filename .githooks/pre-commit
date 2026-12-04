@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+set -e
+
+echo "[prowessify pre-commit] Running staged repository hygiene & secret checks..."
+npx tsx scripts/repo-hygiene.ts --staged

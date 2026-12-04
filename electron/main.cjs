@@ -36,6 +36,8 @@ function startStaticServer(distDir) {
         const ext = path.extname(filePath).toLowerCase();
         res.writeHead(200, {
           'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer',
         });
         fs.createReadStream(filePath).pipe(res);
       } catch {

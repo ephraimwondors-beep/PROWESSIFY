@@ -1,0 +1,48 @@
+name: Repository Hygiene & Security CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  hygiene-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Bun for lockfile install
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check repository hygiene (SQLite artifacts, secrets, .gitignore, binaries)
+        run: npm run hygiene:check
+
+      - name: TypeScript & ESLint verification
+        run: npm run lint
+
+      - name: Run automated unit & integration tests
+        run: npm test
+
+      - name: Build production bundle & verify size (< 250 MB)
+        run: |
+          npm run build
+          DIST_MB=$(du -sm dist | cut -f1)
+          echo "Production dist size: ${DIST_MB} MB"
+          if [ "$DIST_MB" -ge 250 ]; then
+            echo "Build exceeded 250 MB limit"
+            exit 1
+          fi
+
+      - name: Verify SQLite schema integrity & release packaging
+        run: |
+          npm run backup:db -- --verify
+          npm run release:check

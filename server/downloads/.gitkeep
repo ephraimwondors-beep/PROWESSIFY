@@ -1,0 +1,2 @@
+# Placeholder keeping server/downloads directory present for runtime-reassembled release binaries.
+# Binaries (*.apk, *.exe) are generated from server/packages/ or external hosting and are gitignored.

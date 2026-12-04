@@ -265,11 +265,34 @@ export interface AuditLog {
 
 export interface SystemConfig {
   mfaPinHash?: string;
+  mfaTotpEnabled?: boolean;
+  mfaTotpSecretEncrypted?: string;
+  mfaTotpPendingSecretEncrypted?: string;
   aiModel?: string;
   aiAdvisoryThreshold?: number;
   maintenanceMode?: boolean;
   lastBackupAt?: string;
   updatedAt?: unknown;
+}
+
+export interface DatabaseStorageMetrics {
+  databaseBasename: string;
+  usingExternalVolume: boolean;
+  ephemeralStorageRisk: boolean;
+  ephemeralStorageNote: string;
+  journalMode: string;
+  mainFileBytes: number;
+  walFileBytes: number;
+  shmFileBytes: number;
+  totalActiveBytes: number;
+  totalActiveMb: number;
+  warningThresholdMb: number;
+  warningExceeded: boolean;
+  walCheckpointRecommended: boolean;
+  backupCount: number;
+  backupTotalBytes: number;
+  latestBackupAt: string | null;
+  latestBackupBytes: number;
 }
 
 export type ConsentStatus = 'pending' | 'granted' | 'withdrawn' | 'invalid';
@@ -2150,6 +2173,7 @@ export interface DeveloperReleaseDashboardData {
   totalDownloads: number;
   activeChannels: ReleaseChannel[];
 }
+
 
 
 

@@ -21,13 +21,17 @@ Prowessify was hardened across authentication, authorization, guardian consent, 
   - Non-clinical filtering (`enforceNonClinicalLanguage`) replaces clinical/medical diagnostic terminology with educational support language and attaches an advisory notice requiring educator and guardian review.
   - AI report history rows are stored with `pending_review`, data sufficiency indicators, limitations, and educator-only acceptance/rejection workflow (`PATCH /api/students/:id/ai-reports/:reportId/review`).
 
+- **Storage Protection, Desktop & Mobile Hardening**:
+  - Runtime SQLite databases (`DATA_DIR`/`DATABASE_PATH`) and verified backups (`DB_BACKUP_DIR`) are isolated outside tracked source paths (`validateDatabaseStoragePath` blocks root/source-dir database placement), protected by hardened `.gitignore` rules, monitored via `/api/developer/db-health`, and maintained via non-blocking WAL checkpointing (`PRAGMA wal_checkpoint`).
+  - Android packaging disables ADB/cloud storage backups (`android:allowBackup="false"`), and Electron's local static server adds `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`.
+
 - **Operational & Legal Caveats**:
-  - Developer Console second-factor verification uses a knowledge-based MFA PIN rather than hardware security keys or TOTP authenticators; upgrading to TOTP/WebAuthn is recommended prior to wider production administration.
+  - Developer Console supports both scrypt-hashed recovery PINs and encrypted-at-rest RFC 6238 Authenticator App TOTP MFA (`POST /api/developer/mfa/totp/*` or `DEVELOPER_TOTP_SECRET`), though hardware FIDO2/WebAuthn security keys are not yet integrated.
   - Consent ledgers, personal data export (`/api/auth/export-my-data`), and account de-identification (`/api/auth/delete-account`) provide technical safeguards aligned with key Kenya Data Protection Act, 2019 principles, but formal legal compliance requires review by qualified privacy counsel.
 
 ## PoC Verification
 
-Automated Vitest unit and Supertest API integration suites exercise all critical controls against isolated temporary SQLite databases (`tests/analytics.test.ts`, `tests/auth-and-security.test.ts`, `tests/consent-and-linking.test.ts`, and `tests/ai-engine.test.ts`):
+Automated Vitest unit and Supertest API integration suites exercise all critical controls against isolated temporary SQLite databases (`tests/analytics.test.ts`, `tests/auth-and-security.test.ts`, `tests/consent-and-linking.test.ts`, `tests/ai-engine.test.ts`, and `tests/repo-hygiene.test.ts`):
 
 1. **Authentication, CSRF & Session Invalidation (`tests/auth-and-security.test.ts`)**:
    - Verified missing request verification header on `POST /api/auth/login` is rejected with `403`.
@@ -49,3 +53,7 @@ Automated Vitest unit and Supertest API integration suites exercise all critical
 4. **Database & Analytics Integrity (`tests/analytics.test.ts` & `scripts/backup-db.ts`)**:
    - Verified `computeHolisticMetrics` exposes formula breakdowns, data completeness percentages, confidence ratings, missing dimensions, and term/subject anomaly detection.
    - Verified SQLite integrity and required schema tables via `npm run backup:db -- --verify`.
+
+5. **Repository Hygiene, Storage Guards & TOTP MFA (`tests/repo-hygiene.test.ts` & `scripts/repo-hygiene.ts`)**:
+   - Verified `.gitignore` coverage, absence of root/source SQLite artifacts and leaked private secrets via `npm run hygiene:check`.
+   - Verified `validateDatabaseStoragePath` blocks root/source-directory SQLite paths, WAL checkpointing & `VACUUM INTO` backups verify `PRAGMA integrity_check = ok`, and RFC 6238 TOTP enrollment + 6-digit `/api/developer/verify-mfa` authentication succeed end-to-end.

@@ -1437,7 +1437,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                onLoginWithEmail(loginEmail, loginPassword);
+                void onLoginWithEmail(loginEmail, loginPassword, rememberMe);
               }}
               className="space-y-4"
             >
@@ -1588,17 +1588,35 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               </div>
             ) : (
               <form onSubmit={handleRegisterSubmit} className="space-y-5">
+                {registerValidationError && (
+                  <div className="p-3.5 rounded-xl bg-[#E90052]/10 border border-[#E90052]/25 text-xs text-[#A6003A]">
+                    {registerValidationError}
+                  </div>
+                )}
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
-                      Full Name
+                      First Name
                     </label>
                     <input
                       type="text"
                       required
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="Full legal name"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      placeholder="First name"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      Last Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      placeholder="Last name"
                       className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                     />
                   </div>
@@ -1617,15 +1635,29 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
-                      Password (min 8 characters)
+                      Password (min 8 characters · {passwordMetrics.label})
                     </label>
                     <input
-                      type="password"
+                      type={showRegisterPassword ? 'text' : 'password'}
                       required
                       minLength={8}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Create a secure password (min 8 characters)"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      Confirm Password
+                    </label>
+                    <input
+                      type={showRegisterPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Re-enter your password"
                       className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
                     />
                   </div>
@@ -1978,6 +2010,27 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   </div>
                 )}
 
+                <div className="space-y-2.5 pt-2 text-xs text-[#52525B]">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={termsAccepted}
+                      onChange={(e) => setTermsAccepted(e.target.checked)}
+                      className="rounded border-black/20"
+                    />
+                    <span>I accept the Prowessify Terms of Service.</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={privacyAccepted}
+                      onChange={(e) => setPrivacyAccepted(e.target.checked)}
+                      className="rounded border-black/20"
+                    />
+                    <span>I acknowledge the Privacy &amp; Safeguarding Policy.</span>
+                  </label>
+                </div>
+
                 <div className="pt-4 border-t border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <span className="text-xs text-[#6E6E73] inline-flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-[#047857]" />
@@ -1985,7 +2038,13 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   </span>
                   <button
                     type="submit"
-                    disabled={busy || !displayName.trim() || !email.trim() || password.length < 6}
+                    disabled={
+                      busy ||
+                      !firstName.trim() ||
+                      !lastName.trim() ||
+                      !email.trim() ||
+                      password.length < 8
+                    }
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[48px] bg-[#37003C] text-white text-sm font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <ShieldCheck className="w-4 h-4 text-[#00FF85]" />

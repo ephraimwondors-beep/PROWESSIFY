@@ -565,3 +565,181 @@ export function canMutateStudentRecords(user: UserAccount, student: StudentProfi
 export function hasGrantedParentalConsent(student: StudentProfile): boolean {
   return Boolean(student.parentalConsentVerified) && student.consentStatus === "granted";
 }
+
+const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+export function base32Encode(buf: Buffer): string {
+  let bits = 0;
+  let value = 0;
+  let output = "";
+  for (let i = 0; i < buf.length; i += 1) {
+    value = (value << 8) | buf[i];
+    bits += 8;
+    while (bits >= 5) {
+      output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) {
+    output += BASE32_ALPHABET[(value << (5 - bits)) & 31];
+  }
+  return output;
+}
+
+export function base32Decode(input: string): Buffer {
+  const clean = String(input || "")
+    .toUpperCase()
+    .replace(/[\s=-]+/g, "");
+  let bits = 0;
+  let value = 0;
+  const out: number[] = [];
+  for (let i = 0; i < clean.length; i += 1) {
+    const idx = BASE32_ALPHABET.indexOf(clean[i]);
+    if (idx === -1) {
+      throw new Error("Invalid Base32 character in TOTP secret.");
+    }
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(out);
+}
+
+export function generateTotpSecret(byteLength = 20): string {
+  return base32Encode(crypto.randomBytes(byteLength));
+}
+
+export function buildTotpUri(params: {
+  secret: string;
+  accountEmail: string;
+  issuer?: string;
+}): string {
+  const issuer = params.issuer || "Prowessify";
+  const label = `${issuer}:${params.accountEmail}`;
+  return `otpauth://totp/${encodeURIComponent(label)}?secret=${encodeURIComponent(params.secret)}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
+}
+
+export function computeTotpCode(secretBase32: string, counter: number): string {
+  const key = base32Decode(secretBase32);
+  const counterBuf = Buffer.alloc(8);
+  const high = Math.floor(counter / 0x100000000);
+  const low = counter >>> 0;
+  counterBuf.writeUInt32BE(high, 0);
+  counterBuf.writeUInt32BE(low, 4);
+  const hmac = crypto.createHmac("sha1", key).update(counterBuf).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const binary =
+    ((hmac[offset] & 0x7f) << 24) |
+    ((hmac[offset + 1] & 0xff) << 16) |
+    ((hmac[offset + 2] & 0xff) << 8) |
+    (hmac[offset + 3] & 0xff);
+  return String(binary % 1_000_000).padStart(6, "0");
+}
+
+export function verifyTotpCode(
+  secretBase32: string,
+  submittedCode: string,
+  windowSteps = 1,
+  nowMs = Date.now()
+): boolean {
+  const normalized = String(submittedCode || "").replace(/[\s-]+/g, "");
+  if (!/^\d{6}$/.test(normalized)) {
+    return false;
+  }
+  const currentStep = Math.floor(nowMs / 30_000);
+  const submittedBuf = Buffer.from(normalized, "utf8");
+  let matched = false;
+  for (let delta = -windowSteps; delta <= windowSteps; delta += 1) {
+    const candidate = computeTotpCode(secretBase32, currentStep + delta);
+    const candidateBuf = Buffer.from(candidate, "utf8");
+    if (
+      candidateBuf.length === submittedBuf.length &&
+      crypto.timingSafeEqual(candidateBuf, submittedBuf)
+    ) {
+      matched = true;
+    }
+  }
+  return matched;
+}
+
+function deriveKeyFromMaterial(material: string): Buffer {
+  return crypto.createHash("sha256").update(`prowessify-aes:${material}`).digest();
+}
+
+function getCandidateEncryptionKeys(): Buffer[] {
+  const keys: Buffer[] = [];
+  const seen = new Set<string>();
+  const addMaterial = (raw?: string | null) => {
+    const trimmed = String(raw || "").trim();
+    if (!trimmed || seen.has(trimmed)) return;
+    seen.add(trimmed);
+    keys.push(deriveKeyFromMaterial(trimmed));
+  };
+
+  const primaryTotpKey = process.env.TOTP_ENCRYPTION_KEY?.trim();
+  if (primaryTotpKey && primaryTotpKey.length >= 16) {
+    addMaterial(primaryTotpKey);
+  }
+  const previousTotpKey = process.env.TOTP_ENCRYPTION_KEY_PREVIOUS?.trim();
+  if (previousTotpKey && previousTotpKey.length >= 16) {
+    addMaterial(previousTotpKey);
+  }
+  addMaterial(SESSION_SECRET);
+
+  try {
+    const row = db
+      .prepare("SELECT value_json FROM system_config WHERE key = ?")
+      .get("internalSessionSecret") as { value_json?: string } | undefined;
+    if (row?.value_json) {
+      const parsed = JSON.parse(row.value_json) as { secret?: string };
+      if (parsed.secret) addMaterial(parsed.secret);
+    }
+  } catch {
+    // Ignore DB lookup fallback errors during early initialization
+  }
+
+  return keys;
+}
+
+function deriveEncryptionKey(): Buffer {
+  const dedicated = process.env.TOTP_ENCRYPTION_KEY?.trim();
+  if (dedicated && dedicated.length >= 16) {
+    return deriveKeyFromMaterial(dedicated);
+  }
+  return deriveKeyFromMaterial(SESSION_SECRET);
+}
+
+export function encryptSensitiveValue(plaintext: string): string {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", deriveEncryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString("base64url")}.${tag.toString("base64url")}.${encrypted.toString("base64url")}`;
+}
+
+export function decryptSensitiveValue(payload: string): string | null {
+  try {
+    const parts = String(payload || "").split(".");
+    if (parts.length !== 3) return null;
+    const iv = Buffer.from(parts[0], "base64url");
+    const tag = Buffer.from(parts[1], "base64url");
+    const encrypted = Buffer.from(parts[2], "base64url");
+    for (const key of getCandidateEncryptionKeys()) {
+      try {
+        const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+        decipher.setAuthTag(tag);
+        return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString("utf8");
+      } catch {
+        // Try next candidate rotation/recovery key
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+

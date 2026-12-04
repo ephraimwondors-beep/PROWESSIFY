@@ -20,7 +20,9 @@
     "build:windows": "npm run build && npx electron-builder --config electron-builder.json --win --x64 --dir",
     "build:windows:release": "npm run build && npx electron-builder --config electron-builder.json --win --x64 --arm64",
     "win:build": "npm run build && electron-builder --config electron-builder.json --win --x64",
-    "release:check": "tsx scripts/release-tools.ts verify"
+    "release:check": "tsx scripts/release-tools.ts verify",
+    "hygiene:check": "tsx scripts/repo-hygiene.ts",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

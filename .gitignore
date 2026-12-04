@@ -1,12 +1,79 @@
+# Dependencies
 node_modules/
+
+# Build & distribution outputs
 build/
 dist/
 coverage/
+release-win/
+*.tsbuildinfo
+
+# Local caches & tooling artifacts
+.cache/
+.vite/
+.eslintcache
+.parcel-cache/
+.turbo/
+.DS_Store
+Thumbs.db
+
+# Runtime database directories & backups
 data/
+backups/
+db-backups/
 *.db
 *.db-wal
 *.db-shm
-.DS_Store
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*-wal
+*-shm
+*-journal
+*.bak
+
+# Explicitly block accidental bare/numeric SQLite root files
+676767
+676767-*
+
+# Logs
 *.log
-.env*
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+bun-debug.log*
+
+# Environment & secrets (keep .env.example tracked)
+.env
+.env.*
 !.env.example
+*service-account*.json
+*firebase-adminsdk*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+release-keystore.properties
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Native Android / Gradle build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+android/local.properties
+
+# Reassembled/downloaded runtime release binaries (keep chunked/source manifest only if tracked)
+server/downloads/*.apk
+server/downloads/*.exe
+!server/downloads/.gitkeep

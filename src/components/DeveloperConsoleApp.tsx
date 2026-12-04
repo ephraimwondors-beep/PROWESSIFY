@@ -22,18 +22,23 @@ import {
   developerResetUserPassword,
   developerUpdateInstitutionStatus,
   developerUpdateUserAccount,
+  disableDeveloperTotp,
+  enableDeveloperTotp,
   fetchAuditLogsPage,
   fetchDeveloperAuthAnalytics,
   fetchDeveloperBootstrapStatus,
   fetchDeveloperConfig,
+  fetchDeveloperDbHealth,
   fetchDeveloperUsersPage,
   fetchFirebaseConfigStatus,
   getClientSessionHeaders,
+  initiateDeveloperTotpSetup,
   listDeveloperPasswordResetRequests,
   resolveApiUrl,
   listInstitutions,
   loginDeveloperOwner,
   PLATFORM_OWNER_EMAIL,
+  runDeveloperDbMaintenance,
   saveDeveloperConfig,
   setupDeveloperPin,
   verifyDeveloperPin,
@@ -45,6 +50,7 @@ import {
   TEACHER_LEVEL_LABELS,
   type AuditLog,
   type AuthFunnelAnalyticsSummary,
+  type DatabaseStorageMetrics,
   type FirebaseConfigStatus,
   type Institution,
   type TeacherLevel,
@@ -103,6 +109,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
     ownerEmail: string;
     needsBootstrap: boolean;
     hasMfaPin: boolean;
+    hasTotp?: boolean;
   } | null>(null);
 
   // Auth / bootstrap form state
@@ -110,6 +117,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
   const [authPassword, setAuthPassword] = useState('');
   const [pinInput, setPinInput] = useState('');
   const [confirmPinInput, setConfirmPinInput] = useState('');
+  const [mfaMode, setMfaMode] = useState<'pin' | 'totp'>('pin');
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
 
@@ -124,6 +132,13 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
   const [telemetry, setTelemetry] = useState<AiTelemetrySnapshot | null>(null);
   const [authAnalytics, setAuthAnalytics] = useState<AuthFunnelAnalyticsSummary | null>(null);
   const [firebaseStatus, setFirebaseStatus] = useState<FirebaseConfigStatus | null>(null);
+  const [dbHealth, setDbHealth] = useState<DatabaseStorageMetrics | null>(null);
+  const [dbBusy, setDbBusy] = useState(false);
+  const [totpEnabled, setTotpEnabled] = useState(false);
+  const [totpSetupInfo, setTotpSetupInfo] = useState<{ secret: string; otpauthUri: string } | null>(null);
+  const [totpVerifyCode, setTotpVerifyCode] = useState('');
+  const [totpDisablePin, setTotpDisablePin] = useState('');
+  const [totpBusy, setTotpBusy] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [actionBanner, setActionBanner] = useState<string | null>(null);
 
@@ -156,6 +171,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
     try {
       const status = await fetchDeveloperBootstrapStatus();
       setBootstrapStatus(status);
+      if (status.hasTotp) setMfaMode('totp');
     } catch (err: unknown) {
       setAuthError(err instanceof Error ? err.message : 'Unable to check owner status.');
     }
@@ -171,7 +187,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
     if (!isOwnerSession || !mfaVerified) return;
     setLoadingData(true);
     try {
-      const [usersPage, allInsts, logsPage, cfg, telResp, pendingResets, authAnl, fbCfg] =
+      const [usersPage, allInsts, logsPage, cfg, telResp, pendingResets, authAnl, fbCfg, dbStats] =
         await Promise.all([
           fetchDeveloperUsersPage({ limit: PAGE_SIZE, offset: nextUsersOffset }),
           listInstitutions(),
@@ -184,6 +200,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
           listDeveloperPasswordResetRequests().catch(() => []),
           fetchDeveloperAuthAnalytics().catch(() => null),
           fetchFirebaseConfigStatus().catch(() => null),
+          fetchDeveloperDbHealth().catch(() => null),
         ]);
       setUsers(usersPage.users);
       setUsersTotal(usersPage.pagination.total);
@@ -194,9 +211,11 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
       if (cfg?.aiAdvisoryThreshold !== undefined) setAiThreshold(cfg.aiAdvisoryThreshold);
       if (cfg?.aiModel) setAiModelName(cfg.aiModel);
       if (cfg?.maintenanceMode !== undefined) setMaintenanceMode(cfg.maintenanceMode);
+      setTotpEnabled(Boolean(cfg?.mfaTotpEnabled));
       if (telResp) setTelemetry(telResp);
       if (authAnl) setAuthAnalytics(authAnl);
       if (fbCfg) setFirebaseStatus(fbCfg);
+      if (dbStats) setDbHealth(dbStats);
     } catch (err: unknown) {
       setAuthError(err instanceof Error ? err.message : 'Failed to load governance data.');
     } finally {
@@ -301,13 +320,13 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
     setAuthBusy(true);
     setAuthError(null);
     try {
-      await verifyDeveloperPin(pinInput);
+      await verifyDeveloperPin(pinInput, mfaMode);
       setPinInput('');
       await onAuthenticated(sessionUser, true);
       hapticSuccess();
     } catch (err: unknown) {
       hapticError();
-      setAuthError(err instanceof Error ? err.message : 'MFA PIN rejected.');
+      setAuthError(err instanceof Error ? err.message : 'MFA verification rejected.');
     } finally {
       setAuthBusy(false);
     }
@@ -480,9 +499,12 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
     );
   }
 
-  // --- GATE 2: MFA Security PIN Challenge / Initial Setup ---
+  // --- GATE 2: MFA Security Challenge (TOTP Authenticator or PIN) ---
   if (!mfaVerified) {
-    const needsPinSetup = bootstrapStatus ? !bootstrapStatus.hasMfaPin : false;
+    const hasTotp = Boolean(bootstrapStatus?.hasTotp);
+    const needsPinSetup = bootstrapStatus
+      ? !bootstrapStatus.hasMfaPin && !hasTotp
+      : false;
     return (
       <div className="min-h-screen bg-[#120015] text-white flex flex-col justify-center p-6">
         <div className="max-w-md w-full mx-auto bg-[#1D0022] border border-[#37003C] rounded-3xl p-8 space-y-6 shadow-2xl">
@@ -492,7 +514,11 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
             </p>
             <h1 className="text-xl font-bold text-white flex items-center gap-2">
               <KeyRound className="w-5 h-5 text-[#00FF85]" />
-              {needsPinSetup ? 'Initialize Developer MFA PIN' : 'Enter Developer Security PIN'}
+              {needsPinSetup
+                ? 'Initialize Developer MFA PIN'
+                : mfaMode === 'totp' && hasTotp
+                  ? 'Enter Authenticator App Code'
+                  : 'Enter Developer Security PIN'}
             </h1>
             <p className="text-xs text-white/70">
               Authenticated as <span className="font-mono text-white">{sessionUser!.email}</span>
@@ -541,16 +567,52 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
             </form>
           ) : (
             <form onSubmit={handleVerifyPin} className="space-y-4">
+              {hasTotp && (
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#120015] border border-[#37003C] text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMfaMode('totp');
+                      setPinInput('');
+                    }}
+                    className={`py-2 rounded-lg font-semibold cursor-pointer ${
+                      mfaMode === 'totp'
+                        ? 'bg-[#00FF85] text-[#240028]'
+                        : 'text-white/70 hover:text-white'
+                    }`}
+                  >
+                    Authenticator (6-Digit)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMfaMode('pin');
+                      setPinInput('');
+                    }}
+                    className={`py-2 rounded-lg font-semibold cursor-pointer ${
+                      mfaMode === 'pin'
+                        ? 'bg-[#00FF85] text-[#240028]'
+                        : 'text-white/70 hover:text-white'
+                    }`}
+                  >
+                    Recovery PIN
+                  </button>
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-medium text-white/75 mb-1.5">
-                  Developer Console MFA PIN
+                  {mfaMode === 'totp' && hasTotp
+                    ? '6-Digit TOTP Code (Authenticator App)'
+                    : 'Developer Console MFA PIN'}
                 </label>
                 <input
-                  type="password"
+                  type={mfaMode === 'totp' && hasTotp ? 'text' : 'password'}
+                  inputMode={mfaMode === 'totp' && hasTotp ? 'numeric' : undefined}
+                  maxLength={mfaMode === 'totp' && hasTotp ? 8 : 64}
                   required
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
-                  placeholder="Enter MFA PIN"
+                  placeholder={mfaMode === 'totp' && hasTotp ? '000000' : 'Enter MFA PIN'}
                   className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#120015] border border-[#37003C] rounded-xl text-white"
                 />
               </div>
@@ -565,7 +627,9 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
           )}
 
           <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C] text-[11px] text-white/65 leading-relaxed">
-            Security Note: Console MFA currently uses a scrypt-hashed static PIN with SQLite-backed lockout throttling. Production deployments should upgrade this gate to hardware WebAuthn/FIDO2 passkeys or rotating TOTP authenticator codes.
+            {hasTotp
+              ? 'RFC 6238 Authenticator App MFA is active with SQLite-backed lockout throttling and encrypted secret storage.'
+              : 'Console MFA uses scrypt-hashed PIN verification with SQLite lockout throttling. Enable RFC 6238 Authenticator App TOTP inside System Config after sign-in.'}
           </div>
 
           <div className="flex items-center justify-between pt-2 border-t border-[#37003C] text-xs text-white/65">
@@ -1825,13 +1889,283 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   </div>
                 </div>
 
+                {/* DATABASE STORAGE & WAL PROTECTION */}
+                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-white">
+                        SQLite Storage, WAL &amp; Backup Health
+                      </h2>
+                      <p className="text-xs text-white/65 mt-0.5">
+                        Runtime storage isolated from tracked source code with non-blocking WAL checkpointing and verified snapshots.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={dbBusy}
+                        onClick={async () => {
+                          setDbBusy(true);
+                          try {
+                            const res = await runDeveloperDbMaintenance('checkpoint');
+                            setDbHealth(res.metrics);
+                            setActionBanner('SQLite WAL checkpoint completed safely.');
+                            await loadConsoleData();
+                            hapticSuccess();
+                          } catch (err: unknown) {
+                            hapticError();
+                            setActionBanner(
+                              err instanceof Error ? err.message : 'WAL checkpoint failed.'
+                            );
+                          } finally {
+                            setDbBusy(false);
+                          }
+                        }}
+                        className="px-3.5 py-2 min-h-[40px] rounded-xl border border-[#37003C] bg-[#120015] text-xs font-semibold text-white hover:border-[#00FF85]/50 disabled:opacity-50 cursor-pointer"
+                      >
+                        Checkpoint WAL
+                      </button>
+                      <button
+                        type="button"
+                        disabled={dbBusy}
+                        onClick={async () => {
+                          setDbBusy(true);
+                          try {
+                            const res = await runDeveloperDbMaintenance('backup');
+                            setDbHealth(res.metrics);
+                            setActionBanner('Verified online SQLite snapshot created in backup directory.');
+                            await loadConsoleData();
+                            hapticSuccess();
+                          } catch (err: unknown) {
+                            hapticError();
+                            setActionBanner(
+                              err instanceof Error ? err.message : 'Database backup failed.'
+                            );
+                          } finally {
+                            setDbBusy(false);
+                          }
+                        }}
+                        className="px-3.5 py-2 min-h-[40px] rounded-xl bg-[#00FF85] text-[#240028] text-xs font-bold hover:bg-[#34ffa0] disabled:opacity-50 cursor-pointer"
+                      >
+                        Create Verified Backup
+                      </button>
+                    </div>
+                  </div>
+
+                  {dbHealth && (
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                        <div className="p-3.5 rounded-xl bg-[#120015] border border-[#37003C]">
+                          <p className="text-white/60">Active DB + WAL</p>
+                          <p className="text-base font-bold font-mono text-white mt-1">
+                            {dbHealth.totalActiveMb} MB
+                          </p>
+                          <p className="text-[11px] text-white/50 mt-0.5">
+                            Threshold: {dbHealth.warningThresholdMb} MB
+                          </p>
+                        </div>
+                        <div className="p-3.5 rounded-xl bg-[#120015] border border-[#37003C]">
+                          <p className="text-white/60">WAL / SHM Size</p>
+                          <p className="text-base font-bold font-mono text-[#00FF85] mt-1">
+                            {Math.round(dbHealth.walFileBytes / 1024)} KB
+                          </p>
+                          <p className="text-[11px] text-white/50 mt-0.5">
+                            Journal: {dbHealth.journalMode.toUpperCase()}
+                          </p>
+                        </div>
+                        <div className="p-3.5 rounded-xl bg-[#120015] border border-[#37003C]">
+                          <p className="text-white/60">Verified Backups</p>
+                          <p className="text-base font-bold font-mono text-white mt-1">
+                            {dbHealth.backupCount} snapshots
+                          </p>
+                          <p className="text-[11px] text-white/50 mt-0.5">
+                            {Math.round(dbHealth.backupTotalBytes / 1024)} KB stored
+                          </p>
+                        </div>
+                        <div className="p-3.5 rounded-xl bg-[#120015] border border-[#37003C]">
+                          <p className="text-white/60">Storage Persistence</p>
+                          <p
+                            className={`text-sm font-bold mt-1 ${
+                              dbHealth.ephemeralStorageRisk ? 'text-amber-300' : 'text-[#00FF85]'
+                            }`}
+                          >
+                            {dbHealth.ephemeralStorageRisk ? 'Local ./data (Ephemeral Risk)' : 'External DATA_DIR'}
+                          </p>
+                          <p className="text-[11px] text-white/50 mt-0.5">
+                            {dbHealth.databaseBasename}
+                          </p>
+                        </div>
+                      </div>
+                      {(dbHealth.warningExceeded || dbHealth.ephemeralStorageRisk) && (
+                        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 text-[11px] text-amber-100 leading-relaxed">
+                          {dbHealth.warningExceeded && (
+                            <p className="font-semibold">
+                              Storage warning threshold ({dbHealth.warningThresholdMb} MB) exceeded. Consider running VACUUM/archiving or migrating to managed PostgreSQL.
+                            </p>
+                          )}
+                          {dbHealth.ephemeralStorageRisk && <p>{dbHealth.ephemeralStorageNote}</p>}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* AUTHENTICATOR APP (TOTP RFC 6238) MFA UPGRADE */}
+                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-white">
+                        Owner Authenticator App (RFC 6238 TOTP 2FA)
+                      </h2>
+                      <p className="text-xs text-white/65 mt-0.5">
+                        Status:{' '}
+                        <span className={totpEnabled ? 'text-[#00FF85] font-semibold' : 'text-amber-300 font-semibold'}>
+                          {totpEnabled ? 'Enabled (Authenticator + Recovery PIN)' : 'PIN Only (TOTP Recommended)'}
+                        </span>
+                      </p>
+                    </div>
+                    {!totpEnabled && !totpSetupInfo && (
+                      <button
+                        type="button"
+                        disabled={totpBusy}
+                        onClick={async () => {
+                          setTotpBusy(true);
+                          try {
+                            const info = await initiateDeveloperTotpSetup();
+                            setTotpSetupInfo(info);
+                            hapticSuccess();
+                          } catch (err: unknown) {
+                            hapticError();
+                            setActionBanner(
+                              err instanceof Error ? err.message : 'Unable to start TOTP enrollment.'
+                            );
+                          } finally {
+                            setTotpBusy(false);
+                          }
+                        }}
+                        className="px-4 py-2 min-h-[40px] rounded-xl bg-[#00FF85] text-[#240028] text-xs font-bold hover:bg-[#34ffa0] cursor-pointer"
+                      >
+                        Enroll Authenticator App
+                      </button>
+                    )}
+                  </div>
+
+                  {totpSetupInfo && !totpEnabled && (
+                    <div className="p-4 rounded-2xl bg-[#120015] border border-[#37003C] space-y-3 text-xs">
+                      <p className="font-semibold text-[#00FF85]">
+                        Step 1: Add this setup key to Google Authenticator, 1Password, or Authy
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <code className="px-3 py-2 rounded-xl bg-[#1D0022] border border-[#37003C] font-mono text-white select-all">
+                          {totpSetupInfo.secret}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await navigator.clipboard?.writeText(totpSetupInfo.otpauthUri);
+                            setActionBanner('Copied otpauth:// URI to clipboard.');
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[#37003C] text-white/80 hover:text-white cursor-pointer"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                          Copy otpauth URI
+                        </button>
+                      </div>
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          setTotpBusy(true);
+                          try {
+                            await enableDeveloperTotp(totpVerifyCode);
+                            setTotpEnabled(true);
+                            setTotpSetupInfo(null);
+                            setTotpVerifyCode('');
+                            setActionBanner('Authenticator App TOTP MFA enabled.');
+                            await refreshBootstrapStatus();
+                            await loadConsoleData();
+                            hapticSuccess();
+                          } catch (err: unknown) {
+                            hapticError();
+                            setActionBanner(
+                              err instanceof Error ? err.message : 'Invalid TOTP verification code.'
+                            );
+                          } finally {
+                            setTotpBusy(false);
+                          }
+                        }}
+                        className="flex flex-wrap items-center gap-2 pt-1"
+                      >
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={8}
+                          required
+                          placeholder="Enter 6-digit code"
+                          value={totpVerifyCode}
+                          onChange={(e) => setTotpVerifyCode(e.target.value)}
+                          className="px-3.5 py-2 min-h-[40px] rounded-xl bg-[#1D0022] border border-[#37003C] font-mono text-white"
+                        />
+                        <button
+                          type="submit"
+                          disabled={totpBusy}
+                          className="px-4 py-2 min-h-[40px] rounded-xl bg-[#00FF85] text-[#240028] font-bold hover:bg-[#34ffa0] cursor-pointer"
+                        >
+                          Verify &amp; Activate TOTP
+                        </button>
+                      </form>
+                    </div>
+                  )}
+
+                  {totpEnabled && (
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        setTotpBusy(true);
+                        try {
+                          await disableDeveloperTotp(totpDisablePin);
+                          setTotpEnabled(false);
+                          setTotpDisablePin('');
+                          setActionBanner('TOTP MFA disabled; fallback recovery PIN remains active.');
+                          await refreshBootstrapStatus();
+                          await loadConsoleData();
+                          hapticSuccess();
+                        } catch (err: unknown) {
+                          hapticError();
+                          setActionBanner(
+                            err instanceof Error ? err.message : 'Could not disable TOTP.'
+                          );
+                        } finally {
+                          setTotpBusy(false);
+                        }
+                      }}
+                      className="flex flex-wrap items-center gap-2 text-xs"
+                    >
+                      <input
+                        type="password"
+                        required
+                        placeholder="Recovery PIN to reset TOTP"
+                        value={totpDisablePin}
+                        onChange={(e) => setTotpDisablePin(e.target.value)}
+                        className="px-3.5 py-2 min-h-[40px] rounded-xl bg-[#120015] border border-[#37003C] font-mono text-white"
+                      />
+                      <button
+                        type="submit"
+                        disabled={totpBusy}
+                        className="px-4 py-2 min-h-[40px] rounded-xl border border-[#E90052]/50 text-[#FFB3CA] hover:bg-[#E90052]/15 cursor-pointer"
+                      >
+                        Reset / Disable TOTP
+                      </button>
+                    </form>
+                  )}
+                </div>
+
                 <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-bold text-white">
                       Full Security &amp; Governance Audit Trail ({auditTotal})
                     </h2>
                     <span className="text-[11px] text-white/55">
-                      MFA Gate: Scrypt PIN + SQLite rate limit (WebAuthn/TOTP planned)
+                      MFA Gate: {totpEnabled ? 'RFC 6238 TOTP + Recovery PIN' : 'Scrypt PIN'} + SQLite rate limit
                     </span>
                   </div>
                   <div className="max-h-96 overflow-y-auto space-y-2">

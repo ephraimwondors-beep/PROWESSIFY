@@ -42,12 +42,35 @@ const REQUIRED_TABLES = [
   'system_incidents',
 ];
 
+function resolveDataDir(): string {
+  const raw =
+    process.env.DATA_DIR?.trim() || process.env.PROWESSIFY_DATA_DIR?.trim();
+  if (raw) {
+    return path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(process.cwd(), raw);
+  }
+  return path.resolve(process.cwd(), 'data');
+}
+
 function resolveDbPath(): string {
   const raw = process.env.DATABASE_PATH?.trim();
   if (raw) {
-    return path.isAbsolute(raw) ? raw : path.resolve(process.cwd(), raw);
+    const resolved = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(process.cwd(), raw);
+    if (path.dirname(resolved) === path.resolve(process.cwd())) {
+      const safeFallback = path.join(resolveDataDir(), 'prowessify.db');
+      console.warn(`[backup-db] Unsafe root DATABASE_PATH "${raw}" redirected to "${safeFallback}".`);
+      return safeFallback;
+    }
+    return resolved;
   }
-  return path.resolve(process.cwd(), 'data', 'prowessify.db');
+  return path.join(resolveDataDir(), 'prowessify.db');
+}
+
+function resolveBackupDir(): string {
+  const raw = process.env.DB_BACKUP_DIR?.trim();
+  if (raw) {
+    return path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(process.cwd(), raw);
+  }
+  return path.join(resolveDataDir(), 'backups');
 }
 
 function verifyDatabaseFile(targetPath: string): { ok: boolean; tables: string[]; integrity: string } {
@@ -78,6 +101,7 @@ function verifyDatabaseFile(targetPath: string): { ok: boolean; tables: string[]
 async function main() {
   const args = process.argv.slice(2);
   const verifyOnly = args.includes('--verify');
+  const checkpointFirst = args.includes('--checkpoint');
   const outIdx = args.indexOf('--output');
   const explicitOut = outIdx >= 0 ? args[outIdx + 1] : undefined;
 
@@ -89,10 +113,13 @@ async function main() {
       await import('../server/db.ts');
     }
     const check = verifyDatabaseFile(sourcePath);
+    const walBytes = fs.existsSync(`${sourcePath}-wal`) ? fs.statSync(`${sourcePath}-wal`).size : 0;
     console.log(
       JSON.stringify({
         mode: 'verify',
         databasePath: sourcePath,
+        bytes: fs.statSync(sourcePath).size,
+        walBytes,
         integrity: check.integrity,
         requiredTablesVerified: REQUIRED_TABLES.length,
         totalTables: check.tables.length,
@@ -108,7 +135,7 @@ async function main() {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const backupPath = explicitOut
     ? path.resolve(process.cwd(), explicitOut)
-    : path.resolve(process.cwd(), 'data', 'backups', `prowessify-backup-${stamp}.db`);
+    : path.join(resolveBackupDir(), `prowessify-backup-${stamp}.db`);
   fs.mkdirSync(path.dirname(backupPath), { recursive: true });
   if (fs.existsSync(backupPath)) {
     fs.unlinkSync(backupPath);
@@ -116,7 +143,11 @@ async function main() {
 
   const escapedOut = backupPath.replace(/'/g, "''");
   const sourceDb = new DatabaseSync(sourcePath);
+  let checkpointResult: unknown = null;
   try {
+    if (checkpointFirst) {
+      checkpointResult = sourceDb.prepare('PRAGMA wal_checkpoint(TRUNCATE);').get();
+    }
     sourceDb.exec(`VACUUM INTO '${escapedOut}'`);
   } finally {
     sourceDb.close();
@@ -130,6 +161,7 @@ async function main() {
       sourcePath,
       backupPath,
       bytes,
+      checkpointResult,
       integrity: check.integrity,
       requiredTablesVerified: REQUIRED_TABLES.length,
     })

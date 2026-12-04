@@ -3,7 +3,14 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import type { Express, Request, Response } from "express";
-import { db, insertAuditLog, newId, nowIso } from "./db.ts";
+import {
+  db,
+  insertAuditLog,
+  newId,
+  nowIso,
+  resolveDataDirectory,
+  sanitizeRuntimeDirectory,
+} from "./db.ts";
 import { requireDeveloperAuth, type AuthedRequest } from "./security.ts";
 import type {
   AppPackageType,
@@ -401,12 +408,25 @@ export function inspectExeFile(filePath: string): {
   }
 }
 
+export function resolveReleaseCacheDir(): string {
+  const defaultDownloads = path.join(resolveDataDirectory(), "downloads");
+  const configured = process.env.RELEASE_ARTIFACTS_DIR?.trim();
+  if (configured) {
+    const resolved = path.isAbsolute(configured)
+      ? path.resolve(configured)
+      : path.resolve(ROOT_DIR, configured);
+    return sanitizeRuntimeDirectory(resolved, defaultDownloads, "RELEASE_ARTIFACTS_DIR");
+  }
+  return defaultDownloads;
+}
+
 export function ensureDownloadPackagesReady(): {
   apkPath: string;
   exePath: string;
   fullElectronExePath: string | null;
 } {
-  const downloadsDir = path.join(ROOT_DIR, "server", "downloads");
+  const downloadsDir = resolveReleaseCacheDir();
+  const legacyDownloadsDir = path.join(ROOT_DIR, "server", "downloads");
   const packagesDir = path.join(ROOT_DIR, "server", "packages");
   const releaseWinDir = path.join(ROOT_DIR, "release-win");
   if (!fs.existsSync(downloadsDir)) {
@@ -414,6 +434,10 @@ export function ensureDownloadPackagesReady(): {
   }
 
   const apkTarget = path.join(downloadsDir, "Prowessify.apk");
+  const legacyApk = path.join(legacyDownloadsDir, "Prowessify.apk");
+  if (!fs.existsSync(apkTarget) && fs.existsSync(legacyApk)) {
+    fs.copyFileSync(legacyApk, apkTarget);
+  }
   if (!fs.existsSync(apkTarget) && fs.existsSync(packagesDir)) {
     const parts = fs
       .readdirSync(packagesDir)
@@ -455,7 +479,9 @@ export function ensureDownloadPackagesReady(): {
       fs.copyFileSync(fullElectronExePath, exeTarget);
     }
   } else {
-    const exeSource = path.join(packagesDir, "Prowessify-Windows.exe");
+    const exeSource = fs.existsSync(path.join(legacyDownloadsDir, "Prowessify-Windows.exe"))
+      ? path.join(legacyDownloadsDir, "Prowessify-Windows.exe")
+      : path.join(packagesDir, "Prowessify-Windows.exe");
     if (!fs.existsSync(exeTarget) && fs.existsSync(exeSource)) {
       fs.copyFileSync(exeSource, exeTarget);
     }
@@ -758,6 +784,12 @@ export function registerReleaseRoutes(app: Express): void {
   });
 
   app.get("/api/app/android-apk", (req, res) => {
+    const externalBase = process.env.RELEASE_DOWNLOAD_BASE_URL?.trim().replace(/\/+$/, "");
+    if (externalBase && /^https:\/\//i.test(externalBase)) {
+      res.setHeader("Cache-Control", "no-store");
+      res.redirect(302, `${externalBase}/Prowessify.apk`);
+      return;
+    }
     const { apkPath } = ensureDownloadPackagesReady();
     const apk = inspectApkFile(apkPath);
     if (!apk.verified) {
@@ -776,6 +808,12 @@ export function registerReleaseRoutes(app: Express): void {
   });
 
   app.get("/api/app/windows-exe", (req, res) => {
+    const externalBase = process.env.RELEASE_DOWNLOAD_BASE_URL?.trim().replace(/\/+$/, "");
+    if (externalBase && /^https:\/\//i.test(externalBase)) {
+      res.setHeader("Cache-Control", "no-store");
+      res.redirect(302, `${externalBase}/Prowessify-Windows.exe`);
+      return;
+    }
     const { exePath } = ensureDownloadPackagesReady();
     const exe = inspectExeFile(exePath);
     if (!exe.verified) {
@@ -993,9 +1031,9 @@ export function registerReleaseRoutes(app: Express): void {
     syncReleasesWithDiskArtifacts();
     const artifacts = scanDiskArtifacts();
     insertAuditLog({
-      actorUid: req.user!.uid,
-      actorEmail: req.user!.email,
-      actorRole: req.user!.role,
+      actorUid: req.authUser!.uid,
+      actorEmail: req.authUser!.email,
+      actorRole: req.authUser!.role,
       action: "RELEASE_SCAN_DISK",
       targetType: "release_artifacts",
       targetId: "all",
@@ -1117,15 +1155,15 @@ export function registerReleaseRoutes(app: Express): void {
         disk.signerSubject,
         minSupportedVersion,
         now,
-        req.user!.uid,
+        req.authUser!.uid,
         now
       );
     }
 
     insertAuditLog({
-      actorUid: req.user!.uid,
-      actorEmail: req.user!.email,
-      actorRole: req.user!.role,
+      actorUid: req.authUser!.uid,
+      actorEmail: req.authUser!.email,
+      actorRole: req.authUser!.role,
       action: "RELEASE_PUBLISHED",
       targetType: "app_release",
       targetId: id,
@@ -1189,9 +1227,9 @@ export function registerReleaseRoutes(app: Express): void {
     );
 
     insertAuditLog({
-      actorUid: req.user!.uid,
-      actorEmail: req.user!.email,
-      actorRole: req.user!.role,
+      actorUid: req.authUser!.uid,
+      actorEmail: req.authUser!.email,
+      actorRole: req.authUser!.role,
       action: nextDeprecated ? "RELEASE_DEPRECATED" : "RELEASE_UPDATED",
       targetType: "app_release",
       targetId: current.id,
