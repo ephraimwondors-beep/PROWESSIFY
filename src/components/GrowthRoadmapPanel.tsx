@@ -413,16 +413,16 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
   const todayIso = new Date().toISOString().slice(0, 10);
 
   return (
-    <section aria-label="Growth Roadmap" className="apple-card p-6 space-y-5">
+    <section aria-label="Growth Roadmap" className="pf-card p-6 space-y-5">
       {/* Header & Summary */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-black/[0.06]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--pf-border)]">
         <div>
-          <p className="text-xs font-semibold text-[#37003C] inline-flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-[#047857]" />
+          <p className="text-xs font-semibold text-[var(--pf-accent)] inline-flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-[var(--pf-success)]" />
             <span>Long-Term Horizon</span>
           </p>
-          <h3 className="text-lg font-bold text-[#1D1D1F] mt-0.5">Growth Roadmap</h3>
-          <p className="text-xs text-[#6E6E73] mt-0.5">
+          <h3 className="text-lg font-bold text-[var(--pf-ink)] mt-0.5">Growth Roadmap</h3>
+          <p className="text-xs text-[var(--pf-muted)] mt-0.5">
             Scroll along {studentName.split(' ')[0]}&apos;s developmental timeline and click any milestone node to inspect details and required tasks.
           </p>
         </div>
@@ -431,20 +431,20 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
           {milestones.length > 0 && (
             <div className="flex items-center gap-4 text-xs font-mono tabular-nums">
               <div>
-                <span className="font-sans text-[#6E6E73] mr-1.5">Done</span>
-                <span className="font-bold text-[#047857]">
+                <span className="font-sans text-[var(--pf-muted)] mr-1.5">Done</span>
+                <span className="font-bold text-[var(--pf-success)]">
                   {summary.completed}/{milestones.length}
                 </span>
               </div>
               <div>
-                <span className="font-sans text-[#6E6E73] mr-1.5">Tasks</span>
-                <span className="font-bold text-[#37003C]">
+                <span className="font-sans text-[var(--pf-muted)] mr-1.5">Tasks</span>
+                <span className="font-bold text-[var(--pf-accent)]">
                   {summary.tasksDone}/{summary.tasksTotal}
                 </span>
               </div>
               <div>
-                <span className="font-sans text-[#6E6E73] mr-1.5">Readiness</span>
-                <span className="font-bold text-[#1D1D1F]">{summary.readiness}%</span>
+                <span className="font-sans text-[var(--pf-muted)] mr-1.5">Readiness</span>
+                <span className="font-bold text-[var(--pf-ink)]">{summary.readiness}%</span>
               </div>
             </div>
           )}
@@ -456,7 +456,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                 hapticNav();
                 setShowCreateForm((v) => !v);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               {showCreateForm ? 'Close Form' : 'New Milestone'}
@@ -469,11 +469,11 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
       {showCreateForm && canEdit && (
         <form
           onSubmit={handleCreateMilestone}
-          className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-3"
+          className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3"
         >
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Milestone Title
               </label>
               <input
@@ -483,11 +483,11 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="e.g., Publish Robotics Prototype or Complete IB Extended Essay"
-                className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-white border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Pathway Track
               </label>
               <input
@@ -496,11 +496,11 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                 maxLength={80}
                 value={newTrack}
                 onChange={(e) => setNewTrack(e.target.value)}
-                className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-white border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Target Date
               </label>
               <input
@@ -508,7 +508,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                 required
                 value={newTargetDate}
                 onChange={(e) => setNewTargetDate(e.target.value)}
-                className="w-full px-3 py-2.5 min-h-[42px] text-xs font-mono bg-white border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2.5 min-h-[42px] text-xs font-mono bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
               />
             </div>
           </div>
@@ -516,13 +516,13 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                   Category
                 </label>
                 <select
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value as CareerMilestoneCategory)}
-                  className="w-full px-3 py-2.5 min-h-[42px] text-xs bg-white border border-black/[0.08] rounded-xl"
+                  className="w-full px-3 py-2.5 min-h-[42px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -532,7 +532,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                   Description / Notes (Optional)
                 </label>
                 <input
@@ -541,13 +541,13 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                   value={newNotes}
                   onChange={(e) => setNewNotes(e.target.value)}
                   placeholder="Context, deliverables, or mentor guidance"
-                  className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-white border border-black/[0.08] rounded-xl"
+                  className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Required Tasks (One per line, optional — auto-populates if blank)
               </label>
               <textarea
@@ -555,7 +555,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                 value={newStarterTasks}
                 onChange={(e) => setNewStarterTasks(e.target.value)}
                 placeholder={'Finish prerequisite reading\nBuild milestone deliverable\nReview with mentor'}
-                className="w-full px-3.5 py-2.5 text-xs bg-white border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
               />
             </div>
           </div>
@@ -564,7 +564,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
             <button
               type="submit"
               disabled={creating}
-              className="px-4 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
+              className="px-4 py-2 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
             >
               {creating ? 'Adding...' : 'Add to Roadmap'}
             </button>
@@ -579,7 +579,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
             <div
               role="tablist"
               aria-label="Filter roadmap milestones"
-              className="flex items-center gap-1 p-1 bg-[#F5F5F7] rounded-xl overflow-x-auto max-w-full"
+              className="flex items-center gap-1 p-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl overflow-x-auto max-w-full"
             >
               {(
                 [
@@ -600,8 +600,8 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                   }}
                   className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     statusFilter === tab.id
-                      ? 'bg-white text-[#37003C] shadow-sm'
-                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                      ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                      : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                   }`}
                 >
                   {tab.label}
@@ -617,7 +617,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                   hapticSelection();
                   setTrackFilter(e.target.value);
                 }}
-                className="px-3.5 py-2 min-h-[36px] text-xs font-medium bg-[#F5F5F7] border border-black/[0.08] rounded-xl text-[#1D1D1F] cursor-pointer"
+                className="px-3.5 py-2 min-h-[36px] text-xs font-medium bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] cursor-pointer"
               >
                 <option value="ALL">All Tracks ({milestones.length})</option>
                 {careerTracks.map((track) => (
@@ -634,7 +634,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
               type="button"
               onClick={() => scrollTimelineBy(-300)}
               aria-label="Scroll roadmap left"
-              className="w-9 h-9 rounded-xl bg-[#F5F5F7] border border-black/[0.08] flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] cursor-pointer"
+              className="w-9 h-9 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex items-center justify-center text-[var(--pf-ink)] hover:opacity-80 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -642,7 +642,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
               type="button"
               onClick={() => scrollTimelineBy(300)}
               aria-label="Scroll roadmap right"
-              className="w-9 h-9 rounded-xl bg-[#F5F5F7] border border-black/[0.08] flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] cursor-pointer"
+              className="w-9 h-9 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex items-center justify-center text-[var(--pf-ink)] hover:opacity-80 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -652,12 +652,12 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
 
       {/* Empty State */}
       {milestones.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-black/[0.12] bg-[#F5F5F7]/70 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-dashed border-[var(--pf-border-strong)] bg-[var(--pf-surface-subtle)] p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h4 className="text-sm font-bold text-[#1D1D1F]">
+            <h4 className="text-sm font-bold text-[var(--pf-ink)]">
               Chart your multi-term Growth Roadmap
             </h4>
-            <p className="text-xs text-[#6E6E73] max-w-xl">
+            <p className="text-xs text-[var(--pf-muted)] max-w-xl">
               {canEdit
                 ? 'Launch a 4-milestone long-term roadmap with pre-structured tasks or create your first custom milestone above.'
                 : 'Long-term developmental milestones logged for this student will appear along this horizontal roadmap.'}
@@ -668,15 +668,15 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
               type="button"
               disabled={creating}
               onClick={handleSeedRoadmapPack}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-[#047857] text-white text-xs font-semibold rounded-xl hover:bg-[#065f46] disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-[var(--pf-success)] text-white text-xs font-semibold rounded-xl hover:opacity-90 disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#00FF85]" />
+              <Sparkles className="w-3.5 h-3.5" />
               {creating ? 'Creating Roadmap...' : 'Launch 4-Step Growth Roadmap'}
             </button>
           )}
         </div>
       ) : visibleMilestones.length === 0 ? (
-        <p className="text-xs text-[#6E6E73] py-6 text-center">
+        <p className="text-xs text-[var(--pf-muted)] py-6 text-center">
           No milestones match the active filter.
         </p>
       ) : (
@@ -690,7 +690,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
               {/* Connecting Horizontal Rail */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute left-4 right-4 top-[26px] h-[2px] bg-black/[0.08]"
+                className="pointer-events-none absolute left-4 right-4 top-[26px] h-[2px] bg-[var(--pf-border-strong)]"
               />
 
               {visibleMilestones.map((m, idx) => {
@@ -702,10 +702,10 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                 const tasksDone = tasks.filter((t) => t.completed).length;
 
                 const nodeTone = isCompleted
-                  ? 'bg-[#047857] text-white border-[#047857]'
+                  ? 'bg-[var(--pf-success)] text-white border-[var(--pf-success)]'
                   : isActive
-                    ? 'bg-[#37003C] text-white border-[#37003C]'
-                    : 'bg-white text-[#6E6E73] border-black/20';
+                    ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] border-[var(--pf-accent)]'
+                    : 'bg-[var(--pf-surface)] text-[var(--pf-muted)] border-[var(--pf-border-strong)]';
 
                 return (
                   <button
@@ -722,7 +722,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                     <div className="relative z-10 flex items-center gap-2 mb-3 pl-3">
                       <span
                         className={`w-7 h-7 rounded-full border-2 flex items-center justify-center transition-transform ${nodeTone} ${
-                          isSelected ? 'scale-110 ring-4 ring-[#37003C]/15' : 'group-hover:scale-105'
+                          isSelected ? 'scale-110 ring-4 ring-[var(--pf-accent-soft)]' : 'group-hover:scale-105'
                         }`}
                       >
                         {isCompleted ? (
@@ -733,7 +733,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                           <Clock className="w-3.5 h-3.5" />
                         )}
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-white text-[11px] font-mono font-semibold text-[#6E6E73] tabular-nums">
+                      <span className="px-2 py-0.5 rounded-md bg-[var(--pf-surface)] border border-[var(--pf-border)] text-[11px] font-mono font-semibold text-[var(--pf-muted)] tabular-nums">
                         {String(idx + 1).padStart(2, '0')} · {formatRoadmapDate(m.targetDate)}
                       </span>
                     </div>
@@ -742,24 +742,24 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                     <div
                       className={`w-full flex-1 rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-all ${
                         isSelected
-                          ? 'bg-white border-[#37003C] shadow-sm ring-1 ring-[#37003C]/20'
+                          ? 'bg-[var(--pf-surface)] border-[var(--pf-accent)] shadow-sm ring-1 ring-[var(--pf-accent)]/25'
                           : isCompleted
-                            ? 'bg-[#047857]/[0.04] border-[#047857]/25 hover:border-[#047857]/50'
-                            : 'bg-[#F5F5F7]/85 border-black/[0.07] hover:bg-white hover:border-black/20'
+                            ? 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/25 hover:border-[var(--pf-success)]/50'
+                            : 'bg-[var(--pf-surface-subtle)] border-[var(--pf-border)] hover:bg-[var(--pf-surface)] hover:border-[var(--pf-border-strong)]'
                       }`}
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-semibold text-[#37003C] truncate">
+                          <span className="font-semibold text-[var(--pf-accent)] truncate">
                             {m.careerTrack}
                           </span>
                           {isOverdue && (
-                            <span className="font-semibold text-[#E90052] shrink-0">
+                            <span className="font-semibold text-[var(--pf-danger)] shrink-0">
                               Past Target
                             </span>
                           )}
                         </div>
-                        <h4 className="text-sm font-bold text-[#1D1D1F] leading-snug line-clamp-2">
+                        <h4 className="text-sm font-bold text-[var(--pf-ink)] leading-snug line-clamp-2">
                           {m.title}
                         </h4>
                       </div>
@@ -769,23 +769,23 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                           <span
                             className={
                               isCompleted
-                                ? 'font-bold text-[#047857]'
+                                ? 'font-bold text-[var(--pf-success)]'
                                 : isActive
-                                  ? 'font-bold text-[#37003C]'
-                                  : 'font-semibold text-[#6E6E73]'
+                                  ? 'font-bold text-[var(--pf-accent)]'
+                                  : 'font-semibold text-[var(--pf-muted)]'
                             }
                           >
                             {m.status} · {m.progress}%
                           </span>
-                          <span className="text-[#6E6E73]">
+                          <span className="text-[var(--pf-muted)]">
                             {tasks.length > 0 ? `${tasksDone}/${tasks.length} tasks` : '0 tasks'}
                           </span>
                         </div>
 
-                        <div className="h-1.5 w-full rounded-full bg-black/[0.08] overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full bg-[var(--pf-surface)] border border-[var(--pf-border)] overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
-                              isCompleted ? 'bg-[#047857]' : 'bg-[#37003C]'
+                              isCompleted ? 'bg-[var(--pf-success)]' : 'bg-[var(--pf-accent)]'
                             }`}
                             style={{ width: `${m.progress}%` }}
                           />
@@ -800,41 +800,41 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
 
           {/* Selected Milestone Detail & Required Tasks Inspector */}
           {selectedMilestone && (
-            <div className="rounded-2xl border border-black/[0.08] bg-[#F5F5F7]/65 p-5 space-y-5">
+            <div className="rounded-2xl border border-[var(--pf-border)] bg-[var(--pf-surface-subtle)] p-5 space-y-5">
               {/* Top Details Row */}
-              <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4 border-b border-black/[0.06]">
+              <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4 border-b border-[var(--pf-border)]">
                 <div className="space-y-1.5 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E6E73]">
-                    <span className="font-semibold text-[#37003C]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--pf-muted)]">
+                    <span className="font-semibold text-[var(--pf-accent)]">
                       {selectedMilestone.careerTrack}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>{selectedMilestone.category}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums inline-flex items-center gap-1 text-[#1D1D1F] font-medium">
-                      <Calendar className="w-3.5 h-3.5 text-[#6E6E73]" />
+                    <span className="font-mono tabular-nums inline-flex items-center gap-1 text-[var(--pf-ink)] font-medium">
+                      <Calendar className="w-3.5 h-3.5 text-[var(--pf-muted)]" />
                       Target {formatRoadmapDate(selectedMilestone.targetDate)}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span
                       className={`font-mono font-bold tabular-nums ${
                         selectedMilestone.status === 'Completed'
-                          ? 'text-[#047857]'
+                          ? 'text-[var(--pf-success)]'
                           : selectedMilestone.status === 'In Progress'
-                            ? 'text-[#37003C]'
-                            : 'text-[#6E6E73]'
+                            ? 'text-[var(--pf-accent)]'
+                            : 'text-[var(--pf-muted)]'
                       }`}
                     >
                       {selectedMilestone.status} ({selectedMilestone.progress}%)
                     </span>
                   </div>
 
-                  <h4 className="text-base sm:text-lg font-bold text-[#1D1D1F] leading-snug">
+                  <h4 className="text-base sm:text-lg font-bold text-[var(--pf-ink)] leading-snug">
                     {selectedMilestone.title}
                   </h4>
 
                   {selectedMilestone.notes && (
-                    <p className="text-xs sm:text-sm text-[#3A3A3C] leading-relaxed max-w-3xl">
+                    <p className="text-xs sm:text-sm text-[var(--pf-muted)] leading-relaxed max-w-3xl">
                       {selectedMilestone.notes}
                     </p>
                   )}
@@ -844,7 +844,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                       href={selectedMilestone.evidenceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#37003C] hover:underline pt-0.5"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--pf-accent)] hover:underline pt-0.5"
                     >
                       View Reference / Proof Link
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -867,7 +867,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                               e.currentTarget
                             )
                           }
-                          className="px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[#37003C] bg-white border border-[#37003C]/20 rounded-xl hover:bg-[#37003C]/6 cursor-pointer whitespace-nowrap"
+                          className="px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[var(--pf-accent)] bg-[var(--pf-surface)] border border-[var(--pf-accent)]/25 rounded-xl hover:bg-[var(--pf-accent-soft)] cursor-pointer whitespace-nowrap"
                         >
                           Start Milestone
                         </button>
@@ -883,7 +883,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                             e.currentTarget
                           )
                         }
-                        className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] text-xs font-semibold text-white bg-[#047857] rounded-xl hover:bg-[#065f46] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] text-xs font-semibold text-white bg-[var(--pf-success)] rounded-xl hover:opacity-90 disabled:opacity-60 cursor-pointer whitespace-nowrap"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Mark Complete
@@ -902,7 +902,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                           e.currentTarget
                         )
                       }
-                      className="px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[#6E6E73] bg-white border border-black/[0.08] rounded-xl hover:text-[#1D1D1F] cursor-pointer whitespace-nowrap"
+                      className="px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[var(--pf-muted)] bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl hover:text-[var(--pf-ink)] cursor-pointer whitespace-nowrap"
                     >
                       Reopen Milestone
                     </button>
@@ -913,7 +913,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                       hapticNav();
                       onOpenCareersTab();
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#37003C] hover:underline cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-3 py-2 min-h-[38px] text-xs font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer whitespace-nowrap"
                   >
                     Open Career Timeline
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -924,19 +924,19 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
               {/* Required Tasks Checklist */}
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#1D1D1F]">
-                    <ListChecks className="w-4 h-4 text-[#37003C]" />
+                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--pf-ink)]">
+                    <ListChecks className="w-4 h-4 text-[var(--pf-accent)]" />
                     <span>Required Tasks</span>
                   </div>
-                  <span className="text-xs font-mono text-[#6E6E73] tabular-nums">
+                  <span className="text-xs font-mono text-[var(--pf-muted)] tabular-nums">
                     {(selectedMilestone.tasks ?? []).filter((t) => t.completed).length} of{' '}
                     {(selectedMilestone.tasks ?? []).length} completed
                   </span>
                 </div>
 
                 {(selectedMilestone.tasks ?? []).length === 0 ? (
-                  <div className="p-4 rounded-xl bg-white border border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <p className="text-xs text-[#6E6E73]">
+                  <div className="p-4 rounded-xl bg-[var(--pf-surface)] border border-[var(--pf-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-xs text-[var(--pf-muted)]">
                       No required tasks documented for this milestone yet.
                     </p>
                     {canEdit && (
@@ -953,7 +953,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                             }))
                           )
                         }
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[36px] text-xs font-semibold text-[#37003C] bg-[#37003C]/8 rounded-xl hover:bg-[#37003C]/14 cursor-pointer whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[36px] text-xs font-semibold text-[var(--pf-accent)] bg-[var(--pf-accent-soft)] rounded-xl hover:opacity-90 cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
                         Add Suggested Checklist
@@ -961,7 +961,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                     )}
                   </div>
                 ) : (
-                  <ul className="divide-y divide-black/[0.06] rounded-xl bg-white border border-black/[0.08] overflow-hidden">
+                  <ul className="divide-y divide-[var(--pf-border)] rounded-xl bg-[var(--pf-surface)] border border-[var(--pf-border)] overflow-hidden">
                     {(selectedMilestone.tasks ?? []).map((task) => (
                       <li
                         key={task.id}
@@ -981,8 +981,8 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                           <span
                             className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                               task.completed
-                                ? 'bg-[#047857] border-[#047857] text-white'
-                                : 'bg-white border-black/25 text-transparent hover:border-[#37003C]'
+                                ? 'bg-[var(--pf-success)] border-[var(--pf-success)] text-white'
+                                : 'bg-[var(--pf-surface)] border-[var(--pf-border-strong)] text-transparent hover:border-[var(--pf-accent)]'
                             }`}
                           >
                             <Check className="w-3.5 h-3.5" />
@@ -990,8 +990,8 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                           <span
                             className={`text-xs sm:text-sm leading-snug ${
                               task.completed
-                                ? 'line-through text-[#6E6E73]'
-                                : 'text-[#1D1D1F] font-medium'
+                                ? 'line-through text-[var(--pf-muted)]'
+                                : 'text-[var(--pf-ink)] font-medium'
                             }`}
                           >
                             {task.title}
@@ -1009,7 +1009,7 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                               persistMilestoneTasks(selectedMilestone, nextTasks);
                             }}
                             aria-label={`Remove task ${task.title}`}
-                            className="p-1.5 text-[#6E6E73] hover:text-[#E90052] cursor-pointer shrink-0"
+                            className="p-1.5 text-[var(--pf-muted)] hover:text-[var(--pf-danger)] cursor-pointer shrink-0"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1027,12 +1027,12 @@ export const GrowthRoadmapPanel: React.FC<GrowthRoadmapPanelProps> = ({
                       value={newTaskTitle}
                       onChange={(e) => setNewTaskTitle(e.target.value)}
                       placeholder="Add a required task for this milestone..."
-                      className="flex-1 px-3.5 py-2.5 min-h-[42px] text-xs sm:text-sm bg-white border border-black/[0.08] rounded-xl"
+                      className="flex-1 px-3.5 py-2.5 min-h-[42px] text-xs sm:text-sm bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                     />
                     <button
                       type="submit"
                       disabled={!newTaskTitle.trim() || savingId === selectedMilestone.id}
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Add Task

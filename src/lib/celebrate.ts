@@ -5,7 +5,7 @@ export interface ConfettiOrigin {
   y: number;
 }
 
-const CELEBRATION_COLORS = ['#37003C', '#00FF85', '#047857', '#E90052', '#F59E0B'];
+const CELEBRATION_COLORS = ['#3730A3', '#818CF8', '#047857', '#BE123C', '#D97706'];
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {

@@ -2,16 +2,20 @@ import crypto from "crypto";
 import type { NextFunction, Request, Response } from "express";
 import {
   db,
-  getOrCreateSessionSecret,
+  getLegacyDbSessionSecret,
   mapStudentRow,
   mapUserRow,
   newId,
   nowIso,
   PLATFORM_OWNER_EMAIL,
 } from "./db.ts";
+import {
+  getPreviousTotpEncryptionKey,
+  getSessionSecret,
+  getTotpEncryptionKey,
+} from "./secrets.ts";
 import type { StudentProfile, UserAccount, UserRole } from "../src/types/prowessify.ts";
 
-export const SESSION_SECRET = getOrCreateSessionSecret();
 export const SESSION_COOKIE_NAME = "prowessify_session";
 export const SESSION_TTL_MS = 1000 * 60 * 60 * 12;
 export const SESSION_REMEMBER_ME_TTL_MS = 1000 * 60 * 60 * 24 * 30;
@@ -42,7 +46,7 @@ export function signSessionToken(
     exp: Date.now() + ttlMs,
   };
   const encoded = Buffer.from(JSON.stringify(fullPayload)).toString("base64url");
-  const sig = crypto.createHmac("sha256", SESSION_SECRET).update(encoded).digest("base64url");
+  const sig = crypto.createHmac("sha256", getSessionSecret()).update(encoded).digest("base64url");
   return `${encoded}.${sig}`;
 }
 
@@ -224,7 +228,7 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
   if (!token || !token.includes(".")) return null;
   const [encoded, sig] = token.split(".");
   if (!encoded || !sig) return null;
-  const expected = crypto.createHmac("sha256", SESSION_SECRET).update(encoded).digest("base64url");
+  const expected = crypto.createHmac("sha256", getSessionSecret()).update(encoded).digest("base64url");
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expected);
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
@@ -669,47 +673,31 @@ function deriveKeyFromMaterial(material: string): Buffer {
   return crypto.createHash("sha256").update(`prowessify-aes:${material}`).digest();
 }
 
-function getCandidateEncryptionKeys(): Buffer[] {
-  const keys: Buffer[] = [];
+function getCandidateEncryptionKeys(): Array<{ key: Buffer; isPrimary: boolean }> {
+  const candidates: Array<{ key: Buffer; isPrimary: boolean }> = [];
   const seen = new Set<string>();
-  const addMaterial = (raw?: string | null) => {
+  const addMaterial = (raw: string | null | undefined, isPrimary: boolean) => {
     const trimmed = String(raw || "").trim();
     if (!trimmed || seen.has(trimmed)) return;
     seen.add(trimmed);
-    keys.push(deriveKeyFromMaterial(trimmed));
+    candidates.push({ key: deriveKeyFromMaterial(trimmed), isPrimary });
   };
 
-  const primaryTotpKey = process.env.TOTP_ENCRYPTION_KEY?.trim();
-  if (primaryTotpKey && primaryTotpKey.length >= 16) {
-    addMaterial(primaryTotpKey);
-  }
-  const previousTotpKey = process.env.TOTP_ENCRYPTION_KEY_PREVIOUS?.trim();
-  if (previousTotpKey && previousTotpKey.length >= 16) {
-    addMaterial(previousTotpKey);
-  }
-  addMaterial(SESSION_SECRET);
+  addMaterial(getTotpEncryptionKey(), true);
+  addMaterial(getPreviousTotpEncryptionKey(), false);
+  addMaterial(getSessionSecret(), false);
 
   try {
-    const row = db
-      .prepare("SELECT value_json FROM system_config WHERE key = ?")
-      .get("internalSessionSecret") as { value_json?: string } | undefined;
-    if (row?.value_json) {
-      const parsed = JSON.parse(row.value_json) as { secret?: string };
-      if (parsed.secret) addMaterial(parsed.secret);
-    }
+    addMaterial(getLegacyDbSessionSecret(), false);
   } catch {
     // Ignore DB lookup fallback errors during early initialization
   }
 
-  return keys;
+  return candidates;
 }
 
 function deriveEncryptionKey(): Buffer {
-  const dedicated = process.env.TOTP_ENCRYPTION_KEY?.trim();
-  if (dedicated && dedicated.length >= 16) {
-    return deriveKeyFromMaterial(dedicated);
-  }
-  return deriveKeyFromMaterial(SESSION_SECRET);
+  return deriveKeyFromMaterial(getTotpEncryptionKey());
 }
 
 export function encryptSensitiveValue(plaintext: string): string {
@@ -720,26 +708,53 @@ export function encryptSensitiveValue(plaintext: string): string {
   return `${iv.toString("base64url")}.${tag.toString("base64url")}.${encrypted.toString("base64url")}`;
 }
 
-export function decryptSensitiveValue(payload: string): string | null {
+export function decryptWithKeyStatus(payload: string): {
+  plaintext: string | null;
+  usedFallbackKey: boolean;
+} {
   try {
     const parts = String(payload || "").split(".");
-    if (parts.length !== 3) return null;
+    if (parts.length !== 3) return { plaintext: null, usedFallbackKey: false };
     const iv = Buffer.from(parts[0], "base64url");
     const tag = Buffer.from(parts[1], "base64url");
     const encrypted = Buffer.from(parts[2], "base64url");
-    for (const key of getCandidateEncryptionKeys()) {
+    for (const candidate of getCandidateEncryptionKeys()) {
       try {
-        const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+        const decipher = crypto.createDecipheriv("aes-256-gcm", candidate.key, iv);
         decipher.setAuthTag(tag);
-        return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString("utf8");
+        const plaintext = Buffer.concat([decipher.update(encrypted), decipher.final()]).toString(
+          "utf8"
+        );
+        return { plaintext, usedFallbackKey: !candidate.isPrimary };
       } catch {
-        // Try next candidate rotation/recovery key
+        // Try next candidate rotation/legacy key
       }
     }
-    return null;
+    return { plaintext: null, usedFallbackKey: false };
   } catch {
-    return null;
+    return { plaintext: null, usedFallbackKey: false };
   }
+}
+
+export function decryptSensitiveValue(payload: string): string | null {
+  return decryptWithKeyStatus(payload).plaintext;
+}
+
+export function reencryptSensitiveValueIfNeeded(payload: string): {
+  plaintext: string | null;
+  migratedCiphertext: string | null;
+} {
+  const res = decryptWithKeyStatus(payload);
+  if (!res.plaintext) {
+    return { plaintext: null, migratedCiphertext: null };
+  }
+  if (!res.usedFallbackKey) {
+    return { plaintext: res.plaintext, migratedCiphertext: null };
+  }
+  return {
+    plaintext: res.plaintext,
+    migratedCiphertext: encryptSensitiveValue(res.plaintext),
+  };
 }
 
 

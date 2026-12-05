@@ -22,6 +22,8 @@
     "win:build": "npm run build && electron-builder --config electron-builder.json --win --x64",
     "release:check": "tsx scripts/release-tools.ts verify",
     "hygiene:check": "tsx scripts/repo-hygiene.ts",
+    "secrets:setup": "tsx scripts/secrets-setup.ts",
+    "secrets:rotate-totp": "tsx scripts/secrets-setup.ts --rotate-totp",
     "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {

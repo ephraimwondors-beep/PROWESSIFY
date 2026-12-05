@@ -239,29 +239,29 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
   };
 
   return (
-    <section className="apple-card p-6 space-y-5" aria-label="Growth Calendar">
+    <section className="pf-card p-6 space-y-5" aria-label="Growth Calendar">
       {/* Header & Week Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-black/[0.06]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--pf-border)]">
         <div>
-          <p className="text-xs font-semibold text-[#37003C]">
+          <p className="text-xs font-semibold text-[var(--pf-accent)]">
             Weekly Holistic Commitment
           </p>
-          <h3 className="text-lg font-bold text-[#1D1D1F] mt-0.5 flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#37003C]" />
+          <h3 className="text-lg font-bold text-[var(--pf-ink)] mt-0.5 flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-[var(--pf-accent)]" />
             Growth Calendar
           </h3>
-          <p className="text-xs text-[#6E6E73] mt-0.5">
+          <p className="text-xs text-[var(--pf-muted)] mt-0.5">
             Automatically synced with your personal development goals, career milestones, daily habits, and focus study sessions.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 p-1 bg-[#F5F5F7] rounded-xl">
+          <div className="flex items-center gap-1 p-1 bg-[var(--pf-surface-subtle)] rounded-xl">
             <button
               type="button"
               onClick={() => handleShiftWeek(-1)}
               aria-label="Previous week"
-              className="p-2 rounded-lg text-[#1D1D1F] hover:bg-white cursor-pointer"
+              className="p-2 rounded-lg text-[var(--pf-ink)] hover:bg-[var(--pf-surface)] cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -272,7 +272,7 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
                 setWeekOffset(0);
                 setSelectedDateIso(todayIso);
               }}
-              className="px-3 py-1.5 text-xs font-semibold text-[#37003C] hover:bg-white rounded-lg cursor-pointer whitespace-nowrap"
+              className="px-3 py-1.5 text-xs font-semibold text-[var(--pf-accent)] hover:bg-[var(--pf-surface)] rounded-lg cursor-pointer whitespace-nowrap"
             >
               {weekOffset === 0 ? 'This Week' : 'Today'}
             </button>
@@ -280,12 +280,12 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
               type="button"
               onClick={() => handleShiftWeek(1)}
               aria-label="Next week"
-              className="p-2 rounded-lg text-[#1D1D1F] hover:bg-white cursor-pointer"
+              className="p-2 rounded-lg text-[var(--pf-ink)] hover:bg-[var(--pf-surface)] cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
-          <span className="text-xs font-mono font-semibold text-[#1D1D1F] tabular-nums px-2">
+          <span className="text-xs font-mono font-semibold text-[var(--pf-ink)] tabular-nums px-2">
             {weekRangeLabel}
           </span>
         </div>
@@ -294,27 +294,27 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
       {/* Weekly KPI Strip + Filter */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1">
-          <div className="p-3 rounded-2xl bg-[#37003C]/[0.04] border border-[#37003C]/15">
-            <p className="text-[11px] font-medium text-[#6E6E73]">Study This Week</p>
-            <p className="text-lg font-bold font-mono tabular-nums text-[#37003C] mt-0.5">
+          <div className="p-3 rounded-2xl bg-[var(--pf-accent-soft)] border border-[var(--pf-accent)]/20">
+            <p className="text-[11px] font-medium text-[var(--pf-muted)]">Study This Week</p>
+            <p className="text-lg font-bold font-mono tabular-nums text-[var(--pf-accent)] mt-0.5">
               {weekSummary.studyHoursLabel} hrs ({weekSummary.studyCount})
             </p>
           </div>
-          <div className="p-3 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-            <p className="text-[11px] font-medium text-[#6E6E73]">Goals Due</p>
-            <p className="text-lg font-bold font-mono tabular-nums text-[#047857] mt-0.5">
+          <div className="p-3 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+            <p className="text-[11px] font-medium text-[var(--pf-muted)]">Goals Due</p>
+            <p className="text-lg font-bold font-mono tabular-nums text-[var(--pf-success)] mt-0.5">
               {weekSummary.goalsDue}
             </p>
           </div>
-          <div className="p-3 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-            <p className="text-[11px] font-medium text-[#6E6E73]">Career Milestones</p>
-            <p className="text-lg font-bold font-mono tabular-nums text-[#1D1D1F] mt-0.5">
+          <div className="p-3 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+            <p className="text-[11px] font-medium text-[var(--pf-muted)]">Career Milestones</p>
+            <p className="text-lg font-bold font-mono tabular-nums text-[var(--pf-ink)] mt-0.5">
               {weekSummary.milestonesDue}
             </p>
           </div>
-          <div className="p-3 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-            <p className="text-[11px] font-medium text-[#6E6E73]">Active Days</p>
-            <p className="text-lg font-bold font-mono tabular-nums text-[#1D1D1F] mt-0.5">
+          <div className="p-3 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+            <p className="text-[11px] font-medium text-[var(--pf-muted)]">Active Days</p>
+            <p className="text-lg font-bold font-mono tabular-nums text-[var(--pf-ink)] mt-0.5">
               {weekSummary.activeDaysCount} / 7
             </p>
           </div>
@@ -323,7 +323,7 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
         <div
           role="tablist"
           aria-label="Filter calendar items"
-          className="flex items-center gap-1 p-1 bg-[#F5F5F7] rounded-xl self-start xl:self-auto"
+          className="flex items-center gap-1 p-1 bg-[var(--pf-surface-subtle)] rounded-xl self-start xl:self-auto"
         >
           {[
             { id: 'all' as const, label: 'All' },
@@ -342,8 +342,8 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
               }}
               className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                 filter === tab.id
-                  ? 'bg-white text-[#37003C] shadow-sm'
-                  : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                  ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                  : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
               }`}
             >
               {tab.label}
@@ -370,17 +370,17 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
               }}
               className={`text-left rounded-2xl p-3 min-h-[144px] border flex flex-col justify-between gap-2 transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-white border-[#37003C] ring-2 ring-[#37003C]/15 shadow-sm'
+                  ? 'bg-[var(--pf-surface)] border-[var(--pf-accent)] ring-2 ring-[var(--pf-accent)]/20 shadow-sm'
                   : isToday
-                    ? 'bg-[#37003C]/[0.04] border-[#37003C]/30 hover:border-[#37003C]/50'
-                    : 'bg-[#F5F5F7]/85 border-black/[0.06] hover:bg-[#F5F5F7]'
+                    ? 'bg-[var(--pf-accent-soft)] border-[var(--pf-accent)]/35 hover:border-[var(--pf-accent)]/55'
+                    : 'bg-[var(--pf-surface-subtle)] border-[var(--pf-border)] hover:border-[var(--pf-border-strong)]'
               }`}
             >
               <div className="space-y-2 w-full">
                 <div className="flex items-center justify-between gap-1">
                   <span
                     className={`text-[11px] font-semibold ${
-                      isToday ? 'text-[#37003C]' : 'text-[#6E6E73]'
+                      isToday ? 'text-[var(--pf-accent)]' : 'text-[var(--pf-muted)]'
                     }`}
                   >
                     {day.weekdayShort}
@@ -388,8 +388,8 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
                   <span
                     className={`font-mono text-xs font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
                       isToday
-                        ? 'bg-[#37003C] text-[#00FF85]'
-                        : 'text-[#1D1D1F]'
+                        ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)]'
+                        : 'text-[var(--pf-ink)]'
                     }`}
                   >
                     {day.dayNum}
@@ -397,18 +397,18 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
                 </div>
 
                 {dayEvents.length === 0 ? (
-                  <p className="text-[11px] text-[#6E6E73]/75 italic pt-1">Open day</p>
+                  <p className="text-[11px] text-[var(--pf-muted)]/75 italic pt-1">Open day</p>
                 ) : (
                   <div className="space-y-1.5">
                     {dayEvents.slice(0, 3).map((ev) => (
                       <div
                         key={ev.id}
-                        className={`px-2 py-1 rounded-lg border-l-2 text-[11px] leading-tight truncate ${
+                        className={`px-2 py-1 rounded-lg border-l-2 text-[11px] leading-tight truncate text-[var(--pf-ink)] ${
                           ev.kind === 'study'
-                            ? 'bg-[#37003C]/8 border-[#37003C] text-[#1D1D1F]'
+                            ? 'bg-[var(--pf-accent-soft)] border-[var(--pf-accent)]'
                             : ev.kind === 'goal'
-                              ? 'bg-[#047857]/10 border-[#047857] text-[#1D1D1F]'
-                              : 'bg-[#E90052]/10 border-[#E90052] text-[#1D1D1F]'
+                              ? 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]'
+                              : 'bg-[var(--pf-danger-soft)] border-[var(--pf-danger)]'
                         }`}
                         title={`${ev.title} (${ev.metaLabel})`}
                       >
@@ -419,7 +419,7 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
                       </div>
                     ))}
                     {dayEvents.length > 3 && (
-                      <p className="text-[10px] font-semibold text-[#37003C] pl-1">
+                      <p className="text-[10px] font-semibold text-[var(--pf-accent)] pl-1">
                         +{dayEvents.length - 3} more
                       </p>
                     )}
@@ -427,10 +427,10 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
                 )}
               </div>
 
-              <div className="pt-1.5 border-t border-black/[0.05] w-full flex items-center justify-between text-[10px] text-[#6E6E73] font-mono tabular-nums">
+              <div className="pt-1.5 border-t border-[var(--pf-border)] w-full flex items-center justify-between text-[10px] text-[var(--pf-muted)] font-mono tabular-nums">
                 <span>{dayEvents.length} items</span>
                 {habitCount > 0 && (
-                  <span className="text-[#047857] font-semibold">{habitCount} habit</span>
+                  <span className="text-[var(--pf-success)] font-semibold">{habitCount} habit</span>
                 )}
               </div>
             </button>
@@ -440,19 +440,19 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
 
       {/* Selected Day Agenda + Upcoming Deadlines */}
       <div className="grid lg:grid-cols-12 gap-4 pt-1">
-        <div className="lg:col-span-7 p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-3">
+        <div className="lg:col-span-7 p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="text-xs font-bold text-[#1D1D1F]">
-              Agenda for <span className="font-mono text-[#37003C]">{selectedDateIso}</span>
+            <h4 className="text-xs font-bold text-[var(--pf-ink)]">
+              Agenda for <span className="font-mono text-[var(--pf-accent)]">{selectedDateIso}</span>
             </h4>
-            <span className="text-[11px] font-mono text-[#6E6E73] tabular-nums">
+            <span className="text-[11px] font-mono text-[var(--pf-muted)] tabular-nums">
               {selectedDayEvents.length} scheduled · {habitsCountByDate.get(selectedDateIso) ?? 0}{' '}
               habits logged
             </span>
           </div>
 
           {selectedDayEvents.length === 0 ? (
-            <p className="text-xs text-[#6E6E73] py-3">
+            <p className="text-xs text-[var(--pf-muted)] py-3">
               No goals, career milestones, or study sessions logged on this date. Run a Focus Timer session or schedule a goal due date to populate this day.
             </p>
           ) : (
@@ -460,16 +460,16 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
               {selectedDayEvents.map((ev) => (
                 <div
                   key={ev.id}
-                  className="p-3 rounded-xl bg-white border border-black/[0.06] flex items-center justify-between gap-3"
+                  className="p-3 rounded-xl bg-[var(--pf-surface)] border border-[var(--pf-border)] flex items-center justify-between gap-3"
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
                     <div
                       className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                         ev.kind === 'study'
-                          ? 'bg-[#37003C]/10 text-[#37003C]'
+                          ? 'bg-[var(--pf-accent-soft)] text-[var(--pf-accent)]'
                           : ev.kind === 'goal'
-                            ? 'bg-[#047857]/12 text-[#047857]'
-                            : 'bg-[#E90052]/10 text-[#A6003A]'
+                            ? 'bg-[var(--pf-success-soft)] text-[var(--pf-success)]'
+                            : 'bg-[var(--pf-danger-soft)] text-[var(--pf-danger)]'
                       }`}
                     >
                       {ev.kind === 'study' ? (
@@ -481,14 +481,14 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#1D1D1F] truncate">{ev.title}</p>
-                      <p className="text-[11px] text-[#6E6E73] truncate">{ev.subtitle}</p>
+                      <p className="text-xs font-bold text-[var(--pf-ink)] truncate">{ev.title}</p>
+                      <p className="text-[11px] text-[var(--pf-muted)] truncate">{ev.subtitle}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-[11px] font-semibold text-[#37003C] tabular-nums inline-flex items-center gap-1">
-                      {ev.completed && <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" />}
+                    <span className="font-mono text-[11px] font-semibold text-[var(--pf-accent)] tabular-nums inline-flex items-center gap-1">
+                      {ev.completed && <CheckCircle2 className="w-3.5 h-3.5 text-[var(--pf-success)]" />}
                       {ev.metaLabel}
                     </span>
                     {ev.kind !== 'study' && (
@@ -498,7 +498,7 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
                           hapticNav();
                           onNavigateTab(ev.kind === 'goal' ? 'portfolio' : 'careers');
                         }}
-                        className="text-[11px] font-semibold text-[#37003C] hover:underline cursor-pointer"
+                        className="text-[11px] font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
                       >
                         Open
                       </button>
@@ -510,9 +510,9 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
           )}
         </div>
 
-        <div className="lg:col-span-5 p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-3">
+        <div className="lg:col-span-5 p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="text-xs font-bold text-[#1D1D1F]">Upcoming Target Dates</h4>
+            <h4 className="text-xs font-bold text-[var(--pf-ink)]">Upcoming Target Dates</h4>
             <div className="flex items-center gap-2 text-[11px]">
               <button
                 type="button"
@@ -520,11 +520,11 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
                   hapticNav();
                   onNavigateTab('portfolio');
                 }}
-                className="font-semibold text-[#047857] hover:underline cursor-pointer"
+                className="font-semibold text-[var(--pf-success)] hover:underline cursor-pointer"
               >
                 + Goal
               </button>
-              <span className="text-[#6E6E73]" aria-hidden="true">
+              <span className="text-[var(--pf-muted)]" aria-hidden="true">
                 ·
               </span>
               <button
@@ -533,7 +533,7 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
                   hapticNav();
                   onNavigateTab('careers');
                 }}
-                className="font-semibold text-[#37003C] hover:underline cursor-pointer"
+                className="font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
               >
                 + Milestone
               </button>
@@ -541,7 +541,7 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
           </div>
 
           {upcomingDeadlines.length === 0 ? (
-            <p className="text-xs text-[#6E6E73] py-3">
+            <p className="text-xs text-[var(--pf-muted)] py-3">
               No upcoming goal or career milestone deadlines scheduled yet.
             </p>
           ) : (
@@ -549,18 +549,18 @@ export const GrowthCalendarPanel: React.FC<GrowthCalendarPanelProps> = ({
               {upcomingDeadlines.map((ev) => (
                 <div
                   key={ev.id}
-                  className="p-3 rounded-xl bg-white border border-black/[0.06] flex items-center justify-between gap-3"
+                  className="p-3 rounded-xl bg-[var(--pf-surface)] border border-[var(--pf-border)] flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-[11px] font-mono text-[#6E6E73] tabular-nums">
+                    <p className="text-[11px] font-mono text-[var(--pf-muted)] tabular-nums">
                       {ev.dateIso} · {ev.kind === 'goal' ? 'Personal Goal' : 'Career Milestone'}
                     </p>
-                    <p className="text-xs font-semibold text-[#1D1D1F] truncate">{ev.title}</p>
+                    <p className="text-xs font-semibold text-[var(--pf-ink)] truncate">{ev.title}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleJumpToDate(ev.dateIso)}
-                    className="px-2.5 py-1.5 text-[11px] font-semibold bg-[#F5F5F7] border border-black/[0.08] text-[#37003C] rounded-lg hover:bg-[#37003C] hover:text-white transition-colors shrink-0 cursor-pointer"
+                    className="px-2.5 py-1.5 text-[11px] font-semibold bg-[var(--pf-surface-subtle)] border border-[var(--pf-border-strong)] text-[var(--pf-accent)] rounded-lg hover:bg-[var(--pf-accent)] hover:text-[var(--pf-accent-ink)] transition-colors shrink-0 cursor-pointer"
                   >
                     View Week
                   </button>

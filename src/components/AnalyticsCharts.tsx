@@ -58,7 +58,8 @@ export const HolisticRadarChart: React.FC<{
               key={lvl}
               points={pts}
               fill="none"
-              stroke="rgba(55, 0, 60, 0.1)"
+              stroke="var(--pf-border-strong)"
+              strokeOpacity="0.65"
               strokeWidth="1"
             />
           );
@@ -74,7 +75,8 @@ export const HolisticRadarChart: React.FC<{
               y1={cy}
               x2={x2}
               y2={y2}
-              stroke="rgba(55, 0, 60, 0.1)"
+              stroke="var(--pf-border-strong)"
+              strokeOpacity="0.65"
               strokeWidth="1"
             />
           );
@@ -83,8 +85,9 @@ export const HolisticRadarChart: React.FC<{
         {comparePoints && (
           <polygon
             points={comparePoints}
-            fill="rgba(4, 120, 87, 0.14)"
-            stroke="#047857"
+            fill="var(--pf-success)"
+            fillOpacity="0.14"
+            stroke="var(--pf-success)"
             strokeWidth="2"
             strokeDasharray="4 3"
           />
@@ -92,14 +95,15 @@ export const HolisticRadarChart: React.FC<{
 
         <polygon
           points={primaryPoints}
-          fill="rgba(55, 0, 60, 0.16)"
-          stroke="#37003C"
+          fill="var(--pf-accent)"
+          fillOpacity="0.16"
+          stroke="var(--pf-accent)"
           strokeWidth="2.5"
         />
 
         {axes.map((a, i) => {
           const [px, py] = pointFor(i, a.value).split(',').map(Number);
-          return <circle key={a.label} cx={px} cy={py} r="4" fill="#37003C" />;
+          return <circle key={a.label} cx={px} cy={py} r="4" fill="var(--pf-accent)" />;
         })}
 
         {axes.map((a, i) => {
@@ -116,7 +120,8 @@ export const HolisticRadarChart: React.FC<{
               y={ly}
               textAnchor={anchor}
               dominantBaseline="middle"
-              className="fill-[#6E6E73] text-[10px] font-medium"
+              fill="var(--pf-muted)"
+              className="text-[10px] font-medium"
             >
               {a.label}
             </text>
@@ -124,14 +129,14 @@ export const HolisticRadarChart: React.FC<{
         })}
       </svg>
 
-      <div className="flex items-center gap-6 text-xs text-[#6E6E73] mt-1">
-        <span className="flex items-center gap-2 font-medium text-[#1D1D1F]">
-          <span className="w-3 h-0.5 bg-[#37003C] inline-block" />
+      <div className="flex items-center gap-6 text-xs text-[var(--pf-muted)] mt-1">
+        <span className="flex items-center gap-2 font-medium text-[var(--pf-ink)]">
+          <span className="w-3 h-0.5 bg-[var(--pf-accent)] inline-block" />
           {primaryLabel}
         </span>
         {compareLabel && (
-          <span className="flex items-center gap-2 font-medium text-[#047857]">
-            <span className="w-3 h-0.5 bg-[#047857] inline-block" />
+          <span className="flex items-center gap-2 font-medium text-[var(--pf-success)]">
+            <span className="w-3 h-0.5 bg-[var(--pf-success)] inline-block" />
             {compareLabel}
           </span>
         )}
@@ -164,28 +169,28 @@ const AcademicTrendsTooltip: React.FC<CustomTooltipProps> = ({ active, payload }
   if (!pt) return null;
 
   return (
-    <div className="bg-white border border-black/[0.1] rounded-xl px-3.5 py-2.5 shadow-lg max-w-[240px]">
-      <p className="text-xs font-bold text-[#1D1D1F] leading-snug">{pt.title}</p>
-      <p className="text-[11px] text-[#6E6E73] mt-0.5">
+    <div className="bg-[var(--pf-surface)] border border-[var(--pf-border-strong)] rounded-xl px-3.5 py-2.5 shadow-lg max-w-[240px]">
+      <p className="text-xs font-semibold text-[var(--pf-ink)] leading-snug">{pt.title}</p>
+      <p className="text-[11px] text-[var(--pf-muted)] mt-0.5">
         {pt.subject} · {pt.term}
       </p>
-      <div className="flex items-baseline justify-between gap-4 mt-2 pt-2 border-t border-black/[0.06]">
-        <span className="text-base font-bold font-mono tabular-nums text-[#37003C]">
+      <div className="flex items-baseline justify-between gap-4 mt-2 pt-2 border-t border-[var(--pf-border)]">
+        <span className="text-base font-bold font-mono tabular-nums text-[var(--pf-accent)]">
           {pt.percentage}%
         </span>
-        <span className="text-[11px] font-mono tabular-nums text-[#6E6E73]">
+        <span className="text-[11px] font-mono tabular-nums text-[var(--pf-muted)]">
           {pt.scoreDetail || `${pt.assessmentCount ?? 1} records`}
         </span>
       </div>
       <div className="flex items-center justify-between gap-2 mt-1 text-[10px]">
-        <span className="text-[#6E6E73] font-mono">{pt.dateLabel}</span>
+        <span className="text-[var(--pf-muted)] font-mono">{pt.dateLabel}</span>
         {pt.verified !== undefined && (
-          <span className={pt.verified ? 'text-[#047857] font-semibold' : 'text-[#6E6E73]'}>
+          <span className={pt.verified ? 'text-[var(--pf-success)] font-semibold' : 'text-[var(--pf-muted)]'}>
             {pt.verified ? 'Teacher Verified' : 'Self-Logged'}
           </span>
         )}
         {pt.isAnomalyDrop && (
-          <span className="text-[#E90052] font-semibold">Term Drop Alert</span>
+          <span className="text-[var(--pf-danger)] font-semibold">Term Drop Alert</span>
         )}
       </div>
     </div>
@@ -264,9 +269,9 @@ export const AcademicTrendsChart: React.FC<{
 
   if (academics.length === 0 && termSeries.length === 0) {
     return (
-      <div className="h-[260px] flex flex-col items-center justify-center text-center px-6 border border-dashed border-black/[0.12] rounded-2xl bg-[#F5F5F7]/50">
-        <p className="text-sm font-semibold text-[#1D1D1F]">No grade trajectory logged yet</p>
-        <p className="text-xs text-[#6E6E73] mt-1 max-w-sm">
+      <div className="h-[260px] flex flex-col items-center justify-center text-center px-6 border border-dashed border-[var(--pf-border-strong)] rounded-2xl bg-[var(--pf-surface-subtle)]">
+        <p className="text-sm font-semibold text-[var(--pf-ink)]">No grade trajectory logged yet</p>
+        <p className="text-xs text-[var(--pf-muted)] mt-1 max-w-sm">
           Add two or more academic assessments across dates or terms to visualize progression trends
           and benchmark growth.
         </p>
@@ -279,7 +284,7 @@ export const AcademicTrendsChart: React.FC<{
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className="inline-flex rounded-xl bg-[#F5F5F7] p-1 border border-black/[0.06]"
+            className="inline-flex rounded-xl bg-[var(--pf-surface-subtle)] p-1 border border-[var(--pf-border)]"
             role="tablist"
             aria-label="Academic trends view mode"
           >
@@ -290,8 +295,8 @@ export const AcademicTrendsChart: React.FC<{
               onClick={() => setViewMode('timeline')}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                 viewMode === 'timeline'
-                  ? 'bg-white text-[#37003C] shadow-xs'
-                  : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                  ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-xs'
+                  : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
               }`}
             >
               Assessment Timeline
@@ -303,8 +308,8 @@ export const AcademicTrendsChart: React.FC<{
               onClick={() => setViewMode('terms')}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                 viewMode === 'terms'
-                  ? 'bg-white text-[#37003C] shadow-xs'
-                  : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                  ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-xs'
+                  : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
               }`}
             >
               Term Averages
@@ -316,7 +321,7 @@ export const AcademicTrendsChart: React.FC<{
               aria-label="Filter academic trends by subject"
               value={effectiveSubject}
               onChange={(e) => setSelectedSubject(e.target.value)}
-              className="px-3 py-1.5 text-xs font-medium text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-xl cursor-pointer"
+              className="px-3 py-1.5 text-xs font-medium text-[var(--pf-ink)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl cursor-pointer"
             >
               <option value="ALL">All Subjects ({academics.length})</option>
               {subjects.map((subj) => (
@@ -331,23 +336,23 @@ export const AcademicTrendsChart: React.FC<{
         {stats && (
           <div className="flex items-center gap-4 text-xs font-mono tabular-nums">
             <div>
-              <span className="text-[#6E6E73] font-sans mr-1.5">Latest</span>
-              <span className="font-bold text-[#1D1D1F]">{stats.latest}%</span>
+              <span className="text-[var(--pf-muted)] font-sans mr-1.5">Latest</span>
+              <span className="font-bold text-[var(--pf-ink)]">{stats.latest}%</span>
             </div>
             <div>
-              <span className="text-[#6E6E73] font-sans mr-1.5">Peak</span>
-              <span className="font-bold text-[#1D1D1F]">{stats.peak}%</span>
+              <span className="text-[var(--pf-muted)] font-sans mr-1.5">Peak</span>
+              <span className="font-bold text-[var(--pf-ink)]">{stats.peak}%</span>
             </div>
             {chartData.length > 1 && (
               <div>
-                <span className="text-[#6E6E73] font-sans mr-1.5">Net Change</span>
+                <span className="text-[var(--pf-muted)] font-sans mr-1.5">Net Change</span>
                 <span
                   className={`font-bold ${
                     stats.delta > 0
-                      ? 'text-[#047857]'
+                      ? 'text-[var(--pf-success)]'
                       : stats.delta < 0
-                        ? 'text-[#E90052]'
-                        : 'text-[#6E6E73]'
+                        ? 'text-[var(--pf-danger)]'
+                        : 'text-[var(--pf-muted)]'
                   }`}
                 >
                   {stats.delta > 0 ? `+${stats.delta}%` : `${stats.delta}%`}
@@ -363,35 +368,35 @@ export const AcademicTrendsChart: React.FC<{
           <AreaChart data={chartData} margin={{ top: 14, right: 16, left: -14, bottom: 4 }}>
             <defs>
               <linearGradient id="academicTrendsGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#37003C" stopOpacity={0.22} />
-                <stop offset="95%" stopColor="#37003C" stopOpacity={0.01} />
+                <stop offset="5%" stopColor="var(--pf-accent)" stopOpacity={0.22} />
+                <stop offset="95%" stopColor="var(--pf-accent)" stopOpacity={0.01} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0, 0, 0, 0.06)" />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--pf-border)" />
             <XAxis
               dataKey="label"
-              tick={{ fill: '#6E6E73', fontSize: 11 }}
+              tick={{ fill: 'var(--pf-muted)', fontSize: 11 }}
               tickLine={false}
-              axisLine={{ stroke: 'rgba(0, 0, 0, 0.08)' }}
+              axisLine={{ stroke: 'var(--pf-border)' }}
               minTickGap={16}
             />
             <YAxis
               domain={[0, 100]}
               ticks={[0, 25, 50, 75, 100]}
               tickFormatter={(val) => `${val}%`}
-              tick={{ fill: '#6E6E73', fontSize: 11 }}
+              tick={{ fill: 'var(--pf-muted)', fontSize: 11 }}
               tickLine={false}
               axisLine={false}
             />
             <ReferenceLine
               y={75}
-              stroke="#047857"
+              stroke="var(--pf-success)"
               strokeDasharray="4 4"
-              strokeOpacity={0.55}
+              strokeOpacity={0.6}
               label={{
                 value: '75% Mastery',
                 position: 'insideTopRight',
-                fill: '#047857',
+                fill: 'var(--pf-success)',
                 fontSize: 10,
                 fontWeight: 600,
               }}
@@ -400,11 +405,11 @@ export const AcademicTrendsChart: React.FC<{
             <Area
               type="monotone"
               dataKey="percentage"
-              stroke="#37003C"
+              stroke="var(--pf-accent)"
               strokeWidth={2.5}
               fill="url(#academicTrendsGradient)"
-              dot={{ r: 3.5, fill: '#37003C', stroke: '#FFFFFF', strokeWidth: 1.5 }}
-              activeDot={{ r: 5.5, fill: '#37003C', stroke: '#FFFFFF', strokeWidth: 2 }}
+              dot={{ r: 3.5, fill: 'var(--pf-accent)', stroke: 'var(--pf-surface)', strokeWidth: 1.5 }}
+              activeDot={{ r: 5.5, fill: 'var(--pf-accent)', stroke: 'var(--pf-surface)', strokeWidth: 2 }}
               isAnimationActive={false}
             />
           </AreaChart>
@@ -417,7 +422,7 @@ export const AcademicTrendsChart: React.FC<{
 export const AcademicTrendChart: React.FC<{ series: TermPoint[] }> = ({ series }) => {
   if (series.length === 0) {
     return (
-      <div className="h-44 flex items-center justify-center text-sm text-[#6E6E73] border border-dashed border-black/[0.1] rounded-2xl">
+      <div className="h-44 flex items-center justify-center text-sm text-[var(--pf-muted)] border border-dashed border-[var(--pf-border-strong)] rounded-2xl">
         Log academic records across terms to plot progression and anomaly shifts.
       </div>
     );
@@ -449,13 +454,14 @@ export const AcademicTrendChart: React.FC<{ series: TermPoint[] }> = ({ series }
         const y = padY + ((100 - tick) / 100) * innerH;
         return (
           <g key={tick}>
-            <line x1={padX} y1={y} x2={w - padX} y2={y} stroke="rgba(0,0,0,0.05)" strokeWidth="1" />
+            <line x1={padX} y1={y} x2={w - padX} y2={y} stroke="var(--pf-border)" strokeWidth="1" />
             <text
               x={padX - 8}
               y={y}
               textAnchor="end"
               dominantBaseline="middle"
-              className="fill-[#6E6E73] text-[10px] font-mono tabular-nums"
+              fill="var(--pf-muted)"
+              className="text-[10px] font-mono tabular-nums"
             >
               {tick}%
             </text>
@@ -464,7 +470,7 @@ export const AcademicTrendChart: React.FC<{ series: TermPoint[] }> = ({ series }
       })}
 
       {coords.length > 1 && (
-        <polyline fill="none" stroke="#37003C" strokeWidth="2.5" points={polyline} />
+        <polyline fill="none" stroke="var(--pf-accent)" strokeWidth="2.5" points={polyline} />
       )}
 
       {coords.map((c) => (
@@ -473,21 +479,20 @@ export const AcademicTrendChart: React.FC<{ series: TermPoint[] }> = ({ series }
             cx={c.x}
             cy={c.y}
             r="5"
-            fill={c.isAnomalyDrop ? '#E90052' : '#37003C'}
-            stroke="#ffffff"
+            fill={c.isAnomalyDrop ? 'var(--pf-danger)' : 'var(--pf-accent)'}
+            stroke="var(--pf-surface)"
             strokeWidth="2"
           />
           <text
             x={c.x}
             y={c.y - 11}
             textAnchor="middle"
-            className={`text-[10px] font-mono font-semibold tabular-nums ${
-              c.isAnomalyDrop ? 'fill-[#E90052]' : 'fill-[#1D1D1F]'
-            }`}
+            fill={c.isAnomalyDrop ? 'var(--pf-danger)' : 'var(--pf-ink)'}
+            className="text-[10px] font-mono font-semibold tabular-nums"
           >
             {c.average}%{c.isAnomalyDrop ? ' ▼' : ''}
           </text>
-          <text x={c.x} y={h - 6} textAnchor="middle" className="fill-[#6E6E73] text-[10px]">
+          <text x={c.x} y={h - 6} textAnchor="middle" fill="var(--pf-muted)" className="text-[10px]">
             {c.term}
           </text>
         </g>
@@ -499,7 +504,7 @@ export const AcademicTrendChart: React.FC<{ series: TermPoint[] }> = ({ series }
 export const SubjectBreakdownBars: React.FC<{ subjects: SubjectSummary[] }> = ({ subjects }) => {
   if (subjects.length === 0) {
     return (
-      <p className="text-sm text-[#6E6E73] py-6 text-center">No subject scores recorded yet.</p>
+      <p className="text-sm text-[var(--pf-muted)] py-6 text-center">No subject scores recorded yet.</p>
     );
   }
 
@@ -508,33 +513,33 @@ export const SubjectBreakdownBars: React.FC<{ subjects: SubjectSummary[] }> = ({
       {subjects.map((subj) => {
         const barColor =
           subj.status === 'Strong'
-            ? 'bg-[#047857]'
+            ? 'bg-[var(--pf-success)]'
             : subj.status === 'Steady'
-              ? 'bg-[#37003C]'
-              : 'bg-[#E90052]';
+              ? 'bg-[var(--pf-accent)]'
+              : 'bg-[var(--pf-danger)]';
         const statusColor =
           subj.status === 'Strong'
-            ? 'text-[#047857]'
+            ? 'text-[var(--pf-success)]'
             : subj.status === 'Steady'
-              ? 'text-[#6E6E73]'
-              : 'text-[#E90052]';
+              ? 'text-[var(--pf-muted)]'
+              : 'text-[var(--pf-danger)]';
 
         return (
           <div key={subj.subject} className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="font-semibold text-[#1D1D1F] truncate">{subj.subject}</span>
-                <span aria-hidden="true" className="text-black/20">
+                <span className="font-semibold text-[var(--pf-ink)] truncate">{subj.subject}</span>
+                <span aria-hidden="true" className="text-[var(--pf-border-strong)]">
                   ·
                 </span>
                 <span className={`font-medium ${statusColor}`}>{subj.status}</span>
               </div>
-              <div className="font-mono tabular-nums text-[#1D1D1F] shrink-0">
+              <div className="font-mono tabular-nums text-[var(--pf-ink)] shrink-0">
                 {subj.average}%
                 {subj.trendDelta !== 0 && (
                   <span
                     className={
-                      subj.trendDelta > 0 ? 'text-[#047857] ml-2' : 'text-[#E90052] ml-2'
+                      subj.trendDelta > 0 ? 'text-[var(--pf-success)] ml-2' : 'text-[var(--pf-danger)] ml-2'
                     }
                   >
                     {subj.trendDelta > 0 ? `+${subj.trendDelta}%` : `${subj.trendDelta}%`}
@@ -542,9 +547,9 @@ export const SubjectBreakdownBars: React.FC<{ subjects: SubjectSummary[] }> = ({
                 )}
               </div>
             </div>
-            <div className="h-2 bg-black/[0.06] rounded-full overflow-hidden">
+            <div className="h-2 bg-[var(--pf-surface-subtle)] rounded-full overflow-hidden">
               <div
-                className={`h-full ${barColor} rounded-full transition-all duration-300 ease-apple`}
+                className={`h-full ${barColor} rounded-full transition-all duration-300 ease-out`}
                 style={{ width: `${Math.min(100, Math.max(4, subj.average))}%` }}
               />
             </div>

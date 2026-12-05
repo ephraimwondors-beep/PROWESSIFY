@@ -228,16 +228,16 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
   const todayIso = new Date().toISOString().slice(0, 10);
 
   return (
-    <div className="apple-card p-6 space-y-5">
+    <div className="pf-card p-6 space-y-5">
       {/* Header & Readiness Summary */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-black/[0.06]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--pf-border)]">
         <div>
-          <p className="text-xs font-semibold text-[#37003C] inline-flex items-center gap-1.5">
+          <p className="text-xs font-semibold text-[var(--pf-accent)] inline-flex items-center gap-1.5">
             <Briefcase className="w-3.5 h-3.5" />
             Long-Term Pathway Planning
           </p>
-          <h3 className="text-lg font-bold text-[#1D1D1F] mt-0.5">Career Milestones</h3>
-          <p className="text-xs text-[#6E6E73] mt-0.5">
+          <h3 className="text-lg font-bold text-[var(--pf-ink)] mt-0.5">Career Milestones</h3>
+          <p className="text-xs text-[var(--pf-muted)] mt-0.5">
             Log certifications, job shadowing, internships, and university readiness steps on a chronological timeline.
           </p>
         </div>
@@ -246,18 +246,18 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
           {milestones.length > 0 && (
             <div className="flex items-center gap-4 text-xs font-mono tabular-nums">
               <div>
-                <span className="font-sans text-[#6E6E73] mr-1.5">Completed</span>
-                <span className="font-bold text-[#047857]">
+                <span className="font-sans text-[var(--pf-muted)] mr-1.5">Completed</span>
+                <span className="font-bold text-[var(--pf-success)]">
                   {stats.completed}/{milestones.length}
                 </span>
               </div>
               <div>
-                <span className="font-sans text-[#6E6E73] mr-1.5">Active</span>
-                <span className="font-bold text-[#37003C]">{stats.inProgress}</span>
+                <span className="font-sans text-[var(--pf-muted)] mr-1.5">Active</span>
+                <span className="font-bold text-[var(--pf-accent)]">{stats.inProgress}</span>
               </div>
               <div>
-                <span className="font-sans text-[#6E6E73] mr-1.5">Readiness</span>
-                <span className="font-bold text-[#1D1D1F]">{stats.readiness}%</span>
+                <span className="font-sans text-[var(--pf-muted)] mr-1.5">Readiness</span>
+                <span className="font-bold text-[var(--pf-ink)]">{stats.readiness}%</span>
               </div>
             </div>
           )}
@@ -269,7 +269,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                 hapticNav();
                 setShowForm((prev) => !prev);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               {showForm ? 'Close Form' : 'New Milestone'}
@@ -284,7 +284,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
           <div
             role="tablist"
             aria-label="Filter career milestones by status"
-            className="flex items-center gap-1 p-1 bg-[#F5F5F7] rounded-xl overflow-x-auto max-w-full"
+            className="flex items-center gap-1 p-1 bg-[var(--pf-surface-subtle)] rounded-xl overflow-x-auto max-w-full"
           >
             {(
               [
@@ -305,8 +305,8 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                 }}
                 className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   statusFilter === tab.id
-                    ? 'bg-white text-[#37003C] shadow-sm'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                    : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                 }`}
               >
                 {tab.label}
@@ -319,7 +319,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
               aria-label="Filter career milestones by pathway"
               value={effectiveTrackFilter}
               onChange={(e) => setTrackFilter(e.target.value)}
-              className="px-3.5 py-2 min-h-[38px] text-xs font-medium bg-[#F5F5F7] border border-black/[0.08] rounded-xl text-[#1D1D1F] cursor-pointer"
+              className="px-3.5 py-2 min-h-[38px] text-xs font-medium bg-[var(--pf-surface-subtle)] border border-[var(--pf-border-strong)] rounded-xl text-[var(--pf-ink)] cursor-pointer"
             >
               <option value="ALL">All Career Tracks ({milestones.length})</option>
               {careerTracks.map((track) => (
@@ -349,11 +349,11 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
               evidenceUrl: evidenceUrl.trim(),
             });
           }}
-          className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-3"
+          className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3"
         >
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Milestone Title
               </label>
               <input
@@ -363,12 +363,12 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Complete Robotics Internship or AWS Cloud Practitioner"
-                className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-white border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border-strong)] rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Career Track
               </label>
               <input
@@ -378,12 +378,12 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                 value={careerTrack}
                 onChange={(e) => setCareerTrack(e.target.value)}
                 placeholder="e.g., Software Engineering"
-                className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-white border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border-strong)] rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Target Date
               </label>
               <input
@@ -391,18 +391,18 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                 required
                 value={targetDate}
                 onChange={(e) => setTargetDate(e.target.value)}
-                className="w-full px-3 py-2.5 min-h-[42px] text-xs font-mono bg-white border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2.5 min-h-[42px] text-xs font-mono bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border-strong)] rounded-xl"
               />
             </div>
           </div>
 
           <div className="grid sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">Category</label>
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">Category</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as CareerMilestoneCategory)}
-                className="w-full px-3 py-2.5 min-h-[42px] text-xs bg-white border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2.5 min-h-[42px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border-strong)] rounded-xl"
               >
                 {MILESTONE_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -413,7 +413,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Notes / Next Steps (Optional)
               </label>
               <input
@@ -422,12 +422,12 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Key requirements, mentor contact, or deliverables"
-                className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-white border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border-strong)] rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Resource / Proof URL (Optional)
               </label>
               <input
@@ -435,7 +435,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                 value={evidenceUrl}
                 onChange={(e) => setEvidenceUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-white border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border-strong)] rounded-xl"
               />
             </div>
           </div>
@@ -444,7 +444,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-60 cursor-pointer"
+              className="px-4 py-2 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 cursor-pointer"
             >
               {submitting ? 'Saving...' : 'Add to Timeline'}
             </button>
@@ -454,10 +454,10 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
 
       {/* Timeline Body */}
       {milestones.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-black/[0.12] bg-[#F5F5F7]/60 p-6 space-y-4">
+        <div className="rounded-2xl border border-dashed border-[var(--pf-border-strong)] bg-[var(--pf-surface-subtle)] p-6 space-y-4">
           <div>
-            <h4 className="text-sm font-bold text-[#1D1D1F]">No career milestones mapped yet</h4>
-            <p className="text-xs text-[#6E6E73] mt-0.5">
+            <h4 className="text-sm font-bold text-[var(--pf-ink)]">No career milestones mapped yet</h4>
+            <p className="text-xs text-[var(--pf-muted)] mt-0.5">
               {canEdit
                 ? 'Launch your career timeline with a starter milestone below or add a custom goal above.'
                 : 'Career milestones logged by the student or educator will appear here.'}
@@ -472,14 +472,14 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                   type="button"
                   disabled={submitting}
                   onClick={() => handleCreate(tpl)}
-                  className="text-left p-4 rounded-xl bg-white border border-black/[0.08] hover:border-[#37003C]/40 transition-colors cursor-pointer space-y-1.5"
+                  className="text-left p-4 rounded-xl bg-[var(--pf-surface)] border border-[var(--pf-border)] hover:border-[var(--pf-accent)]/40 transition-colors cursor-pointer space-y-1.5"
                 >
-                  <span className="text-[11px] font-semibold text-[#37003C] inline-flex items-center gap-1">
+                  <span className="text-[11px] font-semibold text-[var(--pf-accent)] inline-flex items-center gap-1">
                     <Sparkles className="w-3 h-3" />
                     {tpl.category}
                   </span>
-                  <p className="text-xs font-bold text-[#1D1D1F] leading-snug">{tpl.title}</p>
-                  <p className="text-[11px] text-[#6E6E73] font-mono">
+                  <p className="text-xs font-bold text-[var(--pf-ink)] leading-snug">{tpl.title}</p>
+                  <p className="text-[11px] text-[var(--pf-muted)] font-mono">
                     Target {formatTimelineDate(tpl.targetDate)}
                   </p>
                 </button>
@@ -488,11 +488,11 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
           )}
         </div>
       ) : visibleMilestones.length === 0 ? (
-        <p className="text-xs text-[#6E6E73] py-6 text-center">
+        <p className="text-xs text-[var(--pf-muted)] py-6 text-center">
           No career milestones match this filter.
         </p>
       ) : (
-        <div className="relative pl-6 sm:pl-8 space-y-4 before:content-[''] before:absolute before:left-[11px] sm:before:left-[15px] before:top-3 before:bottom-3 before:w-[2px] before:bg-black/[0.08]">
+        <div className="relative pl-6 sm:pl-8 space-y-4 before:content-[''] before:absolute before:left-[11px] sm:before:left-[15px] before:top-3 before:bottom-3 before:w-[2px] before:bg-[var(--pf-border-strong)]">
           {visibleMilestones.map((m) => {
             const isCompleted = m.status === 'Completed';
             const isActive = m.status === 'In Progress';
@@ -501,16 +501,16 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
             const isBusy = busyId === m.id;
 
             const nodeClass = isCompleted
-              ? 'bg-[#047857] text-white border-[#047857]'
+              ? 'bg-[var(--pf-success)] text-white dark:text-[#0F1117] border-[var(--pf-success)]'
               : isActive
-                ? 'bg-[#37003C] text-white border-[#37003C]'
-                : 'bg-white text-[#6E6E73] border-black/20';
+                ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] border-[var(--pf-accent)]'
+                : 'bg-[var(--pf-surface)] text-[var(--pf-muted)] border-[var(--pf-border-strong)]';
 
             const statusColor = isCompleted
-              ? 'text-[#047857]'
+              ? 'text-[var(--pf-success)]'
               : isActive
-                ? 'text-[#37003C]'
-                : 'text-[#6E6E73]';
+                ? 'text-[var(--pf-accent)]'
+                : 'text-[var(--pf-muted)]';
 
             return (
               <div key={m.id} className="relative">
@@ -532,28 +532,28 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                 <div
                   className={`rounded-2xl border p-4 sm:p-5 space-y-3 transition-colors ${
                     isCompleted
-                      ? 'bg-[#047857]/[0.05] border-[#047857]/25'
+                      ? 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/30'
                       : isActive
-                        ? 'bg-white border-[#37003C]/20 shadow-xs'
-                        : 'bg-[#F5F5F7]/75 border-black/[0.06]'
+                        ? 'bg-[var(--pf-surface)] border-[var(--pf-accent)]/25 shadow-xs'
+                        : 'bg-[var(--pf-surface-subtle)] border-[var(--pf-border)]'
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                     <div className="space-y-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#6E6E73]">
-                        <span className="font-mono font-semibold text-[#1D1D1F] inline-flex items-center gap-1 tabular-nums">
-                          <Calendar className="w-3 h-3 text-[#6E6E73]" />
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--pf-muted)]">
+                        <span className="font-mono font-semibold text-[var(--pf-ink)] inline-flex items-center gap-1 tabular-nums">
+                          <Calendar className="w-3 h-3 text-[var(--pf-muted)]" />
                           {formatTimelineDate(m.targetDate)}
                         </span>
                         {isOverdue && (
-                          <span className="font-semibold text-[#E90052]">· Past Target</span>
+                          <span className="font-semibold text-[var(--pf-danger)]">· Past Target</span>
                         )}
                         <span aria-hidden="true">·</span>
-                        <span className="font-semibold text-[#37003C]">{m.careerTrack}</span>
+                        <span className="font-semibold text-[var(--pf-accent)]">{m.careerTrack}</span>
                         <span aria-hidden="true">·</span>
                         <span>{m.category}</span>
                       </div>
-                      <h4 className="text-sm sm:text-base font-bold text-[#1D1D1F] leading-snug">
+                      <h4 className="text-sm sm:text-base font-bold text-[var(--pf-ink)] leading-snug">
                         {m.title}
                       </h4>
                     </div>
@@ -568,7 +568,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                           disabled={isBusy}
                           onClick={() => handleDelete(m)}
                           aria-label={`Delete milestone ${m.title}`}
-                          className="p-1.5 text-[#6E6E73] hover:text-[#E90052] cursor-pointer"
+                          className="p-1.5 text-[var(--pf-muted)] hover:text-[var(--pf-danger)] cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -576,7 +576,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                     </div>
                   </div>
 
-                  {m.notes && <p className="text-xs text-[#6E6E73] leading-relaxed">{m.notes}</p>}
+                  {m.notes && <p className="text-xs text-[var(--pf-muted)] leading-relaxed">{m.notes}</p>}
 
                   {safeLink && (
                     <div>
@@ -584,7 +584,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                         href={m.evidenceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#37003C] hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--pf-accent)] hover:underline"
                       >
                         View Reference / Evidence
                         <ExternalLink className="w-3 h-3" />
@@ -593,18 +593,18 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                   )}
 
                   {/* Progress Bar + Interactive Controls */}
-                  <div className="pt-2 border-t border-black/[0.06] space-y-2.5">
+                  <div className="pt-2 border-t border-[var(--pf-border)] space-y-2.5">
                     <div
                       role="progressbar"
                       aria-label={`${m.title} progress`}
                       aria-valuenow={m.progress}
                       aria-valuemin={0}
                       aria-valuemax={100}
-                      className="h-1.5 w-full rounded-full bg-black/[0.07] overflow-hidden"
+                      className="h-1.5 w-full rounded-full bg-[var(--pf-border)] overflow-hidden"
                     >
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
-                          isCompleted ? 'bg-[#047857]' : 'bg-[#37003C]'
+                          isCompleted ? 'bg-[var(--pf-success)]' : 'bg-[var(--pf-accent)]'
                         }`}
                         style={{ width: `${m.progress}%` }}
                       />
@@ -629,7 +629,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                             );
                           }}
                           aria-label={`Adjust progress for ${m.title}`}
-                          className="w-full sm:max-w-xs accent-[#37003C] cursor-pointer disabled:opacity-50"
+                          className="w-full sm:max-w-xs accent-[var(--pf-accent)] cursor-pointer disabled:opacity-50"
                         />
 
                         {!isCompleted ? (
@@ -646,7 +646,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                                     e.currentTarget
                                   )
                                 }
-                                className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-[#37003C] bg-[#37003C]/8 rounded-xl hover:bg-[#37003C]/14 cursor-pointer"
+                                className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-[var(--pf-accent)] bg-[var(--pf-accent-soft)] rounded-xl hover:opacity-85 cursor-pointer"
                               >
                                 Start
                               </button>
@@ -662,7 +662,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                                   e.currentTarget
                                 )
                               }
-                              className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-[#1D1D1F] bg-white border border-black/[0.08] rounded-xl hover:bg-black/[0.04] cursor-pointer"
+                              className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-[var(--pf-ink)] bg-[var(--pf-surface)] border border-[var(--pf-border-strong)] rounded-xl hover:bg-[var(--pf-surface-subtle)] cursor-pointer"
                             >
                               +25%
                             </button>
@@ -672,7 +672,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                               onClick={(e) =>
                                 handleUpdateProgress(m, 100, 'Completed', e.currentTarget)
                               }
-                              className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-white bg-[#047857] rounded-xl hover:bg-[#065f46] cursor-pointer"
+                              className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-white dark:text-[#0F1117] bg-[var(--pf-success)] rounded-xl hover:opacity-90 cursor-pointer"
                             >
                               Mark Complete
                             </button>
@@ -682,7 +682,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleUpdateProgress(m, 50, 'In Progress')}
-                            className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-[#6E6E73] bg-white border border-black/[0.08] rounded-xl hover:text-[#1D1D1F] self-end sm:self-auto cursor-pointer"
+                            className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-[var(--pf-muted)] bg-[var(--pf-surface)] border border-[var(--pf-border-strong)] rounded-xl hover:text-[var(--pf-ink)] self-end sm:self-auto cursor-pointer"
                           >
                             Reopen
                           </button>
@@ -698,7 +698,7 @@ export const CareerMilestonesTimeline: React.FC<CareerMilestonesTimelineProps> =
       )}
 
       {!canEdit && (
-        <p className="text-[11px] text-[#6E6E73]">
+        <p className="text-[11px] text-[var(--pf-muted)]">
           Career milestones are read-only for linked guardians.
         </p>
       )}

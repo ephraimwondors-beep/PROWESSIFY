@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Accessibility,
   BookOpen,
@@ -145,6 +145,13 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
   // F56 Offline queue view
   const [offlineQueue, setOfflineQueue] = useState(() => getOfflineQueue());
 
+  const onErrorRef = useRef(onError);
+  const activeDocIdRef = useRef(activeDocId);
+  useEffect(() => {
+    onErrorRef.current = onError;
+    activeDocIdRef.current = activeDocId;
+  }, [onError, activeDocId]);
+
   const isGuardianOrAdmin =
     currentUser.role === 'parent' ||
     currentUser.role === 'school_admin' ||
@@ -166,22 +173,22 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
     }
   };
 
-  const loadBundle = async () => {
+  const loadBundle = useCallback(async () => {
     setLoading(true);
     try {
       const data = await fetchCommunityEquityBundle(student.id);
       setBundle(data);
       syncPrefsState(data);
-      if (data.collabDocs.length > 0 && !activeDocId) {
+      if (data.collabDocs.length > 0 && !activeDocIdRef.current) {
         setActiveDocId(data.collabDocs[0].id);
         setDocEditBody(data.collabDocs[0].contentMarkdown);
       }
     } catch (err) {
-      onError(err, 'Unable to load community and equity workspace.');
+      onErrorRef.current(err, 'Unable to load community and equity workspace.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [student.id]);
 
   useEffect(() => {
     void loadBundle();
@@ -193,7 +200,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
         window.speechSynthesis.cancel();
       }
     };
-  }, [student.id]);
+  }, [loadBundle]);
 
   const runAction = async (key: string, fn: () => Promise<CommunityAndEquityBundle>, msg: string) => {
     setBusyKey(key);
@@ -244,11 +251,16 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
 
   if (loading && !bundle) {
     return (
-      <div className="apple-card p-10 text-center text-sm text-[#6E6E73]">
+      <div className="pf-card p-10 text-center text-sm text-[var(--pf-muted)]">
         Loading community co-creation, inclusion, and accessibility tools...
       </div>
     );
   }
+
+  const subtleFieldClass =
+    'px-3 py-2 text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)]';
+  const surfaceFieldClass =
+    'px-3 py-2 text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)]';
 
   const activeDoc = bundle?.collabDocs.find((d) => d.id === activeDocId) || null;
   const ttsSentences = ttsSampleText
@@ -259,16 +271,16 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
   return (
     <div className="space-y-6">
       {/* Sub-navigation */}
-      <div className="apple-card p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="pf-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#37003C]">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--pf-accent)]">
             Collaboration &amp; Inclusion Studio
           </p>
-          <p className="text-xs text-[#6E6E73]">
+          <p className="text-xs text-[var(--pf-muted)]">
             Safe moderated co-creation, multilingual equity, assistive reading, and offline resilience.
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5 bg-[#F5F5F7] p-1 rounded-xl">
+        <div className="flex flex-wrap gap-1.5 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] p-1 rounded-xl">
           {(
             [
               { id: 'co_creation', label: 'Co-Creation & Forums' },
@@ -284,7 +296,9 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                 setSubTab(item.id);
               }}
               className={`px-3.5 py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
-                subTab === item.id ? 'bg-white text-[#37003C] shadow-sm' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                subTab === item.id
+                  ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                  : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
               }`}
             >
               {item.label}
@@ -298,14 +312,14 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
         <div className="space-y-6">
           {/* F41 / F44 Collaborative Document Editor & Contribution Attribution */}
           <div className="grid lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#37003C]" />
+            <div className="lg:col-span-5 pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[var(--pf-accent)]" />
                 Collaborative Study Documents ({bundle.collabDocs.length})
               </h3>
               <div className="space-y-2 max-h-56 overflow-y-auto">
                 {bundle.collabDocs.length === 0 ? (
-                  <p className="text-xs text-[#6E6E73]">Create a shared study document below.</p>
+                  <p className="text-xs text-[var(--pf-muted)]">Create a shared study document below.</p>
                 ) : (
                   bundle.collabDocs.map((doc) => (
                     <button
@@ -318,12 +332,12 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                       }}
                       className={`w-full text-left p-3 rounded-xl border transition-colors cursor-pointer ${
                         activeDocId === doc.id
-                          ? 'bg-[#37003C]/8 border-[#37003C]'
-                          : 'bg-[#F5F5F7] border-black/[0.06]'
+                          ? 'bg-[var(--pf-accent-soft)] border-[var(--pf-accent)]'
+                          : 'bg-[var(--pf-surface-subtle)] border-[var(--pf-border)]'
                       }`}
                     >
-                      <p className="text-xs font-bold text-[#1D1D1F]">{doc.title}</p>
-                      <p className="text-[11px] text-[#6E6E73]">
+                      <p className="text-xs font-bold text-[var(--pf-ink)]">{doc.title}</p>
+                      <p className="text-[11px] text-[var(--pf-muted)]">
                         v{doc.version} · Last edit by {doc.lastEditedByName} · {doc.revisions.length} revisions
                       </p>
                     </button>
@@ -343,7 +357,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     setDocBody('');
                   });
                 }}
-                className="space-y-2.5 pt-3 border-t border-black/[0.06]"
+                className="space-y-2.5 pt-3 border-t border-[var(--pf-border)]"
               >
                 <input
                   type="text"
@@ -351,7 +365,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="New shared document title"
                   value={docTitle}
                   onChange={(e) => setDocTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <textarea
                   rows={2}
@@ -359,25 +373,25 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Initial markdown study outline..."
                   value={docBody}
                   onChange={(e) => setDocBody(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <button
                   type="submit"
                   disabled={busyKey === 'new-doc'}
-                  className="w-full py-2.5 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer"
+                  className="w-full py-2.5 min-h-[40px] bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                 >
                   Create Shared Document
                 </button>
               </form>
             </div>
 
-            <div className="lg:col-span-7 apple-card p-6 space-y-4">
+            <div className="lg:col-span-7 pf-card p-6 space-y-4">
               {activeDoc ? (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-base font-bold text-[#1D1D1F]">{activeDoc.title}</h3>
-                      <p className="text-xs text-[#6E6E73]">
+                      <h3 className="text-base font-semibold text-[var(--pf-ink)]">{activeDoc.title}</h3>
+                      <p className="text-xs text-[var(--pf-muted)]">
                         Version {activeDoc.version} · Updated {activeDoc.updatedAt.slice(0, 10)}
                       </p>
                     </div>
@@ -386,7 +400,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     rows={5}
                     value={docEditBody}
                     onChange={(e) => setDocEditBody(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className="w-full px-3.5 py-2.5 text-sm font-mono bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)]"
                   />
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
@@ -394,7 +408,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                       placeholder="Revision note (e.g., Added worked equilibrium example)"
                       value={docEditSummary}
                       onChange={(e) => setDocEditSummary(e.target.value)}
-                      className="flex-1 px-3.5 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className={`flex-1 px-3.5 ${subtleFieldClass}`}
                     />
                     <button
                       type="button"
@@ -410,27 +424,27 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                           'Saved collaborative revision.'
                         ).then(() => setDocEditSummary(''));
                       }}
-                      className="px-4 py-2 min-h-[40px] bg-[#047857] text-white text-xs font-semibold rounded-xl hover:bg-[#065f46] cursor-pointer"
+                      className="px-4 py-2 min-h-[40px] bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-xs font-semibold rounded-xl cursor-pointer"
                     >
                       Commit Revision
                     </button>
                   </div>
 
                   {/* F44 Contribution Analytics */}
-                  <div className="pt-3 border-t border-black/[0.06] space-y-2">
-                    <p className="text-xs font-bold text-[#1D1D1F]">
+                  <div className="pt-3 border-t border-[var(--pf-border)] space-y-2">
+                    <p className="text-xs font-bold text-[var(--pf-ink)]">
                       Group Contribution Attribution ({activeDoc.revisions.length} logged edits)
                     </p>
                     <div className="max-h-32 overflow-y-auto space-y-1.5">
                       {activeDoc.revisions.map((rev) => (
                         <div
                           key={rev.id}
-                          className="flex items-center justify-between text-xs p-2 rounded-lg bg-[#F5F5F7]"
+                          className="flex items-center justify-between text-xs p-2 rounded-lg bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)]"
                         >
                           <span>
-                            <strong className="text-[#37003C]">{rev.editorName}</strong>: {rev.summary}
+                            <strong className="text-[var(--pf-accent)]">{rev.editorName}</strong>: {rev.summary}
                           </span>
-                          <span className="font-mono text-[11px] text-[#6E6E73]">
+                          <span className="font-mono text-[11px] text-[var(--pf-muted)]">
                             +{Math.max(0, rev.charDelta)} / {rev.charDelta} chars
                           </span>
                         </div>
@@ -439,7 +453,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   </div>
                 </>
               ) : (
-                <p className="text-sm text-[#6E6E73] py-12 text-center">
+                <p className="text-sm text-[var(--pf-muted)] py-12 text-center">
                   Select or create a collaborative study document to edit with contribution attribution.
                 </p>
               )}
@@ -448,9 +462,9 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
 
           {/* F42 Academic Discussion Forums & F43 Peer Explanations */}
           <div className="grid lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-[#37003C]" />
+            <div className="lg:col-span-7 pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-[var(--pf-accent)]" />
                 Academic Q&amp;A Discussion Forums ({bundle.discussions.length})
               </h3>
               <form
@@ -470,7 +484,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     setDiscQuestion('');
                   });
                 }}
-                className="grid sm:grid-cols-3 gap-2.5 pb-4 border-b border-black/[0.06]"
+                className="grid sm:grid-cols-3 gap-2.5 pb-4 border-b border-[var(--pf-border)]"
               >
                 <input
                   type="text"
@@ -478,7 +492,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Subject"
                   value={discSubject}
                   onChange={(e) => setDiscSubject(e.target.value)}
-                  className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={subtleFieldClass}
                 />
                 <input
                   type="text"
@@ -486,7 +500,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Discussion title"
                   value={discTitle}
                   onChange={(e) => setDiscTitle(e.target.value)}
-                  className="sm:col-span-2 px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`sm:col-span-2 ${subtleFieldClass}`}
                 />
                 <input
                   type="text"
@@ -494,12 +508,12 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Ask your question clearly with context..."
                   value={discQuestion}
                   onChange={(e) => setDiscQuestion(e.target.value)}
-                  className="sm:col-span-2 px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`sm:col-span-2 ${subtleFieldClass}`}
                 />
                 <button
                   type="submit"
                   disabled={busyKey === 'new-disc'}
-                  className="px-4 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="px-4 py-2 min-h-[40px] bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                 >
                   Post Question
                 </button>
@@ -507,13 +521,16 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
 
               <div className="space-y-3 max-h-[420px] overflow-y-auto">
                 {bundle.discussions.map((thread) => (
-                  <div key={thread.id} className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-2.5">
+                  <div
+                    key={thread.id}
+                    className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-2.5"
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="text-[11px] font-bold text-[#37003C]">{thread.subject}</span>
-                        <h4 className="text-sm font-bold text-[#1D1D1F]">{thread.title}</h4>
-                        <p className="text-xs text-[#1D1D1F]/80 mt-0.5">{thread.questionBody}</p>
-                        <p className="text-[11px] text-[#6E6E73] mt-1">
+                        <span className="text-[11px] font-bold text-[var(--pf-accent)]">{thread.subject}</span>
+                        <h4 className="text-sm font-bold text-[var(--pf-ink)]">{thread.title}</h4>
+                        <p className="text-xs text-[var(--pf-ink)]/80 mt-0.5">{thread.questionBody}</p>
+                        <p className="text-[11px] text-[var(--pf-muted)] mt-1">
                           Asked by {thread.authorName} · {thread.replies.length} replies
                           {thread.reportedCount > 0 ? ` · ${thread.reportedCount} moderation flag(s)` : ''}
                         </p>
@@ -527,28 +544,30 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                             'Thread flagged for moderator review.'
                           )
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] text-[#A6003A] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] text-[var(--pf-danger)] hover:underline cursor-pointer"
                       >
                         <Flag className="w-3 h-3" />
                         Report
                       </button>
                     </div>
 
-                    <div className="space-y-1.5 pl-3 border-l-2 border-[#37003C]/20">
+                    <div className="space-y-1.5 pl-3 border-l-2 border-[var(--pf-accent)]/25">
                       {thread.replies.map((rep) => (
                         <div
                           key={rep.id}
-                          className={`p-2.5 rounded-xl text-xs ${
-                            rep.isAcceptedAnswer ? 'bg-[#047857]/10 border border-[#047857]/30' : 'bg-white'
+                          className={`p-2.5 rounded-xl text-xs border ${
+                            rep.isAcceptedAnswer
+                              ? 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/30'
+                              : 'bg-[var(--pf-surface)] border-[var(--pf-border)]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-[#1D1D1F]">
+                            <span className="font-semibold text-[var(--pf-ink)]">
                               {rep.authorName} ({rep.authorRole})
                             </span>
                             <div className="flex items-center gap-2">
                               {rep.isAcceptedAnswer ? (
-                                <span className="text-[11px] font-bold text-[#047857] inline-flex items-center gap-1">
+                                <span className="text-[11px] font-bold text-[var(--pf-success)] inline-flex items-center gap-1">
                                   <CheckCircle2 className="w-3 h-3" />
                                   Accepted Answer
                                 </span>
@@ -562,14 +581,14 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                                       'Marked accepted peer answer.'
                                     )
                                   }
-                                  className="text-[11px] font-semibold text-[#37003C] hover:underline cursor-pointer"
+                                  className="text-[11px] font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
                                 >
                                   Accept Answer
                                 </button>
                               )}
                             </div>
                           </div>
-                          <p className="text-[#1D1D1F] mt-1">{rep.body}</p>
+                          <p className="text-[var(--pf-ink)] mt-1">{rep.body}</p>
                         </div>
                       ))}
                     </div>
@@ -582,7 +601,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                         onChange={(e) =>
                           setReplyDrafts((prev) => ({ ...prev, [thread.id]: e.target.value }))
                         }
-                        className="flex-1 px-3 py-2 text-xs bg-white border border-black/[0.08] rounded-xl"
+                        className={`flex-1 ${surfaceFieldClass}`}
                       />
                       <button
                         type="button"
@@ -595,7 +614,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                             'Posted reply.'
                           ).then(() => setReplyDrafts((prev) => ({ ...prev, [thread.id]: '' })));
                         }}
-                        className="px-3.5 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                        className="px-3.5 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                       >
                         Reply
                       </button>
@@ -606,9 +625,9 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
             </div>
 
             {/* F43 Peer Explanations */}
-            <div className="lg:col-span-5 apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-[#047857]" />
+            <div className="lg:col-span-5 pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-[var(--pf-success)]" />
                 Peer Explanation Library ({bundle.peerExplanations.length})
               </h3>
               <form
@@ -628,7 +647,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     setExpText('');
                   });
                 }}
-                className="space-y-2.5 pb-4 border-b border-black/[0.06]"
+                className="space-y-2.5 pb-4 border-b border-[var(--pf-border)]"
               >
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -637,7 +656,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     placeholder="Subject"
                     value={expSubject}
                     onChange={(e) => setExpSubject(e.target.value)}
-                    className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={subtleFieldClass}
                   />
                   <input
                     type="text"
@@ -645,7 +664,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     placeholder="Concept title"
                     value={expConcept}
                     onChange={(e) => setExpConcept(e.target.value)}
-                    className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={subtleFieldClass}
                   />
                 </div>
                 <textarea
@@ -654,12 +673,12 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Explain the concept in plain steps for fellow learners..."
                   value={expText}
                   onChange={(e) => setExpText(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <button
                   type="submit"
                   disabled={busyKey === 'new-exp'}
-                  className="w-full py-2.5 min-h-[40px] bg-[#047857] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="w-full py-2.5 min-h-[40px] bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-xs font-semibold rounded-xl cursor-pointer"
                 >
                   Share Explanation
                 </button>
@@ -667,19 +686,22 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
 
               <div className="space-y-2.5 max-h-[380px] overflow-y-auto">
                 {bundle.peerExplanations.map((exp) => (
-                  <div key={exp.id} className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-1.5">
+                  <div
+                    key={exp.id}
+                    className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-1.5"
+                  >
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-[#1D1D1F]">
+                      <span className="font-bold text-[var(--pf-ink)]">
                         {exp.subject}: {exp.conceptTitle}
                       </span>
                       {exp.verifiedByEducator ? (
-                        <span className="text-[11px] font-bold text-[#047857]">Educator Verified</span>
+                        <span className="text-[11px] font-bold text-[var(--pf-success)]">Educator Verified</span>
                       ) : (
-                        <span className="text-[11px] text-[#6E6E73]">Peer Draft</span>
+                        <span className="text-[11px] text-[var(--pf-muted)]">Peer Draft</span>
                       )}
                     </div>
-                    <p className="text-xs text-[#1D1D1F]/85">{exp.explanationText}</p>
-                    <div className="flex items-center justify-between pt-1 text-[11px] text-[#6E6E73]">
+                    <p className="text-xs text-[var(--pf-ink)]/85">{exp.explanationText}</p>
+                    <div className="flex items-center justify-between pt-1 text-[11px] text-[var(--pf-muted)]">
                       <span>By {exp.authorName}</span>
                       <div className="flex items-center gap-2">
                         <button
@@ -691,7 +713,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                               'Marked helpful.'
                             )
                           }
-                          className="inline-flex items-center gap-1 text-[#37003C] font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[var(--pf-accent)] font-semibold cursor-pointer"
                         >
                           <ThumbsUp className="w-3 h-3" />
                           Helpful ({exp.helpfulCount})
@@ -706,7 +728,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                                 'Verified peer explanation.'
                               )
                             }
-                            className="px-2 py-0.5 rounded bg-[#047857] text-white font-semibold cursor-pointer"
+                            className="px-2 py-0.5 rounded bg-[var(--pf-success)] text-white dark:text-[#0F1117] font-semibold cursor-pointer"
                           >
                             Verify
                           </button>
@@ -726,9 +748,9 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
         <div className="space-y-6">
           <div className="grid lg:grid-cols-2 gap-6">
             {/* F45 Student Research & Creative Publications */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#37003C]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[var(--pf-accent)]" />
                 Student Research &amp; Creative Publications ({bundle.publications.length})
               </h3>
               <form
@@ -754,7 +776,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     setPubCitations('');
                   });
                 }}
-                className="space-y-2.5 pb-4 border-b border-black/[0.06]"
+                className="space-y-2.5 pb-4 border-b border-[var(--pf-border)]"
               >
                 <input
                   type="text"
@@ -762,7 +784,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Article / Research paper title"
                   value={pubTitle}
                   onChange={(e) => setPubTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <input
                   type="text"
@@ -770,7 +792,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Short abstract"
                   value={pubAbstract}
                   onChange={(e) => setPubAbstract(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <textarea
                   rows={3}
@@ -778,18 +800,18 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Manuscript body..."
                   value={pubBody}
                   onChange={(e) => setPubBody(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <input
                   type="text"
                   placeholder="Citations (comma separated)"
                   value={pubCitations}
                   onChange={(e) => setPubCitations(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <button
                   type="submit"
-                  className="w-full py-2.5 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="w-full py-2.5 min-h-[40px] bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                 >
                   Submit for Publication Review
                 </button>
@@ -797,20 +819,25 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
 
               <div className="space-y-3 max-h-64 overflow-y-auto">
                 {bundle.publications.map((pub) => (
-                  <div key={pub.id} className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-2">
+                  <div
+                    key={pub.id}
+                    className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-2"
+                  >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#1D1D1F]">{pub.title}</span>
+                      <span className="font-bold text-[var(--pf-ink)]">{pub.title}</span>
                       <span
                         className={`font-semibold uppercase text-[11px] ${
-                          pub.reviewStatus === 'published' ? 'text-[#047857]' : 'text-amber-700'
+                          pub.reviewStatus === 'published'
+                            ? 'text-[var(--pf-success)]'
+                            : 'text-[var(--pf-warning)]'
                         }`}
                       >
                         {pub.reviewStatus.replace('_', ' ')}
                       </span>
                     </div>
-                    <p className="text-xs text-[#6E6E73]">{pub.abstractText}</p>
+                    <p className="text-xs text-[var(--pf-muted)]">{pub.abstractText}</p>
                     {pub.reviewerNotes && (
-                      <p className="text-[11px] text-[#37003C]">Reviewer Note: {pub.reviewerNotes}</p>
+                      <p className="text-[11px] text-[var(--pf-accent)]">Reviewer Note: {pub.reviewerNotes}</p>
                     )}
                     {isVerifiedEducator && pub.reviewStatus !== 'published' && (
                       <div className="flex gap-2 pt-1">
@@ -821,7 +848,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                           onChange={(e) =>
                             setPubReviewNote((prev) => ({ ...prev, [pub.id]: e.target.value }))
                           }
-                          className="flex-1 px-2.5 py-1.5 text-xs bg-white border border-black/[0.08] rounded-lg"
+                          className={`flex-1 px-2.5 py-1.5 rounded-lg ${surfaceFieldClass}`}
                         />
                         <button
                           type="button"
@@ -834,7 +861,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                             hapticSuccess();
                             onSuccess('Approved student publication.');
                           }}
-                          className="px-3 py-1.5 bg-[#047857] text-white text-xs font-semibold rounded-lg cursor-pointer"
+                          className="px-3 py-1.5 bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-xs font-semibold rounded-lg cursor-pointer"
                         >
                           Publish
                         </button>
@@ -846,9 +873,9 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
             </div>
 
             {/* F46 Structured Academic Debate & Argumentation Arena */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Scale className="w-4 h-4 text-[#37003C]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Scale className="w-4 h-4 text-[var(--pf-accent)]" />
                 Academic Debate &amp; Argumentation Arena ({bundle.debates.length})
               </h3>
               <form
@@ -871,7 +898,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     setDebCounter('');
                   });
                 }}
-                className="space-y-2.5 pb-4 border-b border-black/[0.06]"
+                className="space-y-2.5 pb-4 border-b border-[var(--pf-border)]"
               >
                 <div className="grid grid-cols-3 gap-2">
                   <input
@@ -879,12 +906,12 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     required
                     value={debMotion}
                     onChange={(e) => setDebMotion(e.target.value)}
-                    className="col-span-2 px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={`col-span-2 ${subtleFieldClass}`}
                   />
                   <select
                     value={debStance}
                     onChange={(e) => setDebStance(e.target.value as 'for' | 'against')}
-                    className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={subtleFieldClass}
                   >
                     <option value="for">Proposition (For)</option>
                     <option value="against">Opposition (Against)</option>
@@ -896,7 +923,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Opening thesis + evidence..."
                   value={debOpening}
                   onChange={(e) => setDebOpening(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <input
                   type="text"
@@ -904,7 +931,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Key rebuttal point"
                   value={debRebuttal}
                   onChange={(e) => setDebRebuttal(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <input
                   type="text"
@@ -912,11 +939,11 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Strongest counterargument addressed"
                   value={debCounter}
                   onChange={(e) => setDebCounter(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <button
                   type="submit"
-                  className="w-full py-2.5 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="w-full py-2.5 min-h-[40px] bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                 >
                   Submit Debate Argument
                 </button>
@@ -924,12 +951,15 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
 
               <div className="space-y-2.5 max-h-56 overflow-y-auto">
                 {bundle.debates.map((deb) => (
-                  <div key={deb.id} className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] text-xs space-y-1">
-                    <div className="flex justify-between font-bold text-[#1D1D1F]">
+                  <div
+                    key={deb.id}
+                    className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-1"
+                  >
+                    <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                       <span>{deb.motion}</span>
-                      <span className="uppercase text-[#37003C]">{deb.stance}</span>
+                      <span className="uppercase text-[var(--pf-accent)]">{deb.stance}</span>
                     </div>
-                    <p className="text-[#047857] font-medium">{deb.rubricFeedback}</p>
+                    <p className="text-[var(--pf-success)] font-medium">{deb.rubricFeedback}</p>
                   </div>
                 ))}
               </div>
@@ -938,9 +968,9 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
 
           {/* F47 Cross-School Projects + F48 Interest Communities */}
           <div className="grid lg:grid-cols-2 gap-6">
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <School className="w-4 h-4 text-[#37003C]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <School className="w-4 h-4 text-[var(--pf-accent)]" />
                 Cross-School Collaborative Projects ({bundle.crossSchoolProjects.length})
               </h3>
               <form
@@ -960,30 +990,33 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Project title (e.g., Lake Victoria Plastic Audit)"
                   value={crossTitle}
                   onChange={(e) => setCrossTitle(e.target.value)}
-                  className="flex-1 px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`flex-1 ${subtleFieldClass}`}
                 />
                 <input
                   type="text"
                   required
                   value={crossTheme}
                   onChange={(e) => setCrossTheme(e.target.value)}
-                  className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={subtleFieldClass}
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer whitespace-nowrap"
+                  className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer whitespace-nowrap transition-colors"
                 >
                   Propose
                 </button>
               </form>
               <div className="space-y-2">
                 {bundle.crossSchoolProjects.map((proj) => (
-                  <div key={proj.id} className="p-3.5 rounded-xl bg-[#F5F5F7] border border-black/[0.06] text-xs">
-                    <div className="flex justify-between font-bold text-[#1D1D1F]">
+                  <div
+                    key={proj.id}
+                    className="p-3.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs"
+                  >
+                    <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                       <span>{proj.title}</span>
-                      <span className="text-[#047857] uppercase">{proj.status}</span>
+                      <span className="text-[var(--pf-success)] uppercase">{proj.status}</span>
                     </div>
-                    <p className="text-[#6E6E73]">
+                    <p className="text-[var(--pf-muted)]">
                       Host: {proj.hostInstitutionName} · Theme: {proj.theme} · Partner Schools:{' '}
                       {proj.participatingInstitutions.length}
                     </p>
@@ -993,21 +1026,21 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
             </div>
 
             {/* F48 Shared-Interest Learning Communities */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#047857]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Users className="w-4 h-4 text-[var(--pf-success)]" />
                 Shared-Interest Clubs &amp; Communities
               </h3>
               <div className="space-y-2.5">
                 {bundle.interestCommunities.map((comm) => (
                   <div
                     key={comm.id}
-                    className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex items-center justify-between gap-3"
                   >
                     <div className="text-xs">
-                      <p className="font-bold text-[#1D1D1F]">{comm.name}</p>
-                      <p className="text-[#6E6E73]">{comm.description}</p>
-                      <p className="text-[11px] text-[#37003C] mt-0.5">
+                      <p className="font-bold text-[var(--pf-ink)]">{comm.name}</p>
+                      <p className="text-[var(--pf-muted)]">{comm.description}</p>
+                      <p className="text-[11px] text-[var(--pf-accent)] mt-0.5">
                         {comm.interestCategory} · {comm.memberCount} members · {comm.moderationLevel.replace('_', ' ')}
                       </p>
                     </div>
@@ -1020,10 +1053,10 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                           comm.joined ? `Left ${comm.name}.` : `Joined ${comm.name}.`
                         )
                       }
-                      className={`px-3.5 py-2 text-xs font-semibold rounded-xl cursor-pointer shrink-0 ${
+                      className={`px-3.5 py-2 text-xs font-semibold rounded-xl cursor-pointer shrink-0 transition-colors ${
                         comm.joined
-                          ? 'bg-[#047857]/12 text-[#047857] border border-[#047857]/25'
-                          : 'bg-[#37003C] text-white'
+                          ? 'bg-[var(--pf-success-soft)] text-[var(--pf-success)] border border-[var(--pf-success)]/30'
+                          : 'bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)]'
                       }`}
                     >
                       {comm.joined ? 'Joined' : 'Join Club'}
@@ -1036,9 +1069,9 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
 
           {/* F49 Educational Events + F50 Student Voice & Representation */}
           <div className="grid lg:grid-cols-2 gap-6">
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#37003C]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-[var(--pf-accent)]" />
                 Educational Events &amp; Seminars ({bundle.events.length})
               </h3>
               {isVerifiedEducator && (
@@ -1060,7 +1093,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                       setEvDesc('');
                     });
                   }}
-                  className="grid grid-cols-3 gap-2 pb-3 border-b border-black/[0.06]"
+                  className="grid grid-cols-3 gap-2 pb-3 border-b border-[var(--pf-border)]"
                 >
                   <input
                     type="text"
@@ -1068,19 +1101,19 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     placeholder="Event title"
                     value={evTitle}
                     onChange={(e) => setEvTitle(e.target.value)}
-                    className="col-span-2 px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={`col-span-2 ${subtleFieldClass}`}
                   />
                   <input
                     type="date"
                     required
                     value={evDate}
                     onChange={(e) => setEvDate(e.target.value)}
-                    className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={subtleFieldClass}
                   />
                   <select
                     value={evMode}
                     onChange={(e) => setEvMode(e.target.value as 'in_person' | 'virtual' | 'hybrid')}
-                    className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={subtleFieldClass}
                   >
                     <option value="hybrid">Hybrid</option>
                     <option value="virtual">Virtual</option>
@@ -1092,11 +1125,11 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     placeholder="Event description"
                     value={evDesc}
                     onChange={(e) => setEvDesc(e.target.value)}
-                    className="col-span-2 px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={`col-span-2 ${subtleFieldClass}`}
                   />
                   <button
                     type="submit"
-                    className="col-span-3 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                    className="col-span-3 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                   >
                     Publish Event
                   </button>
@@ -1104,18 +1137,21 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
               )}
               <div className="space-y-2.5">
                 {bundle.events.map((ev) => (
-                  <div key={ev.id} className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-2 text-xs">
-                    <div className="flex justify-between font-bold text-[#1D1D1F]">
+                  <div
+                    key={ev.id}
+                    className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-2 text-xs"
+                  >
+                    <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                       <span>{ev.title}</span>
-                      <span className="font-mono text-[#37003C]">{ev.eventDate}</span>
+                      <span className="font-mono text-[var(--pf-accent)]">{ev.eventDate}</span>
                     </div>
-                    <p className="text-[#6E6E73]">
+                    <p className="text-[var(--pf-muted)]">
                       {ev.organizerName} · {ev.eventMode.replace('_', ' ')} ·{' '}
                       {ev.requiresGuardianRsvp ? 'Guardian Confirmation Required for Under-18' : 'Open'}
                     </p>
-                    <p className="text-[#1D1D1F]/80">{ev.description}</p>
+                    <p className="text-[var(--pf-ink)]/80">{ev.description}</p>
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <span className="font-semibold text-[#047857]">
+                      <span className="font-semibold text-[var(--pf-success)]">
                         RSVP Status: {(ev.rsvpStatus || 'not_registered').replace('_', ' ')}
                       </span>
                       <div className="flex gap-2">
@@ -1133,7 +1169,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                               isGuardianOrAdmin ? 'Confirmed event RSVP.' : 'Requested guardian RSVP confirmation.'
                             )
                           }
-                          className="px-3 py-1.5 bg-[#37003C] text-white font-semibold rounded-lg cursor-pointer"
+                          className="px-3 py-1.5 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] font-semibold rounded-lg cursor-pointer transition-colors"
                         >
                           {isGuardianOrAdmin ? 'Confirm RSVP' : 'Request RSVP'}
                         </button>
@@ -1145,9 +1181,9 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
             </div>
 
             {/* F50 Student Voice & Representation */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Megaphone className="w-4 h-4 text-[#37003C]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Megaphone className="w-4 h-4 text-[var(--pf-accent)]" />
                 Student Voice &amp; Representation ({bundle.representationEntries.length})
               </h3>
               <form
@@ -1168,7 +1204,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     setRepBody('');
                   });
                 }}
-                className="space-y-2.5 pb-4 border-b border-black/[0.06]"
+                className="space-y-2.5 pb-4 border-b border-[var(--pf-border)]"
               >
                 <div className="grid grid-cols-2 gap-2">
                   <select
@@ -1178,7 +1214,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                         e.target.value as 'curriculum' | 'facilities' | 'wellbeing' | 'equity' | 'technology'
                       )
                     }
-                    className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={subtleFieldClass}
                   >
                     <option value="equity">Equity &amp; Access</option>
                     <option value="curriculum">Curriculum</option>
@@ -1186,11 +1222,12 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     <option value="facilities">Facilities</option>
                     <option value="technology">Technology</option>
                   </select>
-                  <label className="flex items-center gap-2 text-xs font-medium text-[#1D1D1F] px-2">
+                  <label className="flex items-center gap-2 text-xs font-medium text-[var(--pf-ink)] px-2">
                     <input
                       type="checkbox"
                       checked={repAnon}
                       onChange={(e) => setRepAnon(e.target.checked)}
+                      className="accent-[var(--pf-accent)]"
                     />
                     Submit Anonymously
                   </label>
@@ -1201,7 +1238,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Feedback topic or proposal"
                   value={repTitle}
                   onChange={(e) => setRepTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <textarea
                   rows={2}
@@ -1209,11 +1246,11 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Constructive feedback for school leadership..."
                   value={repBody}
                   onChange={(e) => setRepBody(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <button
                   type="submit"
-                  className="w-full py-2.5 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="w-full py-2.5 min-h-[40px] bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                 >
                   Submit Student Voice Entry
                 </button>
@@ -1221,15 +1258,18 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
 
               <div className="space-y-2.5 max-h-56 overflow-y-auto">
                 {bundle.representationEntries.map((entry) => (
-                  <div key={entry.id} className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] text-xs space-y-1.5">
-                    <div className="flex justify-between font-bold text-[#1D1D1F]">
+                  <div
+                    key={entry.id}
+                    className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-1.5"
+                  >
+                    <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                       <span>[{entry.category}] {entry.title}</span>
-                      <span className="uppercase text-[#37003C]">{entry.status.replace('_', ' ')}</span>
+                      <span className="uppercase text-[var(--pf-accent)]">{entry.status.replace('_', ' ')}</span>
                     </div>
-                    <p className="text-[#1D1D1F]/80">{entry.feedbackBody}</p>
-                    <p className="text-[11px] text-[#6E6E73]">Author: {entry.authorDisplay}</p>
+                    <p className="text-[var(--pf-ink)]/80">{entry.feedbackBody}</p>
+                    <p className="text-[11px] text-[var(--pf-muted)]">Author: {entry.authorDisplay}</p>
                     {entry.adminResponse && (
-                      <p className="text-[11px] font-medium text-[#047857]">
+                      <p className="text-[11px] font-medium text-[var(--pf-success)]">
                         Institutional Response: {entry.adminResponse}
                       </p>
                     )}
@@ -1242,7 +1282,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                           onChange={(e) =>
                             setRepResponses((prev) => ({ ...prev, [entry.id]: e.target.value }))
                           }
-                          className="flex-1 px-2.5 py-1.5 text-xs bg-white border border-black/[0.08] rounded-lg"
+                          className={`flex-1 px-2.5 py-1.5 rounded-lg ${surfaceFieldClass}`}
                         />
                         <button
                           type="button"
@@ -1255,7 +1295,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                             hapticSuccess();
                             onSuccess('Recorded leadership response.');
                           }}
-                          className="px-3 py-1.5 bg-[#047857] text-white font-semibold rounded-lg cursor-pointer"
+                          className="px-3 py-1.5 bg-[var(--pf-success)] text-white dark:text-[#0F1117] font-semibold rounded-lg cursor-pointer"
                         >
                           Respond
                         </button>
@@ -1274,13 +1314,13 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
         <div className="space-y-6">
           <div className="grid lg:grid-cols-2 gap-6">
             {/* F51 Consent-Gated Multilingual Content Translation */}
-            <div className="apple-card p-6 space-y-4">
+            <div className="pf-card p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                  <Languages className="w-4 h-4 text-[#37003C]" />
+                <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                  <Languages className="w-4 h-4 text-[var(--pf-accent)]" />
                   Multilingual Study Translator
                 </h3>
-                <span className="text-[11px] font-semibold text-[#6E6E73]">
+                <span className="text-[11px] font-semibold text-[var(--pf-muted)]">
                   {student.parentalConsentVerified ? 'Guardian Consent Active' : 'Requires Parental Consent'}
                 </span>
               </div>
@@ -1305,13 +1345,13 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   placeholder="Paste any study paragraph or glossary note to translate..."
                   value={transText}
                   onChange={(e) => setTransText(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)]"
                 />
                 <div className="flex gap-2">
                   <select
                     value={transTarget}
                     onChange={(e) => setTransTarget(e.target.value as SupportedLanguage)}
-                    className="px-3.5 py-2.5 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={`px-3.5 py-2.5 ${subtleFieldClass}`}
                   >
                     <option value="sw">Kiswahili (SW)</option>
                     <option value="fr">Français (FR)</option>
@@ -1320,7 +1360,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   <button
                     type="submit"
                     disabled={busyKey === 'translate'}
-                    className="flex-1 py-2.5 min-h-[42px] bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                    className="flex-1 py-2.5 min-h-[42px] bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                   >
                     {busyKey === 'translate' ? 'Translating...' : 'Translate Study Notes'}
                   </button>
@@ -1329,28 +1369,31 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
 
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {bundle.translations.map((tr) => (
-                  <div key={tr.id} className="p-3 rounded-xl bg-[#F5F5F7] border border-black/[0.06] text-xs space-y-1">
-                    <span className="font-bold uppercase text-[#37003C]">Target: {tr.targetLanguage}</span>
-                    <p className="text-[#1D1D1F] whitespace-pre-wrap">{tr.translatedText}</p>
+                  <div
+                    key={tr.id}
+                    className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-1"
+                  >
+                    <span className="font-bold uppercase text-[var(--pf-accent)]">Target: {tr.targetLanguage}</span>
+                    <p className="text-[var(--pf-ink)] whitespace-pre-wrap">{tr.translatedText}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* F52 Audio Reading Assistant (Web Speech API) */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Volume2 className="w-4 h-4 text-[#047857]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Volume2 className="w-4 h-4 text-[var(--pf-success)]" />
                 Audio Reading Assistant (Sentence Highlight)
               </h3>
               <textarea
                 rows={3}
                 value={ttsSampleText}
                 onChange={(e) => setTtsSampleText(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)]"
               />
               <div className="flex flex-wrap items-center gap-3">
-                <label className="text-xs font-medium text-[#1D1D1F] flex items-center gap-2">
+                <label className="text-xs font-medium text-[var(--pf-ink)] flex items-center gap-2">
                   Speed: <span className="font-mono">{ttsRate.toFixed(2)}x</span>
                   <input
                     type="range"
@@ -1359,13 +1402,13 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     step="0.05"
                     value={ttsRate}
                     onChange={(e) => setTtsRate(Number(e.target.value))}
-                    className="accent-[#37003C]"
+                    className="accent-[var(--pf-accent)]"
                   />
                 </label>
                 <button
                   type="button"
                   onClick={speakSentences}
-                  className="px-4 py-2 min-h-[40px] bg-[#047857] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="px-4 py-2 min-h-[40px] bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-xs font-semibold rounded-xl cursor-pointer"
                 >
                   Read Aloud
                 </button>
@@ -1377,20 +1420,20 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     }
                     setTtsSpeakingIdx(null);
                   }}
-                  className="px-3.5 py-2 min-h-[40px] bg-[#F5F5F7] border border-black/[0.08] text-xs font-semibold rounded-xl cursor-pointer"
+                  className="px-3.5 py-2 min-h-[40px] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] hover:bg-[var(--pf-border)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                 >
                   Stop
                 </button>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] text-sm leading-relaxed space-x-1">
+              <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-sm leading-relaxed space-x-1">
                 {ttsSentences.map((sentence, idx) => (
                   <span
                     key={`${idx}-${sentence.slice(0, 10)}`}
                     className={
                       ttsSpeakingIdx === idx
-                        ? 'bg-[#00FF85]/40 text-[#1D1D1F] font-semibold px-1 rounded'
-                        : 'text-[#1D1D1F]'
+                        ? 'bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] font-semibold px-1 rounded'
+                        : 'text-[var(--pf-ink)]'
                     }
                   >
                     {sentence}
@@ -1402,14 +1445,14 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
 
           <div className="grid lg:grid-cols-2 gap-6">
             {/* F54 & F55 Accessibility Profile & Low-Bandwidth Mode */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Accessibility className="w-4 h-4 text-[#37003C]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Accessibility className="w-4 h-4 text-[var(--pf-accent)]" />
                 Accessibility &amp; Low-Bandwidth Profile
               </h3>
               <div className="space-y-3 text-xs">
                 <div>
-                  <label className="font-semibold text-[#1D1D1F] block mb-1">
+                  <label className="font-semibold text-[var(--pf-ink)] block mb-1">
                     Typography Scale ({Math.round(fontScale * 100)}%)
                   </label>
                   <input
@@ -1419,39 +1462,43 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     step="0.05"
                     value={fontScale}
                     onChange={(e) => setFontScale(Number(e.target.value))}
-                    className="w-full accent-[#37003C]"
+                    className="w-full accent-[var(--pf-accent)]"
                   />
                 </div>
-                <label className="flex items-center justify-between p-3 rounded-xl bg-[#F5F5F7]">
-                  <span className="font-medium text-[#1D1D1F]">Low-Bandwidth / Data-Saver Mode</span>
+                <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+                  <span className="font-medium text-[var(--pf-ink)]">Low-Bandwidth / Data-Saver Mode</span>
                   <input
                     type="checkbox"
                     checked={lowBandwidth}
                     onChange={(e) => setLowBandwidth(e.target.checked)}
+                    className="accent-[var(--pf-accent)]"
                   />
                 </label>
-                <label className="flex items-center justify-between p-3 rounded-xl bg-[#F5F5F7]">
-                  <span className="font-medium text-[#1D1D1F]">Reduced Motion &amp; Transitions</span>
+                <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+                  <span className="font-medium text-[var(--pf-ink)]">Reduced Motion &amp; Transitions</span>
                   <input
                     type="checkbox"
                     checked={reducedMotion}
                     onChange={(e) => setReducedMotion(e.target.checked)}
+                    className="accent-[var(--pf-accent)]"
                   />
                 </label>
-                <label className="flex items-center justify-between p-3 rounded-xl bg-[#F5F5F7]">
-                  <span className="font-medium text-[#1D1D1F]">High-Contrast Reading Surface</span>
+                <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+                  <span className="font-medium text-[var(--pf-ink)]">High-Contrast Reading Surface</span>
                   <input
                     type="checkbox"
                     checked={highContrast}
                     onChange={(e) => setHighContrast(e.target.checked)}
+                    className="accent-[var(--pf-accent)]"
                   />
                 </label>
-                <label className="flex items-center justify-between p-3 rounded-xl bg-[#F5F5F7]">
-                  <span className="font-medium text-[#1D1D1F]">Dyslexia-Friendly Letter Spacing</span>
+                <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+                  <span className="font-medium text-[var(--pf-ink)]">Dyslexia-Friendly Letter Spacing</span>
                   <input
                     type="checkbox"
                     checked={dyslexiaFont}
                     onChange={(e) => setDyslexiaFont(e.target.checked)}
+                    className="accent-[var(--pf-accent)]"
                   />
                 </label>
                 <button
@@ -1472,7 +1519,7 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                       'Saved accessibility and bandwidth preferences.'
                     )
                   }
-                  className="w-full py-2.5 min-h-[42px] bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="w-full py-2.5 min-h-[42px] bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                 >
                   Save &amp; Apply Accessibility Settings
                 </button>
@@ -1480,10 +1527,10 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
             </div>
 
             {/* F56 Offline Synchronisation Queue */}
-            <div className="apple-card p-6 space-y-4">
+            <div className="pf-card p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                  <WifiOff className="w-4 h-4 text-[#37003C]" />
+                <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                  <WifiOff className="w-4 h-4 text-[var(--pf-accent)]" />
                   Offline Sync Queue ({offlineQueue.length} pending)
                 </h3>
                 <button
@@ -1494,13 +1541,13 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                     hapticSuccess();
                     onSuccess(`Synced ${res.synced} queued action(s). Remaining: ${res.remaining}.`);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#047857] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-xs font-semibold rounded-xl cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   Sync Queue Now
                 </button>
               </div>
-              <p className="text-xs text-[#6E6E73]">
+              <p className="text-xs text-[var(--pf-muted)]">
                 When studying without reliable internet, notes and progress reflections queue locally in your browser and synchronize automatically once reconnected.
               </p>
               <button
@@ -1520,25 +1567,25 @@ export const CommunityEquityPanel: React.FC<CommunityEquityPanelProps> = ({
                   hapticSelection();
                   onSuccess('Added sample entry to local offline sync queue.');
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F5F5F7] border border-black/[0.08] text-xs font-semibold text-[#1D1D1F] rounded-xl cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] hover:bg-[var(--pf-border)] text-xs font-semibold text-[var(--pf-ink)] rounded-xl cursor-pointer transition-colors"
               >
-                <Globe className="w-3.5 h-3.5 text-[#37003C]" />
+                <Globe className="w-3.5 h-3.5 text-[var(--pf-accent)]" />
                 Queue Offline Checkpoint
               </button>
 
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {offlineQueue.length === 0 ? (
-                  <p className="text-xs text-[#6E6E73] py-4 text-center">
+                  <p className="text-xs text-[var(--pf-muted)] py-4 text-center">
                     All local actions are currently synchronized.
                   </p>
                 ) : (
                   offlineQueue.map((item) => (
                     <div
                       key={item.id}
-                      className="p-3 rounded-xl bg-[#F5F5F7] border border-black/[0.06] text-xs flex justify-between gap-2"
+                      className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs flex justify-between gap-2"
                     >
-                      <span className="font-semibold text-[#1D1D1F]">{item.label}</span>
-                      <span className="font-mono text-[#6E6E73]">{item.queuedAt.slice(11, 19)}</span>
+                      <span className="font-semibold text-[var(--pf-ink)]">{item.label}</span>
+                      <span className="font-mono text-[var(--pf-muted)]">{item.queuedAt.slice(11, 19)}</span>
                     </div>
                   ))
                 )}

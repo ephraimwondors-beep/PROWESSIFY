@@ -181,17 +181,183 @@ describe("Repository Hygiene, Storage Protection & Owner TOTP MFA", () => {
     const prevKey = process.env.TOTP_ENCRYPTION_KEY;
     const prevRotKey = process.env.TOTP_ENCRYPTION_KEY_PREVIOUS;
     try {
-      process.env.TOTP_ENCRYPTION_KEY = "primary-totp-key-v1-minimum-16-chars";
+      process.env.TOTP_ENCRYPTION_KEY = "primary-totp-key-v1-minimum-32-chars-ok";
       const cipherText = encryptSensitiveValue("JBSWY3DPEHPK3PXP");
-      process.env.TOTP_ENCRYPTION_KEY = "rotated-totp-key-v2-minimum-16-chars";
+      process.env.TOTP_ENCRYPTION_KEY = "rotated-totp-key-v2-minimum-32-chars-ok";
       expect(decryptSensitiveValue(cipherText)).toBeNull();
-      process.env.TOTP_ENCRYPTION_KEY_PREVIOUS = "primary-totp-key-v1-minimum-16-chars";
+      process.env.TOTP_ENCRYPTION_KEY_PREVIOUS = "primary-totp-key-v1-minimum-32-chars-ok";
       expect(decryptSensitiveValue(cipherText)).toBe("JBSWY3DPEHPK3PXP");
     } finally {
       if (prevKey === undefined) delete process.env.TOTP_ENCRYPTION_KEY;
       else process.env.TOTP_ENCRYPTION_KEY = prevKey;
       if (prevRotKey === undefined) delete process.env.TOTP_ENCRYPTION_KEY_PREVIOUS;
       else process.env.TOTP_ENCRYPTION_KEY_PREVIOUS = prevRotKey;
+    }
+
+    // Verify /api/developer/config exposes non-secret metadata only
+    const cfgRes = await request(app)
+      .get("/api/developer/config")
+      .set("Authorization", `Bearer ${validMfa.body.token}`);
+    expect(cfgRes.status).toBe(200);
+    expect(cfgRes.body.config.mfaTotpEnabled).toBe(true);
+    expect(cfgRes.body.config.mfaTotpSecretEncrypted).toBeUndefined();
+    expect(cfgRes.body.config.encryptionHealth.keysSeparated).toBe(true);
+    expect(JSON.stringify(cfgRes.body)).not.toContain(setup.body.secret);
+  });
+
+  it("auto-generates persistent separate 32-byte dev keys, enforces strict prod secrets, and migrates TOTP on rotation", async () => {
+    const { generateSecureSecretHex, resolveSecretsState } = await import("../server/secrets.ts");
+    const { migrateStoredTotpSecrets } = await import("../server.ts");
+    const { computeTotpCode } = await import("../server/security.ts");
+
+    // 1. Strict production rejection when secrets are missing, weak, or identical
+    expect(() =>
+      resolveSecretsState(
+        { NODE_ENV: "production" } as NodeJS.ProcessEnv,
+        { forceReload: true }
+      )
+    ).toThrow(/Missing required secret SESSION_SECRET/);
+
+    const sameKey = generateSecureSecretHex(32);
+    expect(() =>
+      resolveSecretsState(
+        {
+          NODE_ENV: "production",
+          SESSION_SECRET: sameKey,
+          TOTP_ENCRYPTION_KEY: sameKey,
+        } as NodeJS.ProcessEnv,
+        { forceReload: true }
+      )
+    ).toThrow(/distinct from SESSION_SECRET/);
+
+    expect(() =>
+      resolveSecretsState(
+        {
+          NODE_ENV: "production",
+          SESSION_SECRET: "changeme",
+          TOTP_ENCRYPTION_KEY: generateSecureSecretHex(32),
+        } as NodeJS.ProcessEnv,
+        { forceReload: true }
+      )
+    ).toThrow(/Insecure placeholder/);
+
+    // 1b. Managed Cloud Run container auto-provisions distinct 256-bit keys when unset,
+    // while still rejecting weak/short explicit env secrets or REQUIRE_ENV_SECRETS=true
+    const cloudRunTmpDir = path.join(os.tmpdir(), `prowessify-cloudrun-${crypto.randomUUID()}`);
+    try {
+      const cloudRunState = resolveSecretsState(
+        {
+          NODE_ENV: "production",
+          K_SERVICE: "prowessify",
+          K_REVISION: "prowessify-00014-test",
+          DATA_DIR: cloudRunTmpDir,
+        } as NodeJS.ProcessEnv,
+        { forceReload: true }
+      );
+      expect(cloudRunState.sessionSecret).toMatch(/^[0-9a-f]{64}$/);
+      expect(cloudRunState.totpEncryptionKey).toMatch(/^[0-9a-f]{64}$/);
+      expect(cloudRunState.totpEncryptionKey).not.toBe(cloudRunState.sessionSecret);
+      expect(cloudRunState.generatedKeys).toEqual(["SESSION_SECRET", "TOTP_ENCRYPTION_KEY"]);
+
+      expect(() =>
+        resolveSecretsState(
+          {
+            NODE_ENV: "production",
+            K_SERVICE: "prowessify",
+            REQUIRE_ENV_SECRETS: "true",
+          } as NodeJS.ProcessEnv,
+          { forceReload: true }
+        )
+      ).toThrow(/Missing required secret SESSION_SECRET/);
+    } finally {
+      fs.rmSync(cloudRunTmpDir, { recursive: true, force: true });
+      resolveSecretsState(process.env, { forceReload: true });
+    }
+
+    // 2. Non-test local dev auto-generation + persistence across restarts
+    const fakeDataDir = path.join(os.tmpdir(), `prowessify-sec-${crypto.randomUUID()}`);
+    try {
+      const firstBoot = resolveSecretsState(
+        { NODE_ENV: "development", DATA_DIR: fakeDataDir, DATABASE_PATH: "" } as NodeJS.ProcessEnv,
+        { forceReload: true }
+      );
+      expect(firstBoot.sessionSecret).toMatch(/^[0-9a-f]{64}$/);
+      expect(firstBoot.totpEncryptionKey).toMatch(/^[0-9a-f]{64}$/);
+      expect(firstBoot.totpEncryptionKey).not.toBe(firstBoot.sessionSecret);
+      expect(firstBoot.runtimeFilePath).toBeTruthy();
+
+      const secondBoot = resolveSecretsState(
+        { NODE_ENV: "development", DATA_DIR: fakeDataDir, DATABASE_PATH: "" } as NodeJS.ProcessEnv,
+        { forceReload: true }
+      );
+      expect(secondBoot.sessionSecret).toBe(firstBoot.sessionSecret);
+      expect(secondBoot.totpEncryptionKey).toBe(firstBoot.totpEncryptionKey);
+      expect(secondBoot.generatedKeys).toEqual([]);
+    } finally {
+      fs.rmSync(fakeDataDir, { recursive: true, force: true });
+      resolveSecretsState(process.env, { forceReload: true });
+    }
+
+    // 3. End-to-end DB TOTP secret migration with TOTP_ENCRYPTION_KEY_PREVIOUS -> clean removal
+    const oldTotpKey = generateSecureSecretHex(32);
+    const newTotpKey = generateSecureSecretHex(32);
+    const prevEnvKey = process.env.TOTP_ENCRYPTION_KEY;
+    const prevEnvPrevKey = process.env.TOTP_ENCRYPTION_KEY_PREVIOUS;
+    try {
+      process.env.TOTP_ENCRYPTION_KEY = oldTotpKey;
+      delete process.env.TOTP_ENCRYPTION_KEY_PREVIOUS;
+      resolveSecretsState(process.env, { forceReload: true });
+
+      const login1 = await request(app)
+        .post("/api/developer/login")
+        .set("X-Requested-With", "prowessify")
+        .send({ email: "ephraimwondors@gmail.com", password: "OwnerStrongPassword#2026" });
+      const mfa1 = await request(app)
+        .post("/api/developer/verify-mfa")
+        .set("Authorization", `Bearer ${login1.body.token}`)
+        .send({ pin: "987654" });
+      const setup2 = await request(app)
+        .post("/api/developer/mfa/totp/setup")
+        .set("Authorization", `Bearer ${mfa1.body.token}`)
+        .send({});
+      const enrollCode = computeTotpCode(setup2.body.secret, Math.floor(Date.now() / 30_000));
+      await request(app)
+        .post("/api/developer/mfa/totp/enable")
+        .set("Authorization", `Bearer ${mfa1.body.token}`)
+        .send({ code: enrollCode });
+
+      // Rotate to new key while providing previous key
+      process.env.TOTP_ENCRYPTION_KEY = newTotpKey;
+      process.env.TOTP_ENCRYPTION_KEY_PREVIOUS = oldTotpKey;
+      resolveSecretsState(process.env, { forceReload: true });
+
+      const migrated = migrateStoredTotpSecrets();
+      expect(migrated.migratedFields).toContain("mfaTotpSecretEncrypted");
+
+      // Unset TOTP_ENCRYPTION_KEY_PREVIOUS after migration — existing TOTP still verifies cleanly!
+      delete process.env.TOTP_ENCRYPTION_KEY_PREVIOUS;
+      resolveSecretsState(process.env, { forceReload: true });
+
+      const login2 = await request(app)
+        .post("/api/developer/login")
+        .set("X-Requested-With", "prowessify")
+        .send({ email: "ephraimwondors@gmail.com", password: "OwnerStrongPassword#2026" });
+      const postMigrationCode = computeTotpCode(
+        setup2.body.secret,
+        Math.floor(Date.now() / 30_000)
+      );
+      const mfa2 = await request(app)
+        .post("/api/developer/verify-mfa")
+        .set("Authorization", `Bearer ${login2.body.token}`)
+        .send({ code: postMigrationCode });
+      expect(mfa2.status).toBe(200);
+      expect(mfa2.body.method).toBe("totp");
+    } finally {
+      if (prevEnvKey === undefined) delete process.env.TOTP_ENCRYPTION_KEY;
+      else process.env.TOTP_ENCRYPTION_KEY = prevEnvKey;
+      if (prevEnvPrevKey === undefined) delete process.env.TOTP_ENCRYPTION_KEY_PREVIOUS;
+      else process.env.TOTP_ENCRYPTION_KEY_PREVIOUS = prevEnvPrevKey;
+      resolveSecretsState(process.env, { forceReload: true });
     }
   });
 });

@@ -151,18 +151,18 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
   return (
     <div className="space-y-6">
       <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 apple-card p-6 space-y-4 h-fit">
+        <div className="lg:col-span-5 pf-card p-6 space-y-4 h-fit">
           <div>
-            <h3 className="text-base font-bold text-[#1D1D1F]">
+            <h3 className="text-base font-semibold text-[var(--pf-ink)]">
               Interactive Concept Explainer
             </h3>
-            <p className="text-xs text-[#6E6E73] mt-1">
+            <p className="text-xs text-[var(--pf-muted)] mt-1">
               Request an explanation at your preferred depth. If one mental model does not click, request a completely fresh analogy.
             </p>
           </div>
 
           {!consentGranted && (
-            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
+            <div className="p-3.5 rounded-xl bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/25 text-xs text-[var(--pf-warning)]">
               Parental or guardian AI consent is required before generating new explanations for this profile.
             </div>
           )}
@@ -176,7 +176,7 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
               className="space-y-3"
             >
               <div>
-                <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                   Link to Curriculum Topic (Optional)
                 </label>
                 <select
@@ -190,7 +190,7 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
                       if (!concept.trim()) setConcept(found.title);
                     }
                   }}
-                  className="w-full px-3 py-2 min-h-[42px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className="w-full px-3 py-2 min-h-[42px] text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
                 >
                   <option value="">Custom Concept</option>
                   {topics.map((t) => (
@@ -202,7 +202,7 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                   Subject
                 </label>
                 <input
@@ -210,12 +210,12 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
                   required
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                   Concept or Question
                 </label>
                 <input
@@ -224,13 +224,13 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
                   value={concept}
                   onChange={(e) => setConcept(e.target.value)}
                   placeholder="e.g., Why does completing the square find the vertex?"
-                  className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
                 />
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-[#1D1D1F] mb-1.5">Depth Mode</p>
-                <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#F5F5F7] rounded-xl">
+                <p className="text-xs font-semibold text-[var(--pf-ink)] mb-1.5">Depth Mode</p>
+                <div className="grid grid-cols-3 gap-1.5 p-1 bg-[var(--pf-surface-subtle)] rounded-xl">
                   {(['intuitive', 'standard', 'advanced'] as ConceptComplexity[]).map((lvl) => (
                     <button
                       key={lvl}
@@ -241,8 +241,8 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
                       }}
                       className={`py-2 min-h-[38px] text-xs font-semibold rounded-lg capitalize transition-colors cursor-pointer ${
                         complexity === lvl
-                          ? 'bg-white text-[#37003C] shadow-sm'
-                          : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                          ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                          : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                       }`}
                     >
                       {lvl}
@@ -254,17 +254,17 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
               <button
                 type="submit"
                 disabled={busy || !consentGranted || !concept.trim()}
-                className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-bold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer"
               >
-                <Sparkles className="w-4 h-4 text-[#00FF85]" />
+                <Sparkles className="w-4 h-4" />
                 {busy ? 'Generating Multi-Layer Guide...' : 'Explain Concept'}
               </button>
             </form>
           )}
 
           {explanations.length > 0 && (
-            <div className="pt-3 border-t border-black/[0.06] space-y-2">
-              <p className="text-xs font-semibold text-[#6E6E73]">
+            <div className="pt-3 border-t border-[var(--pf-border)] space-y-2">
+              <p className="text-xs font-semibold text-[var(--pf-muted)]">
                 Saved Explanations ({explanations.length})
               </p>
               <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
@@ -278,12 +278,12 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
                     }}
                     className={`w-full text-left p-3 rounded-xl border transition-colors cursor-pointer ${
                       activeExplanation?.id === exp.id
-                        ? 'bg-[#37003C]/6 border-[#37003C]'
-                        : 'bg-[#F5F5F7] border-transparent hover:border-black/10'
+                        ? 'bg-[var(--pf-accent-soft)] border-[var(--pf-accent)]'
+                        : 'bg-[var(--pf-surface-subtle)] border-transparent hover:border-[var(--pf-border-strong)]'
                     }`}
                   >
-                    <p className="text-xs font-bold text-[#1D1D1F] truncate">{exp.concept}</p>
-                    <p className="text-[11px] text-[#6E6E73] mt-0.5">
+                    <p className="text-xs font-semibold text-[var(--pf-ink)] truncate">{exp.concept}</p>
+                    <p className="text-xs text-[var(--pf-muted)] mt-0.5">
                       {exp.subject} · {exp.complexityLevel} · Angle #{exp.attemptNumber}
                     </p>
                   </button>
@@ -295,21 +295,21 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
 
         <div className="lg:col-span-7">
           {!activeExplanation ? (
-            <div className="apple-card p-10 text-center space-y-2">
-              <Lightbulb className="w-8 h-8 mx-auto text-[#37003C]" />
-              <h4 className="text-sm font-bold text-[#1D1D1F]">No Concept Guides Yet</h4>
-              <p className="text-xs text-[#6E6E73] max-w-md mx-auto">
+            <div className="pf-card p-10 text-center space-y-2">
+              <Lightbulb className="w-8 h-8 mx-auto text-[var(--pf-accent)]" />
+              <h4 className="text-sm font-semibold text-[var(--pf-ink)]">No Concept Guides Yet</h4>
+              <p className="text-xs text-[var(--pf-muted)] max-w-md mx-auto">
                 Enter any challenging topic on the left to unlock an intuitive summary, step-by-step logic, a visual analogy, and deeper formal principles.
               </p>
             </div>
           ) : (
-            <div className="apple-card p-6 space-y-5">
+            <div className="pf-card p-6 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs text-[#6E6E73]">
+                  <p className="text-xs text-[var(--pf-muted)]">
                     {activeExplanation.subject} · {activeExplanation.curriculum} · Attempt #{activeExplanation.attemptNumber}
                   </p>
-                  <h3 className="text-lg font-bold text-[#1D1D1F] mt-0.5">
+                  <h3 className="text-lg font-semibold text-[var(--pf-ink)] mt-0.5">
                     {activeExplanation.concept}
                   </h3>
                 </div>
@@ -319,7 +319,7 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
                       type="button"
                       disabled={busy || !consentGranted}
                       onClick={() => void handleGenerate(activeExplanation.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-[#F5F5F7] hover:bg-black/[0.08] text-[#1D1D1F] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-[var(--pf-surface-subtle)] hover:border-[var(--pf-border-strong)] border border-[var(--pf-border)] text-[var(--pf-ink)] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-50"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       Still Confused? Explain Another Way
@@ -328,16 +328,16 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
                       type="button"
                       disabled={busy}
                       onClick={() => void handleSaveToLibrary(activeExplanation)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer disabled:opacity-50"
                     >
-                      <BookMarked className="w-3.5 h-3.5 text-[#00FF85]" />
+                      <BookMarked className="w-3.5 h-3.5" />
                       Save to Knowledge Library
                     </button>
                   </div>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-[#F5F5F7] rounded-xl">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-[var(--pf-surface-subtle)] rounded-xl">
                 {[
                   { id: 'intuitive' as const, label: 'Intuitive Idea' },
                   { id: 'steps' as const, label: 'Step-by-Step' },
@@ -350,8 +350,8 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
                     onClick={() => setViewLayer(tab.id)}
                     className={`py-2 min-h-[38px] text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                       viewLayer === tab.id
-                        ? 'bg-white text-[#37003C] shadow-sm'
-                        : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                        ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                        : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                     }`}
                   >
                     {tab.label}
@@ -359,7 +359,7 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
                 ))}
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#F5F5F7] text-sm text-[#1D1D1F] leading-relaxed">
+              <div className="p-5 rounded-2xl bg-[var(--pf-surface-subtle)] text-sm text-[var(--pf-ink)] leading-relaxed">
                 {viewLayer === 'intuitive' && <p>{activeExplanation.intuitiveExplanation}</p>}
                 {viewLayer === 'analogy' && <p>{activeExplanation.visualAnalogy}</p>}
                 {viewLayer === 'advanced' && <p>{activeExplanation.advancedTreatment}</p>}
@@ -373,29 +373,29 @@ export const ConceptExplainerStudio: React.FC<ConceptExplainerStudioProps> = ({
               </div>
 
               {activeExplanation.followUpQuestion && activeExplanation.followUpAnswer && (
-                <div className="p-4 rounded-xl bg-[#047857]/8 border border-[#047857]/20 space-y-1.5 text-xs">
-                  <p className="font-bold text-[#1D1D1F]">
+                <div className="p-4 rounded-xl bg-[var(--pf-success-soft)] border border-[var(--pf-success)]/20 space-y-1.5 text-xs">
+                  <p className="font-semibold text-[var(--pf-ink)]">
                     Your Follow-Up: {activeExplanation.followUpQuestion}
                   </p>
-                  <p className="text-[#1D1D1F] leading-relaxed">
+                  <p className="text-[var(--pf-ink)] leading-relaxed">
                     {activeExplanation.followUpAnswer}
                   </p>
                 </div>
               )}
 
               {canEdit && (
-                <form onSubmit={handleFollowUp} className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-black/[0.06]">
+                <form onSubmit={handleFollowUp} className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-[var(--pf-border)]">
                   <input
                     type="text"
                     value={followUpInput}
                     onChange={(e) => setFollowUpInput(e.target.value)}
                     placeholder="Ask a specific follow-up question about this concept..."
-                    className="flex-1 px-3.5 py-2.5 min-h-[42px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className="flex-1 px-3.5 py-2.5 min-h-[42px] text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
                   />
                   <button
                     type="submit"
                     disabled={busy || !consentGranted || !followUpInput.trim()}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[42px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[42px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                     Ask Follow-Up
@@ -556,18 +556,18 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
 
   return (
     <div className="grid lg:grid-cols-12 gap-6">
-      <div className="lg:col-span-4 apple-card p-6 space-y-4 h-fit">
+      <div className="lg:col-span-4 pf-card p-6 space-y-4 h-fit">
         <div>
-          <h3 className="text-base font-bold text-[#1D1D1F]">
+          <h3 className="text-base font-semibold text-[var(--pf-ink)]">
             Intelligent Question Generator
           </h3>
-          <p className="text-xs text-[#6E6E73] mt-1">
+          <p className="text-xs text-[var(--pf-muted)] mt-1">
             Generate targeted curriculum practice items. Questions remain clearly labeled as AI-generated practice until reviewed by a verified educator.
           </p>
         </div>
 
         {!consentGranted && (
-          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
+          <div className="p-3.5 rounded-xl bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/25 text-xs text-[var(--pf-warning)]">
             Parental consent is required before generating new AI practice questions.
           </div>
         )}
@@ -575,7 +575,7 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
         {canEdit && (
           <form onSubmit={handleGenerateQuestions} className="space-y-3">
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Target Learning Path Topic
               </label>
               <select
@@ -589,7 +589,7 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                     setTopicFocus(found.title);
                   }
                 }}
-                className="w-full px-3 py-2 min-h-[42px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2 min-h-[42px] text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
               >
                 <option value="">Custom Topic</option>
                 {topics.map((t) => (
@@ -601,7 +601,7 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Subject
               </label>
               <input
@@ -609,12 +609,12 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                 required
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Topic Focus
               </label>
               <input
@@ -622,19 +622,19 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                 required
                 value={topicFocus}
                 onChange={(e) => setTopicFocus(e.target.value)}
-                className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                   Format
                 </label>
                 <select
                   value={questionType}
                   onChange={(e) => setQuestionType(e.target.value as GeneratedQuestionType)}
-                  className="w-full px-3 py-2 min-h-[42px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className="w-full px-3 py-2 min-h-[42px] text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
                 >
                   <option value="multiple_choice">Multiple Choice</option>
                   <option value="short_answer">Short Answer</option>
@@ -643,13 +643,13 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                   Difficulty
                 </label>
                 <select
                   value={difficulty}
                   onChange={(e) => setDifficulty(e.target.value as QuestionDifficulty)}
-                  className="w-full px-3 py-2 min-h-[42px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className="w-full px-3 py-2 min-h-[42px] text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
                 >
                   <option value="foundational">Foundational</option>
                   <option value="standard">Standard</option>
@@ -659,7 +659,7 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Number of Questions (1-4)
               </label>
               <input
@@ -668,16 +668,16 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                 max={4}
                 value={quantity}
                 onChange={(e) => setQuantity(Math.min(4, Math.max(1, Number(e.target.value) || 1)))}
-                className="w-full px-3 py-2 min-h-[42px] text-sm font-mono tabular-nums bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2 min-h-[42px] text-sm font-mono tabular-nums bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
               />
             </div>
 
             <button
               type="submit"
               disabled={busy || !consentGranted}
-              className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-bold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer"
             >
-              <HelpCircle className="w-4 h-4 text-[#00FF85]" />
+              <HelpCircle className="w-4 h-4" />
               {busy ? 'Generating Questions...' : 'Generate Practice Set'}
             </button>
           </form>
@@ -686,10 +686,10 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
 
       <div className="lg:col-span-8 space-y-4">
         {questions.length === 0 ? (
-          <div className="apple-card p-10 text-center space-y-2">
-            <HelpCircle className="w-8 h-8 mx-auto text-[#37003C]" />
-            <h4 className="text-sm font-bold text-[#1D1D1F]">No Practice Questions Generated Yet</h4>
-            <p className="text-xs text-[#6E6E73] max-w-md mx-auto">
+          <div className="pf-card p-10 text-center space-y-2">
+            <HelpCircle className="w-8 h-8 mx-auto text-[var(--pf-accent)]" />
+            <h4 className="text-sm font-semibold text-[var(--pf-ink)]">No Practice Questions Generated Yet</h4>
+            <p className="text-xs text-[var(--pf-muted)] max-w-md mx-auto">
               Choose a curriculum topic and difficulty on the left to build interactive practice checks with step-by-step explanations.
             </p>
           </div>
@@ -699,13 +699,13 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
             const draft = answerDrafts[q.id] ?? '';
 
             return (
-              <div key={q.id} className="apple-card p-6 space-y-4">
+              <div key={q.id} className="pf-card p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <p className="text-xs text-[#6E6E73]">
+                  <p className="text-xs text-[var(--pf-muted)]">
                     {q.subject} · {q.questionType.replace('_', ' ')} · {q.difficulty} ·{' '}
                     <span
                       className={
-                        q.teacherApproved ? 'font-semibold text-[#047857]' : 'font-semibold text-amber-800'
+                        q.teacherApproved ? 'font-semibold text-[var(--pf-success)]' : 'font-semibold text-[var(--pf-warning)]'
                       }
                     >
                       {q.teacherApproved
@@ -720,8 +720,8 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                       onClick={() => void handleEducatorApprove(q)}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl border cursor-pointer ${
                         q.teacherApproved
-                          ? 'bg-[#047857]/10 border-[#047857]/30 text-[#047857]'
-                          : 'bg-[#F5F5F7] border-black/10 text-[#1D1D1F] hover:border-[#37003C]'
+                          ? 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/30 text-[var(--pf-success)]'
+                          : 'bg-[var(--pf-surface-subtle)] border-[var(--pf-border)] text-[var(--pf-ink)] hover:border-[var(--pf-accent)]'
                       }`}
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
@@ -730,7 +730,7 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                   )}
                 </div>
 
-                <p className="text-sm font-bold text-[#1D1D1F] leading-relaxed">{q.prompt}</p>
+                <p className="text-sm font-semibold text-[var(--pf-ink)] leading-relaxed">{q.prompt}</p>
 
                 {q.questionType === 'multiple_choice' && q.options.length > 0 ? (
                   <div className="space-y-2">
@@ -739,8 +739,8 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                         key={idx}
                         className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs cursor-pointer ${
                           draft === opt
-                            ? 'bg-[#37003C]/8 border-[#37003C] font-semibold text-[#1D1D1F]'
-                            : 'bg-[#F5F5F7] border-black/[0.06] text-[#1D1D1F]'
+                            ? 'bg-[var(--pf-accent-soft)] border-[var(--pf-accent)] font-semibold text-[var(--pf-ink)]'
+                            : 'bg-[var(--pf-surface-subtle)] border-[var(--pf-border)] text-[var(--pf-ink)]'
                         }`}
                       >
                         <input
@@ -765,7 +765,7 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                       setAnswerDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
                     }
                     placeholder="Write your working or answer..."
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className="w-full px-3.5 py-2.5 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
                   />
                 )}
 
@@ -775,9 +775,9 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                       type="button"
                       disabled={busy || !draft.trim()}
                       onClick={() => void handleAttempt(q)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-bold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#00FF85]" />
+                      <CheckCircle2 className="w-3.5 h-3.5" />
                       Check Answer
                     </button>
                   )}
@@ -787,7 +787,7 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                         type="button"
                         disabled={busy}
                         onClick={() => void handleSaveAsFlashcard(q)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-[#F5F5F7] hover:bg-black/[0.08] text-[#1D1D1F] text-xs font-semibold rounded-xl cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-[var(--pf-surface-subtle)] hover:border-[var(--pf-border-strong)] border border-[var(--pf-border)] text-[var(--pf-ink)] text-xs font-semibold rounded-xl cursor-pointer"
                       >
                         <Layers className="w-3.5 h-3.5" />
                         Save as SM-2 Card
@@ -796,7 +796,7 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                         type="button"
                         disabled={busy}
                         onClick={() => void handleLogToErrorJournal(q, latestAttempt)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-[#F5F5F7] hover:bg-black/[0.08] text-[#1D1D1F] text-xs font-semibold rounded-xl cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-[var(--pf-surface-subtle)] hover:border-[var(--pf-border-strong)] border border-[var(--pf-border)] text-[var(--pf-ink)] text-xs font-semibold rounded-xl cursor-pointer"
                       >
                         <FileWarning className="w-3.5 h-3.5" />
                         Log to Error Journal
@@ -809,11 +809,11 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                   <div
                     className={`p-4 rounded-xl border text-xs space-y-1.5 ${
                       latestAttempt.isCorrect
-                        ? 'bg-[#047857]/10 border-[#047857]/25 text-[#1D1D1F]'
-                        : 'bg-[#E90052]/8 border-[#E90052]/25 text-[#1D1D1F]'
+                        ? 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/25 text-[var(--pf-ink)]'
+                        : 'bg-[var(--pf-danger-soft)] border-[var(--pf-danger)]/25 text-[var(--pf-ink)]'
                     }`}
                   >
-                    <p className="font-bold">
+                    <p className="font-semibold">
                       {latestAttempt.isCorrect ? 'Correct' : 'Needs Review'} · Match{' '}
                       <span className="font-mono tabular-nums">{latestAttempt.selfScorePct}%</span>
                     </p>
@@ -823,7 +823,7 @@ export const QuestionGeneratorStudio: React.FC<QuestionGeneratorStudioProps> = (
                     </p>
                     <p>{q.explanation}</p>
                     {q.markingCriteria.length > 0 && (
-                      <ul className="list-disc pl-4 pt-1 text-[#52525B]">
+                      <ul className="list-disc pl-4 pt-1 text-[var(--pf-muted)]">
                         {q.markingCriteria.map((crit, idx) => (
                           <li key={idx}>{crit}</li>
                         ))}

@@ -279,14 +279,14 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
 
   if (variant === 'compact') {
     return (
-      <div className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-3">
+      <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-semibold text-[#37003C]">Goal Streak</p>
-            <p className="text-sm font-bold font-mono tabular-nums text-[#1D1D1F] flex items-center gap-1.5 mt-0.5">
-              <Flame className="w-4 h-4 text-[#047857]" />
+            <p className="text-[11px] font-semibold text-[var(--pf-accent)]">Goal Streak</p>
+            <p className="text-sm font-bold font-mono tabular-nums text-[var(--pf-ink)] flex items-center gap-1.5 mt-0.5">
+              <Flame className="w-4 h-4 text-[var(--pf-success)]" />
               {stats.currentStreak} day{stats.currentStreak === 1 ? '' : 's'}
-              <span className="text-xs font-normal text-[#6E6E73]">
+              <span className="text-xs font-normal text-[var(--pf-muted)]">
                 · Best {stats.longestStreak}d
               </span>
             </p>
@@ -298,8 +298,8 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
               onClick={handleQuickToggleToday}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 stats.isMetToday
-                  ? 'bg-[#047857] text-white hover:bg-[#036045]'
-                  : 'bg-[#37003C] text-white hover:bg-[#240028]'
+                  ? 'bg-[var(--pf-success)] text-white hover:opacity-90'
+                  : 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] hover:bg-[var(--pf-accent-hover)]'
               }`}
             >
               <Check className="w-3.5 h-3.5" />
@@ -315,10 +315,10 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
               title={`${day.iso}${day.isMet ? ' · Goal met' : ''}`}
               className={`h-8 rounded-lg flex flex-col items-center justify-center text-[10px] font-mono tabular-nums border ${
                 day.isMet
-                  ? 'bg-[#047857] text-white border-[#047857]'
+                  ? 'bg-[var(--pf-success)] text-white border-[var(--pf-success)]'
                   : day.isToday
-                    ? 'bg-white text-[#37003C] border-[#37003C]'
-                    : 'bg-white text-[#6E6E73] border-black/[0.06]'
+                    ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] border-[var(--pf-accent)]'
+                    : 'bg-[var(--pf-surface)] text-[var(--pf-muted)] border-[var(--pf-border)]'
               }`}
             >
               <span className="leading-none opacity-80">{day.shortDay}</span>
@@ -333,16 +333,16 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
   const selectedExisting = checkinMap.get(selectedDateIso);
 
   return (
-    <section className="apple-card p-6 space-y-5" aria-label="Goal Streak Calendar">
+    <section className="pf-card p-6 space-y-5" aria-label="Goal Streak Calendar">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-black/[0.06]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--pf-border)]">
         <div>
-          <p className="text-xs font-semibold text-[#37003C]">Long-Term Consistency</p>
-          <h3 className="text-lg font-bold text-[#1D1D1F] mt-0.5 flex items-center gap-2">
-            <CalendarCheck className="w-4 h-4 text-[#047857]" />
+          <p className="text-xs font-semibold text-[var(--pf-accent)]">Long-Term Consistency</p>
+          <h3 className="text-lg font-bold text-[var(--pf-ink)] mt-0.5 flex items-center gap-2">
+            <CalendarCheck className="w-4 h-4 text-[var(--pf-success)]" />
             Goal Streak
           </h3>
-          <p className="text-xs text-[#6E6E73] mt-0.5">
+          <p className="text-xs text-[var(--pf-muted)] mt-0.5">
             Track consecutive days you meet your personal development goals and sustain study momentum.
           </p>
         </div>
@@ -355,11 +355,11 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
               onClick={handleQuickToggleToday}
               className={`inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 ${
                 stats.isMetToday
-                  ? 'bg-[#047857] text-white hover:bg-[#036045]'
-                  : 'bg-[#37003C] text-white hover:bg-[#240028]'
+                  ? 'bg-[var(--pf-success)] text-white hover:opacity-90'
+                  : 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] hover:bg-[var(--pf-accent-hover)]'
               }`}
             >
-              <Check className="w-3.5 h-3.5 text-[#00FF85]" />
+              <Check className="w-3.5 h-3.5" />
               {stats.isMetToday ? 'Today Goal Met' : 'Mark Today Met'}
             </button>
           )}
@@ -367,7 +367,7 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
             <button
               type="button"
               onClick={onOpenGoalsTab}
-              className="px-3.5 py-2 min-h-[40px] text-xs font-semibold bg-[#F5F5F7] border border-black/[0.08] rounded-xl text-[#1D1D1F] hover:bg-black/[0.05] whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3.5 py-2 min-h-[40px] text-xs font-semibold bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] hover:opacity-85 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Manage Goals
             </button>
@@ -377,28 +377,28 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 rounded-2xl bg-[#047857]/[0.06] border border-[#047857]/20">
-          <p className="text-[11px] font-medium text-[#6E6E73]">Current Streak</p>
-          <p className="text-xl font-bold font-mono tabular-nums text-[#047857] mt-0.5 flex items-center gap-1.5">
+        <div className="p-3.5 rounded-2xl bg-[var(--pf-success-soft)] border border-[var(--pf-success)]/25">
+          <p className="text-[11px] font-medium text-[var(--pf-muted)]">Current Streak</p>
+          <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-success)] mt-0.5 flex items-center gap-1.5">
             <Flame className="w-4 h-4 shrink-0" />
             {stats.currentStreak} days
           </p>
         </div>
-        <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-          <p className="text-[11px] font-medium text-[#6E6E73]">Longest Streak</p>
-          <p className="text-xl font-bold font-mono tabular-nums text-[#37003C] mt-0.5">
+        <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+          <p className="text-[11px] font-medium text-[var(--pf-muted)]">Longest Streak</p>
+          <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-accent)] mt-0.5">
             {stats.longestStreak} days
           </p>
         </div>
-        <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-          <p className="text-[11px] font-medium text-[#6E6E73]">30-Day Consistency</p>
-          <p className="text-xl font-bold font-mono tabular-nums text-[#1D1D1F] mt-0.5">
+        <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+          <p className="text-[11px] font-medium text-[var(--pf-muted)]">30-Day Consistency</p>
+          <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)] mt-0.5">
             {stats.thirtyDayPct}% ({stats.metLast30}/30)
           </p>
         </div>
-        <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-          <p className="text-[11px] font-medium text-[#6E6E73]">Total Days Met</p>
-          <p className="text-xl font-bold font-mono tabular-nums text-[#1D1D1F] mt-0.5">
+        <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+          <p className="text-[11px] font-medium text-[var(--pf-muted)]">Total Days Met</p>
+          <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)] mt-0.5">
             {stats.totalDaysMet}
           </p>
         </div>
@@ -407,10 +407,10 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
       {/* Main Split: Visual Calendar + Selected Day Log */}
       <div className="grid lg:grid-cols-12 gap-5 items-start">
         {/* Monthly Visual Calendar */}
-        <div className="lg:col-span-7 p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-3">
+        <div className="lg:col-span-7 p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="text-sm font-bold text-[#1D1D1F]">{calendarMonth.monthLabel}</h4>
-            <div className="flex items-center gap-1 p-1 bg-white rounded-xl border border-black/[0.06]">
+            <h4 className="text-sm font-bold text-[var(--pf-ink)]">{calendarMonth.monthLabel}</h4>
+            <div className="flex items-center gap-1 p-1 bg-[var(--pf-surface)] rounded-xl border border-[var(--pf-border)]">
               <button
                 type="button"
                 onClick={() => {
@@ -418,7 +418,7 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
                   setMonthOffset((v) => v - 1);
                 }}
                 aria-label="Previous month"
-                className="p-1.5 rounded-lg text-[#1D1D1F] hover:bg-[#F5F5F7] cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--pf-ink)] hover:bg-[var(--pf-surface-subtle)] cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -429,7 +429,7 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
                   setMonthOffset(0);
                   setSelectedDateIso(todayIso);
                 }}
-                className="px-2.5 py-1 text-xs font-semibold text-[#37003C] hover:bg-[#F5F5F7] rounded-lg cursor-pointer whitespace-nowrap"
+                className="px-2.5 py-1 text-xs font-semibold text-[var(--pf-accent)] hover:bg-[var(--pf-surface-subtle)] rounded-lg cursor-pointer whitespace-nowrap"
               >
                 This Month
               </button>
@@ -441,14 +441,14 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
                   setMonthOffset((v) => Math.min(0, v + 1));
                 }}
                 aria-label="Next month"
-                className="p-1.5 rounded-lg text-[#1D1D1F] hover:bg-[#F5F5F7] disabled:opacity-40 cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--pf-ink)] hover:bg-[var(--pf-surface-subtle)] disabled:opacity-40 cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold text-[#6E6E73]">
+          <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold text-[var(--pf-muted)]">
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
               <div key={d} className="py-1">
                 {d}
@@ -474,21 +474,21 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
                   aria-label={`${cell.iso}${cell.isMet ? ', goal met' : ''}`}
                   className={`h-11 rounded-xl font-mono text-xs font-bold tabular-nums flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                     cell.isMet
-                      ? 'bg-[#047857] text-white hover:bg-[#036045]'
-                      : 'bg-white text-[#1D1D1F] border border-black/[0.06] hover:border-[#37003C]/40'
+                      ? 'bg-[var(--pf-success)] text-white hover:opacity-90'
+                      : 'bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] hover:border-[var(--pf-accent)]'
                   } ${
                     isSelected
-                      ? 'ring-2 ring-[#37003C] ring-offset-1'
+                      ? 'ring-2 ring-[var(--pf-accent)] ring-offset-1 ring-offset-[var(--pf-surface-subtle)]'
                       : cell.isToday && !cell.isMet
-                        ? 'border-[#37003C] text-[#37003C]'
+                        ? 'border-[var(--pf-accent)] text-[var(--pf-accent)]'
                         : ''
                   }`}
                 >
                   <span className="leading-none">{cell.dayNum}</span>
                   {cell.isMet ? (
-                    <Check className="w-3 h-3 text-[#00FF85]" />
+                    <Check className="w-3 h-3 text-white" />
                   ) : cell.isToday ? (
-                    <span className="text-[9px] font-sans font-semibold leading-none text-[#37003C]">
+                    <span className="text-[9px] font-sans font-semibold leading-none text-[var(--pf-accent)]">
                       Today
                     </span>
                   ) : null}
@@ -497,24 +497,24 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/[0.06] text-[11px] text-[#6E6E73]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--pf-border)] text-[11px] text-[var(--pf-muted)]">
             <span>Click any past or current day to log or inspect goal progress.</span>
-            <span className="font-semibold text-[#047857]">Green = Goal Target Met</span>
+            <span className="font-semibold text-[var(--pf-success)]">Green = Goal Target Met</span>
           </div>
         </div>
 
         {/* Selected Day Details & Check-In Form */}
-        <div className="lg:col-span-5 p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-3">
+        <div className="lg:col-span-5 p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold text-[#37003C]">Daily Check-In</p>
-              <h4 className="text-sm font-bold text-[#1D1D1F] font-mono tabular-nums">
+              <p className="text-[11px] font-semibold text-[var(--pf-accent)]">Daily Check-In</p>
+              <h4 className="text-sm font-bold text-[var(--pf-ink)] font-mono tabular-nums">
                 {selectedDateIso}
               </h4>
             </div>
             <span
               className={`text-xs font-semibold inline-flex items-center gap-1 ${
-                selectedExisting ? 'text-[#047857]' : 'text-[#6E6E73]'
+                selectedExisting ? 'text-[var(--pf-success)]' : 'text-[var(--pf-muted)]'
               }`}
             >
               {selectedExisting ? (
@@ -530,11 +530,11 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
 
           <form onSubmit={handleSaveSelectedDay} className="space-y-3">
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-[#1D1D1F]">
+              <p className="text-xs font-semibold text-[var(--pf-ink)]">
                 Personal Development Goals Worked On
               </p>
               {goals.length === 0 ? (
-                <p className="text-xs text-[#6E6E73]">
+                <p className="text-xs text-[var(--pf-muted)]">
                   No personal goals added yet. You can still log a general consistency check-in below.
                 </p>
               ) : (
@@ -546,8 +546,8 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
                         key={g.id}
                         className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer transition-colors ${
                           checked
-                            ? 'bg-white border-[#047857]/40 text-[#1D1D1F]'
-                            : 'bg-white/70 border-black/[0.06] text-[#6E6E73]'
+                            ? 'bg-[var(--pf-surface)] border-[var(--pf-success)]/45 text-[var(--pf-ink)]'
+                            : 'bg-[var(--pf-surface)]/75 border-[var(--pf-border)] text-[var(--pf-muted)]'
                         }`}
                       >
                         <input
@@ -562,9 +562,9 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
                                 : [...prev, g.id]
                             );
                           }}
-                          className="accent-[#047857] rounded cursor-pointer"
+                          className="accent-[var(--pf-success)] rounded cursor-pointer"
                         />
-                        <Target className="w-3.5 h-3.5 text-[#37003C] shrink-0" />
+                        <Target className="w-3.5 h-3.5 text-[var(--pf-accent)] shrink-0" />
                         <span className="truncate font-medium flex-1">{g.title}</span>
                         <span className="font-mono text-[11px] tabular-nums shrink-0">
                           {g.progress}%
@@ -577,7 +577,7 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Progress Reflection (optional)
               </label>
               <input
@@ -587,7 +587,7 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
                 value={noteInput}
                 onChange={(e) => setNoteInput(e.target.value)}
                 placeholder="e.g., Completed 25-min math sprint and reviewed notes"
-                className="w-full px-3 py-2 min-h-[40px] text-xs bg-white border border-black/[0.08] rounded-xl disabled:opacity-65"
+                className="w-full px-3 py-2 min-h-[40px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl disabled:opacity-65"
               />
             </div>
 
@@ -598,7 +598,7 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
                     type="button"
                     disabled={saving}
                     onClick={handleRemoveSelectedDay}
-                    className="inline-flex items-center gap-1 px-3 py-2 min-h-[36px] text-xs font-semibold text-[#A6003A] hover:bg-[#E90052]/10 rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-2 min-h-[36px] text-xs font-semibold text-[var(--pf-danger)] hover:bg-[var(--pf-danger-soft)] rounded-lg cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Unmark Day
@@ -610,7 +610,7 @@ export const GoalStreakPanel: React.FC<GoalStreakPanelProps> = ({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 min-h-[38px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-60 cursor-pointer"
+                  className="px-4 py-2 min-h-[38px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 cursor-pointer"
                 >
                   {saving
                     ? 'Saving...'

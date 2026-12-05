@@ -199,13 +199,13 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
     habits.length > 0 ? Math.round((summary.doneToday / habits.length) * 100) : 0;
 
   return (
-    <div className="apple-card p-6 space-y-5">
+    <div className="pf-card p-6 space-y-5">
       {/* Header & Momentum Metrics */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-black/[0.06]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--pf-border)]">
         <div>
-          <p className="text-xs font-semibold text-[#37003C]">Consistent Momentum</p>
-          <h3 className="text-lg font-bold text-[#1D1D1F] mt-0.5">Daily Habits</h3>
-          <p className="text-xs text-[#6E6E73] mt-0.5">
+          <p className="text-xs font-semibold text-[var(--pf-accent)]">Consistent Momentum</p>
+          <h3 className="text-lg font-bold text-[var(--pf-ink)] mt-0.5">Daily Habits</h3>
+          <p className="text-xs text-[var(--pf-muted)] mt-0.5">
             Define small, repeatable personal development routines and track your 7-day streak.
           </p>
         </div>
@@ -214,18 +214,18 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
           {habits.length > 0 && (
             <div className="flex items-center gap-4 text-xs font-mono tabular-nums">
               <div>
-                <span className="font-sans text-[#6E6E73] mr-1.5">Today</span>
-                <span className="font-bold text-[#1D1D1F]">
+                <span className="font-sans text-[var(--pf-muted)] mr-1.5">Today</span>
+                <span className="font-bold text-[var(--pf-ink)]">
                   {summary.doneToday}/{habits.length}
                 </span>
               </div>
               <div>
-                <span className="font-sans text-[#6E6E73] mr-1.5">Top Streak</span>
-                <span className="font-bold text-[#37003C]">{summary.topStreak}d</span>
+                <span className="font-sans text-[var(--pf-muted)] mr-1.5">Top Streak</span>
+                <span className="font-bold text-[var(--pf-accent)]">{summary.topStreak}d</span>
               </div>
               <div>
-                <span className="font-sans text-[#6E6E73] mr-1.5">7-Day Target</span>
-                <span className="font-bold text-[#047857]">{summary.weeklyRate}%</span>
+                <span className="font-sans text-[var(--pf-muted)] mr-1.5">7-Day Target</span>
+                <span className="font-bold text-[var(--pf-success)]">{summary.weeklyRate}%</span>
               </div>
             </div>
           )}
@@ -237,7 +237,7 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
                 hapticNav();
                 setShowForm((prev) => !prev);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               {showForm ? 'Close Form' : 'New Habit'}
@@ -251,8 +251,8 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex-1 space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[#6E6E73] font-medium">Today&apos;s completion</span>
-              <span className="font-mono font-semibold text-[#1D1D1F] tabular-nums">
+              <span className="text-[var(--pf-muted)] font-medium">Today&apos;s completion</span>
+              <span className="font-mono font-semibold text-[var(--pf-ink)] tabular-nums">
                 {todayPercent}%
               </span>
             </div>
@@ -262,10 +262,10 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
               aria-valuenow={todayPercent}
               aria-valuemin={0}
               aria-valuemax={100}
-              className="h-2 w-full rounded-full bg-[#F5F5F7] overflow-hidden"
+              className="h-2 w-full rounded-full bg-[var(--pf-surface-subtle)] overflow-hidden"
             >
               <div
-                className="h-full rounded-full bg-[#047857] transition-all duration-300"
+                className="h-full rounded-full bg-[var(--pf-success)] transition-all duration-300"
                 style={{ width: `${todayPercent}%` }}
               />
             </div>
@@ -274,7 +274,7 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
           <div
             role="tablist"
             aria-label="Filter daily habits"
-            className="flex items-center gap-1 p-1 bg-[#F5F5F7] rounded-xl shrink-0"
+            className="flex items-center gap-1 p-1 bg-[var(--pf-surface-subtle)] rounded-xl shrink-0"
           >
             {[
               { id: 'all' as const, label: 'All' },
@@ -292,8 +292,8 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
                 }}
                 className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   filterMode === tab.id
-                    ? 'bg-white text-[#37003C] shadow-sm'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                    : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                 }`}
               >
                 {tab.label}
@@ -316,11 +316,11 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
               targetDaysPerWeek: targetDays,
             });
           }}
-          className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-3"
+          className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3"
         >
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Daily Habit Action
               </label>
               <input
@@ -330,16 +330,16 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Review class notes for 20 minutes"
-                className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-white border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border-strong)] rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">Category</label>
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">Category</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as HabitCategory)}
-                className="w-full px-3 py-2.5 min-h-[42px] text-xs bg-white border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2.5 min-h-[42px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border-strong)] rounded-xl"
               >
                 {HABIT_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -351,22 +351,22 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">Cue / Time</label>
+                <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">Cue / Time</label>
                 <input
                   type="text"
                   maxLength={60}
                   value={cueOrTime}
                   onChange={(e) => setCueOrTime(e.target.value)}
                   placeholder="Evening"
-                  className="w-full px-3 py-2.5 min-h-[42px] text-xs bg-white border border-black/[0.08] rounded-xl"
+                  className="w-full px-3 py-2.5 min-h-[42px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border-strong)] rounded-xl"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">Days / Wk</label>
+                <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">Days / Wk</label>
                 <select
                   value={targetDays}
                   onChange={(e) => setTargetDays(Number(e.target.value))}
-                  className="w-full px-2.5 py-2.5 min-h-[42px] text-xs font-mono bg-white border border-black/[0.08] rounded-xl"
+                  className="w-full px-2.5 py-2.5 min-h-[42px] text-xs font-mono bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border-strong)] rounded-xl"
                 >
                   {[3, 4, 5, 6, 7].map((n) => (
                     <option key={n} value={n}>
@@ -379,13 +379,13 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <p className="text-[11px] text-[#6E6E73]">
+            <p className="text-[11px] text-[var(--pf-muted)]">
               Tip: Start with a small 10–25 minute habit you can sustain even on busy school days.
             </p>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-60 cursor-pointer"
+              className="px-4 py-2 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 cursor-pointer"
             >
               {submitting ? 'Saving...' : 'Save Habit'}
             </button>
@@ -395,11 +395,11 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
 
       {/* Empty State with Quick-Add Templates */}
       {habits.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-black/[0.12] bg-[#F5F5F7]/60 p-6 space-y-4">
+        <div className="rounded-2xl border border-dashed border-[var(--pf-border-strong)] bg-[var(--pf-surface-subtle)] p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h4 className="text-sm font-bold text-[#1D1D1F]">No daily habits configured yet</h4>
-              <p className="text-xs text-[#6E6E73] mt-0.5">
+              <h4 className="text-sm font-bold text-[var(--pf-ink)]">No daily habits configured yet</h4>
+              <p className="text-xs text-[var(--pf-muted)] mt-0.5">
                 {canEdit
                   ? 'Add a starter routine in one click or define your own habit above.'
                   : 'Daily habits added by the student or educator will appear here.'}
@@ -414,14 +414,14 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
                   type="button"
                   disabled={submitting}
                   onClick={() => handleCreateHabit(s)}
-                  className="text-left p-3.5 rounded-xl bg-white border border-black/[0.08] hover:border-[#37003C]/40 transition-colors cursor-pointer space-y-1"
+                  className="text-left p-3.5 rounded-xl bg-[var(--pf-surface)] border border-[var(--pf-border)] hover:border-[var(--pf-accent)]/40 transition-colors cursor-pointer space-y-1"
                 >
-                  <span className="text-[11px] font-semibold text-[#37003C] inline-flex items-center gap-1">
+                  <span className="text-[11px] font-semibold text-[var(--pf-accent)] inline-flex items-center gap-1">
                     <Sparkles className="w-3 h-3" />
                     {s.category}
                   </span>
-                  <p className="text-xs font-bold text-[#1D1D1F] leading-snug">{s.title}</p>
-                  <p className="text-[11px] text-[#6E6E73] font-mono">
+                  <p className="text-xs font-bold text-[var(--pf-ink)] leading-snug">{s.title}</p>
+                  <p className="text-[11px] text-[var(--pf-muted)] font-mono">
                     {s.cueOrTime} · {s.targetDaysPerWeek}d/wk
                   </p>
                 </button>
@@ -430,7 +430,7 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
           )}
         </div>
       ) : visibleHabits.length === 0 ? (
-        <p className="text-xs text-[#6E6E73] py-6 text-center">
+        <p className="text-xs text-[var(--pf-muted)] py-6 text-center">
           No habits match this filter for today.
         </p>
       ) : (
@@ -445,8 +445,8 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
                 key={habit.id}
                 className={`rounded-2xl border p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors ${
                   doneToday
-                    ? 'bg-[#047857]/[0.05] border-[#047857]/25'
-                    : 'bg-[#F5F5F7]/70 border-black/[0.06]'
+                    ? 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/30'
+                    : 'bg-[var(--pf-surface-subtle)] border-[var(--pf-border)]'
                 }`}
               >
                 <div className="flex items-start gap-3.5 min-w-0">
@@ -460,16 +460,16 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
                     aria-pressed={doneToday}
                     className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer disabled:cursor-default ${
                       doneToday
-                        ? 'bg-[#047857] text-white shadow-sm'
-                        : 'bg-white border border-black/[0.12] text-[#6E6E73] hover:border-[#37003C] hover:text-[#37003C]'
+                        ? 'bg-[var(--pf-success)] text-white dark:text-[#0F1117] shadow-sm'
+                        : 'bg-[var(--pf-surface)] border border-[var(--pf-border-strong)] text-[var(--pf-muted)] hover:border-[var(--pf-accent)] hover:text-[var(--pf-accent)]'
                     }`}
                   >
                     <Check className="w-5 h-5" />
                   </button>
 
                   <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#6E6E73]">
-                      <span className="font-semibold text-[#37003C]">{habit.category}</span>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--pf-muted)]">
+                      <span className="font-semibold text-[var(--pf-accent)]">{habit.category}</span>
                       <span aria-hidden="true">·</span>
                       <span>{habit.cueOrTime}</span>
                       <span aria-hidden="true">·</span>
@@ -479,7 +479,7 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
                     </div>
                     <h4
                       className={`text-sm font-bold leading-snug ${
-                        doneToday ? 'text-[#047857]' : 'text-[#1D1D1F]'
+                        doneToday ? 'text-[var(--pf-success)]' : 'text-[var(--pf-ink)]'
                       }`}
                     >
                       {habit.title}
@@ -504,10 +504,10 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
                           aria-pressed={checked}
                           className={`w-7 h-8 rounded-lg flex flex-col items-center justify-center text-[10px] font-semibold transition-colors cursor-pointer disabled:cursor-default ${
                             checked
-                              ? 'bg-[#047857] text-white'
+                              ? 'bg-[var(--pf-success)] text-white dark:text-[#0F1117]'
                               : day.isToday
-                                ? 'bg-white text-[#37003C] border border-[#37003C]/40 hover:bg-[#37003C]/8'
-                                : 'bg-white text-[#6E6E73] border border-black/[0.08] hover:border-black/20'
+                                ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] border border-[var(--pf-accent)]/45 hover:bg-[var(--pf-accent-soft)]'
+                                : 'bg-[var(--pf-surface)] text-[var(--pf-muted)] border border-[var(--pf-border)] hover:border-[var(--pf-border-strong)]'
                           }`}
                         >
                           <span>{day.shortDay}</span>
@@ -519,11 +519,11 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
                   {/* Streak & delete */}
                   <div className="flex items-center gap-3">
                     <div className="text-right font-mono tabular-nums">
-                      <p className="text-xs font-bold text-[#37003C] inline-flex items-center gap-1">
-                        <Flame className="w-3.5 h-3.5 text-[#E90052]" />
+                      <p className="text-xs font-bold text-[var(--pf-accent)] inline-flex items-center gap-1">
+                        <Flame className="w-3.5 h-3.5 text-[var(--pf-warning)]" />
                         {habit.currentStreak}d streak
                       </p>
-                      <p className="text-[10px] text-[#6E6E73]">Best {habit.bestStreak}d</p>
+                      <p className="text-[10px] text-[var(--pf-muted)]">Best {habit.bestStreak}d</p>
                     </div>
 
                     {canEdit && (
@@ -532,7 +532,7 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
                         disabled={busyKey === `${habit.id}:delete`}
                         onClick={() => handleDelete(habit)}
                         aria-label={`Delete habit ${habit.title}`}
-                        className="p-2 text-[#6E6E73] hover:text-[#E90052] cursor-pointer"
+                        className="p-2 text-[var(--pf-muted)] hover:text-[var(--pf-danger)] cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -546,7 +546,7 @@ export const DailyHabitsPanel: React.FC<DailyHabitsPanelProps> = ({
       )}
 
       {!canEdit && (
-        <p className="text-[11px] text-[#6E6E73]">
+        <p className="text-[11px] text-[var(--pf-muted)]">
           Daily habit check-ins are read-only for linked guardians.
         </p>
       )}

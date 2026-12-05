@@ -109,8 +109,10 @@ async function main() {
 
   if (verifyOnly) {
     if (!fs.existsSync(sourcePath)) {
-      // Bootstrap schema if verifying on a clean checkout where DB hasn't been opened yet
+      // Bootstrap full schema (core + expansion + release management = 120 tables) on clean checkout
       await import('../server/db.ts');
+      const { initializeReleaseManagementSchema } = await import('../server/releaseRoutes.ts');
+      initializeReleaseManagementSchema();
     }
     const check = verifyDatabaseFile(sourcePath);
     const walBytes = fs.existsSync(`${sourcePath}-wal`) ? fs.statSync(`${sourcePath}-wal`).size : 0;
@@ -130,6 +132,8 @@ async function main() {
 
   if (!fs.existsSync(sourcePath)) {
     await import('../server/db.ts');
+    const { initializeReleaseManagementSchema } = await import('../server/releaseRoutes.ts');
+    initializeReleaseManagementSchema();
   }
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');

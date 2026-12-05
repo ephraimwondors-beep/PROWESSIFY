@@ -469,7 +469,7 @@ function ProwessifyAppInner() {
   // --- LOADING STATE ---
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#0D0B10] flex flex-col items-center justify-center gap-3 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+      <div className="min-h-screen bg-[var(--pf-canvas)] flex flex-col items-center justify-center gap-3 text-sm text-[var(--pf-muted)]">
         <img src="/icon.svg" alt="Prowessify" className="w-10 h-10 rounded-2xl shadow-sm" />
         <span>Initializing Prowessify...</span>
       </div>
@@ -502,13 +502,13 @@ function ProwessifyAppInner() {
     const isDisabled = userAccount.accountStatus === 'disabled';
     return (
       <ErrorBoundary>
-        <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#0D0B10] flex items-center justify-center p-6">
-          <div className="max-w-md w-full apple-card p-8 space-y-4">
-            <ShieldAlert className="w-8 h-8 text-[#E90052]" />
-            <h1 className="text-xl font-bold text-[#1D1D1F] dark:text-white">
+        <div className="min-h-screen bg-[var(--pf-canvas)] flex items-center justify-center p-6">
+          <div className="max-w-md w-full pf-card p-8 space-y-4">
+            <ShieldAlert className="w-8 h-8 text-[var(--pf-danger)]" />
+            <h1 className="text-xl font-bold text-[var(--pf-ink)]">
               {isDisabled ? 'Account Disabled' : 'Account Suspended'}
             </h1>
-            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+            <p className="text-sm text-[var(--pf-muted)]">
               {isDisabled
                 ? `This Prowessify account (${userAccount.email}) has been disabled by platform governance. Contact your school administrator or platform owner to restore access.`
                 : `This Prowessify account (${userAccount.email}) has been suspended by platform governance. Contact your institution administrator or platform owner for review.`}
@@ -516,7 +516,7 @@ function ProwessifyAppInner() {
             <button
               type="button"
               onClick={handleSignOut}
-              className="px-4 py-2.5 min-h-[44px] bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] text-xs font-semibold rounded-xl cursor-pointer"
+              className="px-4 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
             >
               Sign Out
             </button>
@@ -549,26 +549,26 @@ function ProwessifyAppInner() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#0D0B10] text-[#1D1D1F] dark:text-[#F5F5F7] flex flex-col">
-        {/* 3-Zone Apple Frosted Header */}
-        <header className="sticky top-0 z-30 w-full apple-glass border-b border-black/[0.06] dark:border-white/[0.1] no-print">
+      <div className="min-h-screen bg-[var(--pf-canvas)] text-[var(--pf-ink)] flex flex-col">
+        {/* 3-Zone Editorial Frosted Header */}
+        <header className="sticky top-0 z-30 w-full pf-glass border-b border-[var(--pf-border)] no-print">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
             {/* Left: Brand + Role */}
             <div className="flex items-center gap-2.5 shrink-0">
               <img src="/icon.svg" alt="Prowessify" className="w-8 h-8 rounded-xl shadow-sm" />
-              <span className="text-lg font-bold tracking-tight text-[#1D1D1F] dark:text-white font-display whitespace-nowrap">
+              <span className="text-lg font-bold tracking-tight text-[var(--pf-ink)] font-display whitespace-nowrap">
                 Prowessify
               </span>
-              <span aria-hidden="true" className="hidden sm:inline text-black/20 dark:text-white/25">
+              <span aria-hidden="true" className="hidden sm:inline text-[var(--pf-border-strong)]">
                 ·
               </span>
-              <span className="hidden sm:inline text-xs font-semibold text-[#37003C] dark:text-[#00FF85] capitalize whitespace-nowrap">
+              <span className="hidden sm:inline text-xs font-semibold text-[var(--pf-accent)] capitalize whitespace-nowrap">
                 {roleLabel}
               </span>
             </div>
 
             {/* Center: Desktop Workspace Nav */}
-            <nav className="hidden md:flex items-center gap-1 p-1 bg-black/[0.05] dark:bg-white/[0.08] rounded-xl">
+            <nav className="hidden md:flex items-center gap-1 p-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl">
               {userAccount.role !== 'student' && (
                 <button
                   type="button"
@@ -578,8 +578,8 @@ function ProwessifyAppInner() {
                   }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
                     publicView === 'portal'
-                      ? 'bg-white dark:bg-[#1E1B24] text-[#37003C] dark:text-[#00FF85] shadow-sm'
-                      : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                      ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-xs'
+                      : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                   }`}
                 >
                   <LayoutDashboard className="w-3.5 h-3.5" />
@@ -595,8 +595,8 @@ function ProwessifyAppInner() {
                   }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
                     publicView === 'student_studio'
-                      ? 'bg-white dark:bg-[#1E1B24] text-[#37003C] dark:text-[#00FF85] shadow-sm'
-                      : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                      ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-xs'
+                      : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
@@ -611,8 +611,8 @@ function ProwessifyAppInner() {
                 }}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
                   publicView === 'library'
-                    ? 'bg-white dark:bg-[#1E1B24] text-[#37003C] dark:text-[#00FF85] shadow-sm'
-                    : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                    ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-xs'
+                    : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -627,8 +627,8 @@ function ProwessifyAppInner() {
                   }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
                     publicView === 'downloads'
-                      ? 'bg-white dark:bg-[#1E1B24] text-[#37003C] dark:text-[#00FF85] shadow-sm'
-                      : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                      ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-xs'
+                      : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                   }`}
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -643,9 +643,9 @@ function ProwessifyAppInner() {
                 type="button"
                 onClick={() => void handleToggleTheme()}
                 aria-label={isDarkTheme ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                className="p-2 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-black/[0.05] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white hover:bg-black/[0.1] dark:hover:bg-white/[0.15] cursor-pointer"
+                className="p-2 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] hover:border-[var(--pf-border-strong)] cursor-pointer"
               >
-                {isDarkTheme ? <Sun className="w-4 h-4 text-[#00FF85]" /> : <Moon className="w-4 h-4" />}
+                {isDarkTheme ? <Sun className="w-4 h-4 text-[var(--pf-warning)]" /> : <Moon className="w-4 h-4" />}
               </button>
               <button
                 type="button"
@@ -654,16 +654,16 @@ function ProwessifyAppInner() {
                   setSecurityTab('profile');
                   setShowSecurityModal(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#1D1D1F] dark:text-white bg-black/[0.05] dark:bg-white/[0.08] rounded-xl hover:bg-black/[0.1] dark:hover:bg-white/[0.15] whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[var(--pf-ink)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl hover:border-[var(--pf-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#37003C] dark:text-[#00FF85]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[var(--pf-accent)]" />
                 <span className="hidden sm:inline">Security &amp; Account</span>
               </button>
               <PWAInstallButton onOpenDedicatedDownloads={() => setPublicView('downloads')} />
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[#1D1D1F] dark:text-white bg-black/[0.05] dark:bg-white/[0.08] rounded-xl hover:bg-black/[0.1] dark:hover:bg-white/[0.15] whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[var(--pf-ink)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl hover:border-[var(--pf-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{t(language, 'signOut')}</span>
@@ -675,16 +675,16 @@ function ProwessifyAppInner() {
         <OfflineIndicator isOffline={isOffline} message={t(language, 'offlineBanner')} />
 
         {activeIncidents.length > 0 && (
-          <div className="no-print bg-[#37003C]/[0.06] dark:bg-[#37003C]/35 border-b border-[#37003C]/15 dark:border-white/10 px-4 py-2 text-xs text-[#37003C] dark:text-[#F5F5F7]">
+          <div className="no-print bg-[var(--pf-accent-soft)] border-b border-[var(--pf-accent)]/20 px-4 py-2 text-xs text-[var(--pf-ink)]">
             <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-3.5 h-3.5 text-[#E90052] shrink-0" />
+                <AlertTriangle className="w-3.5 h-3.5 text-[var(--pf-danger)] shrink-0" />
                 <span>
                   <strong>Platform Status Notice ({activeIncidents[0].severity}):</strong>{' '}
                   {activeIncidents[0].title} — {activeIncidents[0].publicSummary}
                 </span>
               </div>
-              <span className="text-[11px] font-medium capitalize text-[#6E6E73] dark:text-[#A1A1AA]">
+              <span className="text-[11px] font-medium capitalize text-[var(--pf-muted)]">
                 {activeIncidents[0].status.replace('_', ' ')}
               </span>
             </div>
@@ -693,7 +693,7 @@ function ProwessifyAppInner() {
 
         {/* Scheduled Deletion Warning Banner */}
         {userAccount.deletionRequestedAt && (
-          <div className="no-print bg-[#E90052]/10 border-b border-[#E90052]/25 px-4 py-2.5 text-xs text-[#A6003A] dark:text-[#FF8FB6]">
+          <div className="no-print bg-[var(--pf-danger-soft)] border-b border-[var(--pf-danger)]/25 px-4 py-2.5 text-xs text-[var(--pf-danger)]">
             <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
               <span>
                 Your account is scheduled for closure review (requested{' '}
@@ -712,7 +712,7 @@ function ProwessifyAppInner() {
                     setDeletionBusy(false);
                   }
                 }}
-                className="px-3 py-1.5 rounded-lg bg-[#047857] text-white font-semibold cursor-pointer disabled:opacity-60"
+                className="px-3 py-1.5 rounded-lg bg-[var(--pf-success)] text-white font-semibold cursor-pointer disabled:opacity-60"
               >
                 {deletionBusy ? 'Cancelling...' : 'Cancel Deletion Request'}
               </button>
@@ -722,10 +722,10 @@ function ProwessifyAppInner() {
 
         {/* Email Verification Reminder Banner */}
         {showEmailVerificationBanner && (
-          <div className="no-print bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-500/30 px-4 py-2.5 text-xs text-amber-950 dark:text-amber-100">
+          <div className="no-print bg-[var(--pf-warning-soft)] border-b border-[var(--pf-warning)]/25 px-4 py-2.5 text-xs text-[var(--pf-ink)]">
             <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
+                <Mail className="w-4 h-4 text-[var(--pf-warning)] shrink-0" />
                 <span>
                   Verify <span className="font-semibold">{userAccount.email}</span> to unlock institution linking, guardian link codes, and recovery protection.
                   {verifyNotice ? ` (${verifyNotice})` : ''}
@@ -752,7 +752,7 @@ function ProwessifyAppInner() {
                           setVerifyBusy(false);
                         }
                       }}
-                      className="px-3 py-1 rounded-lg bg-white dark:bg-[#1E1B24] border border-amber-300 dark:border-amber-500/40 text-amber-950 dark:text-amber-100 font-semibold cursor-pointer"
+                      className="px-3 py-1 rounded-lg bg-[var(--pf-surface)] border border-[var(--pf-border-strong)] text-[var(--pf-ink)] font-semibold cursor-pointer"
                     >
                       Resend Verification
                     </button>
@@ -788,7 +788,7 @@ function ProwessifyAppInner() {
                           setVerifyBusy(false);
                         }
                       }}
-                      className="px-3 py-1 rounded-lg bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] font-bold cursor-pointer"
+                      className="px-3 py-1 rounded-lg bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] font-semibold cursor-pointer"
                     >
                       I&apos;ve Verified — Sync
                     </button>
@@ -798,7 +798,7 @@ function ProwessifyAppInner() {
                   type="button"
                   onClick={() => setVerifyBannerDismissed(true)}
                   aria-label="Dismiss verification notice"
-                  className="p-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                  className="p-1 rounded-lg hover:bg-[var(--pf-surface-subtle)] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -808,7 +808,7 @@ function ProwessifyAppInner() {
         )}
 
         {pendingSyncCount > 0 && (
-          <div className="no-print bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-500/25 px-4 py-2 text-xs text-amber-900 dark:text-amber-100">
+          <div className="no-print bg-[var(--pf-warning-soft)] border-b border-[var(--pf-warning)]/25 px-4 py-2 text-xs text-[var(--pf-ink)]">
             <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
               <span>
                 {pendingSyncCount} offline learning action{pendingSyncCount === 1 ? '' : 's'} queued for synchronisation.
@@ -827,7 +827,7 @@ function ProwessifyAppInner() {
                       setSyncBusy(false);
                     }
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#37003C] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-[11px] font-semibold cursor-pointer disabled:opacity-60"
                 >
                   <RefreshCw className={`w-3 h-3 ${syncBusy ? 'animate-spin' : ''}`} />
                   {syncBusy ? 'Syncing...' : `Sync ${pendingSyncCount} Pending`}
@@ -845,24 +845,24 @@ function ProwessifyAppInner() {
                 <img
                   src={userAccount.photoUrl}
                   alt={userAccount.displayName}
-                  className="w-9 h-9 rounded-xl object-cover border border-black/10 dark:border-white/15"
+                  className="w-9 h-9 rounded-xl object-cover border border-[var(--pf-border)]"
                 />
               ) : (
-                <div className="w-9 h-9 rounded-xl bg-[#37003C] text-[#00FF85] flex items-center justify-center font-bold text-xs">
+                <div className="w-9 h-9 rounded-xl bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] flex items-center justify-center font-bold text-xs">
                   {(userAccount.firstName || userAccount.displayName || 'P').charAt(0).toUpperCase()}
                 </div>
               )}
               <div>
-                <p className="text-xs sm:text-sm font-semibold text-[#1D1D1F] dark:text-white">
+                <p className="text-xs sm:text-sm font-semibold text-[var(--pf-ink)]">
                   Welcome back, {userAccount.firstName || userAccount.displayName}. Ready to keep growing?
                 </p>
-                <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] flex items-center gap-2">
+                <p className="text-[11px] text-[var(--pf-muted)] flex items-center gap-2">
                   <span className="capitalize">{roleLabel}</span>
                   <span>·</span>
                   <span className="inline-flex items-center gap-1">
                     {userAccount.emailVerified || userAccount.phoneVerified ? (
                       <>
-                        <CheckCircle2 className="w-3 h-3 text-[#047857] dark:text-[#34D399]" />
+                        <CheckCircle2 className="w-3 h-3 text-[var(--pf-success)]" />
                         Verified Identity
                       </>
                     ) : (
@@ -882,9 +882,9 @@ function ProwessifyAppInner() {
                     setSecurityTab('switching');
                     setShowSecurityModal(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold bg-white dark:bg-[#16141A] border border-black/[0.08] dark:border-white/15 rounded-xl text-[#1D1D1F] dark:text-white hover:border-[#37003C]/40 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] hover:border-[var(--pf-accent)] cursor-pointer"
                 >
-                  <UserCheck className="w-3.5 h-3.5 text-[#37003C] dark:text-[#00FF85]" />
+                  <UserCheck className="w-3.5 h-3.5 text-[var(--pf-accent)]" />
                   Switch Role
                 </button>
               )}
@@ -896,7 +896,7 @@ function ProwessifyAppInner() {
                   setUserAccount({ ...userAccount, preferredLanguage: nextLang });
                   await updateUserPreferences({ preferredLanguage: nextLang });
                 }}
-                className="px-2.5 py-1.5 min-h-[36px] text-xs bg-white dark:bg-[#16141A] border border-black/[0.08] dark:border-white/15 rounded-xl text-[#1D1D1F] dark:text-white"
+                className="px-2.5 py-1.5 min-h-[36px] text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
               >
                 <option value="en">EN</option>
                 <option value="sw">SW</option>
@@ -911,7 +911,7 @@ function ProwessifyAppInner() {
                   setUserAccount({ ...userAccount, accessibilityMode: nextMode });
                   await updateUserPreferences({ accessibilityMode: nextMode });
                 }}
-                className="px-2.5 py-1.5 min-h-[36px] text-xs bg-white dark:bg-[#16141A] border border-black/[0.08] dark:border-white/15 rounded-xl text-[#1D1D1F] dark:text-white"
+                className="px-2.5 py-1.5 min-h-[36px] text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
               >
                 <option value="standard">Standard View</option>
                 <option value="dyslexia-friendly">Dyslexia Font</option>
@@ -947,7 +947,7 @@ function ProwessifyAppInner() {
                       hapticNav();
                       setPublicView('portal');
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#37003C] dark:text-[#00FF85] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Back to {roleLabel} Portal
@@ -957,7 +957,7 @@ function ProwessifyAppInner() {
                     <select
                       value={selectedStudent?.id || ''}
                       onChange={(e) => setSelectedStudentId(e.target.value)}
-                      className="px-3.5 py-2 min-h-[40px] text-xs bg-white dark:bg-[#16141A] border border-black/[0.08] dark:border-white/15 rounded-xl text-[#1D1D1F] dark:text-white"
+                      className="px-3.5 py-2 min-h-[40px] text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                     >
                       {students.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -977,12 +977,12 @@ function ProwessifyAppInner() {
                   onRefreshStudents={loadWorkspaceData}
                 />
               ) : (
-                <div className="apple-card p-10 text-center space-y-4">
-                  <AlertTriangle className="w-8 h-8 text-[#E90052] mx-auto" />
-                  <h2 className="text-lg font-bold text-[#1D1D1F] dark:text-white">
+                <div className="pf-card p-10 text-center space-y-4">
+                  <AlertTriangle className="w-8 h-8 text-[var(--pf-danger)] mx-auto" />
+                  <h2 className="text-lg font-bold text-[var(--pf-ink)]">
                     Initialize Your Student Profile
                   </h2>
-                  <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA] max-w-md mx-auto">
+                  <p className="text-sm text-[var(--pf-muted)] max-w-md mx-auto">
                     Your learner profile record has not been created yet. Initialize it now to start tracking academics, talents, goals, and AI insights.
                   </p>
                   <button
@@ -1002,7 +1002,7 @@ function ProwessifyAppInner() {
                       await loadWorkspaceData();
                       hapticSuccess();
                     }}
-                    className="px-5 py-3 min-h-[44px] bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] text-xs font-semibold rounded-xl hover:opacity-90 cursor-pointer"
+                    className="px-5 py-3 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                   >
                     Create Student Profile
                   </button>
@@ -1058,21 +1058,21 @@ function ProwessifyAppInner() {
               {userAccount.role === 'stakeholder' && (
                 <div className="space-y-6">
                   {userAccount.verificationStatus !== 'verified' ? (
-                    <div className="apple-card p-8 space-y-4">
+                    <div className="pf-card p-8 space-y-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-2xl bg-[#37003C] text-[#00FF85] flex items-center justify-center">
+                        <div className="w-11 h-11 rounded-2xl bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] flex items-center justify-center">
                           <HeartHandshake className="w-5 h-5" />
                         </div>
                         <div>
-                          <p className="text-xs font-semibold text-[#E90052] uppercase tracking-wider">
+                          <p className="text-xs font-semibold text-[var(--pf-danger)] uppercase tracking-wider">
                             Pending Stakeholder Verification
                           </p>
-                          <h1 className="text-xl font-bold text-[#1D1D1F] dark:text-white">
+                          <h1 className="text-xl font-bold text-[var(--pf-ink)]">
                             Institutional Oversight Access Locked
                           </h1>
                         </div>
                       </div>
-                      <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA] max-w-2xl leading-relaxed">
+                      <p className="text-sm text-[var(--pf-muted)] max-w-2xl leading-relaxed">
                         Your educational stakeholder account (
                         {userAccount.onboardingData?.stakeholderAffiliation ||
                           userAccount.adminPosition ||
@@ -1084,7 +1084,7 @@ function ProwessifyAppInner() {
                         <button
                           type="button"
                           onClick={() => setPublicView('library')}
-                          className="px-4 py-2.5 min-h-[42px] bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] text-xs font-bold rounded-xl cursor-pointer"
+                          className="px-4 py-2.5 min-h-[42px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                         >
                           Open Resource Library
                         </button>
@@ -1094,7 +1094,7 @@ function ProwessifyAppInner() {
                             setSecurityTab('profile');
                             setShowSecurityModal(true);
                           }}
-                          className="px-4 py-2.5 min-h-[42px] bg-black/[0.05] dark:bg-white/[0.08] text-xs font-semibold rounded-xl cursor-pointer"
+                          className="px-4 py-2.5 min-h-[42px] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] text-xs font-semibold rounded-xl hover:border-[var(--pf-border-strong)] cursor-pointer"
                         >
                           Account &amp; Security Settings
                         </button>
@@ -1102,15 +1102,15 @@ function ProwessifyAppInner() {
                     </div>
                   ) : (
                     <div className="space-y-5">
-                      <div className="pl-hero-surface p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+                      <div className="pf-hero-surface p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
                         <div className="space-y-1.5">
-                          <p className="text-xs font-semibold uppercase tracking-wider text-[#00FF85]">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-200">
                             Verified Stakeholder Oversight
                           </p>
                           <h1 className="text-2xl font-bold text-white">
                             {userAccount.institutionName || 'Partner Institution Network'}
                           </h1>
-                          <p className="text-sm text-white/75">
+                          <p className="text-sm text-white/80">
                             {userAccount.onboardingData?.stakeholderAffiliation ||
                               userAccount.adminPosition ||
                               'Authorized Educational Stakeholder'}{' '}
@@ -1120,7 +1120,7 @@ function ProwessifyAppInner() {
                         <button
                           type="button"
                           onClick={() => setPublicView('library')}
-                          className="px-4 py-2.5 min-h-[42px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl cursor-pointer"
+                          className="px-4 py-2.5 min-h-[42px] bg-white text-[#1E1B4B] text-xs font-semibold rounded-xl hover:bg-indigo-50 cursor-pointer"
                         >
                           Explore Learning Library
                         </button>
@@ -1128,22 +1128,22 @@ function ProwessifyAppInner() {
 
                       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         {students.length === 0 ? (
-                          <div className="sm:col-span-2 lg:col-span-3 apple-card p-6 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                          <div className="sm:col-span-2 lg:col-span-3 pf-card p-6 text-sm text-[var(--pf-muted)]">
                             No cohort learner records assigned to {userAccount.institutionName || 'this institution'} yet.
                           </div>
                         ) : (
                           students.map((st) => (
-                            <div key={st.id} className="apple-card p-5 space-y-3">
+                            <div key={st.id} className="pf-card p-5 space-y-3">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-sm font-bold text-[#1D1D1F] dark:text-white">
+                                <span className="text-sm font-semibold text-[var(--pf-ink)]">
                                   {st.fullName}
                                 </span>
-                                <Building2 className="w-4 h-4 text-[#37003C] dark:text-[#00FF85]" />
+                                <Building2 className="w-4 h-4 text-[var(--pf-accent)]" />
                               </div>
-                              <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                              <p className="text-xs text-[var(--pf-muted)]">
                                 {st.gradeLevel} · {st.curriculum} · {st.learningStyle}
                               </p>
-                              <div className="flex items-center justify-between text-xs pt-2 border-t border-black/[0.06] dark:border-white/10">
+                              <div className="flex items-center justify-between text-xs pt-2 border-t border-[var(--pf-border)]">
                                 <span>Attendance: {st.attendanceRate ?? 92}%</span>
                                 <button
                                   type="button"
@@ -1151,7 +1151,7 @@ function ProwessifyAppInner() {
                                     setSelectedStudentId(st.id);
                                     setPublicView('student_studio');
                                   }}
-                                  className="font-semibold text-[#37003C] dark:text-[#00FF85] hover:underline cursor-pointer"
+                                  className="font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
                                 >
                                   Inspect Summary
                                 </button>
@@ -1166,18 +1166,18 @@ function ProwessifyAppInner() {
               )}
 
               {userAccount.role === 'platform_owner' && (
-                <div className="pl-hero-surface p-8 space-y-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#00FF85]">
+                <div className="pf-hero-surface p-8 space-y-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-indigo-200">
                     Platform Governance
                   </p>
                   <h1 className="text-2xl font-bold text-white">Platform Owner Session</h1>
-                  <p className="text-sm text-white/75">
+                  <p className="text-sm text-white/80">
                     You are authenticated as Platform Owner. Open the isolated Private Developer Console to manage users, schools, AI telemetry, and audit logs.
                   </p>
                   <button
                     type="button"
                     onClick={() => navigateSurface('developer')}
-                    className="px-5 py-3 min-h-[44px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] cursor-pointer"
+                    className="px-5 py-3 min-h-[44px] bg-white text-[#1E1B4B] text-xs font-semibold rounded-xl hover:bg-indigo-50 cursor-pointer"
                   >
                     Open Private Developer Console
                   </button>
@@ -1190,7 +1190,7 @@ function ProwessifyAppInner() {
         {/* Mobile Bottom Thumb-Zone Navigation */}
         <nav
           aria-label="Workspace mobile navigation"
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 apple-glass border-t border-black/[0.08] dark:border-white/10 pb-safe no-print"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 pf-glass border-t border-[var(--pf-border)] pb-safe no-print"
         >
           <div className="flex items-center justify-around gap-1 px-2 py-1.5">
             {userAccount.role !== 'student' && (
@@ -1202,8 +1202,8 @@ function ProwessifyAppInner() {
                 }}
                 className={`flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
                   publicView === 'portal'
-                    ? 'text-[#37003C] dark:text-[#00FF85] bg-[#37003C]/8 dark:bg-[#00FF85]/12'
-                    : 'text-[#6E6E73] dark:text-[#A1A1AA]'
+                    ? 'text-[var(--pf-accent)] bg-[var(--pf-accent-soft)]'
+                    : 'text-[var(--pf-muted)]'
                 }`}
               >
                 <LayoutDashboard className="w-4 h-4 mb-0.5" />
@@ -1219,8 +1219,8 @@ function ProwessifyAppInner() {
                 }}
                 className={`flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
                   publicView === 'student_studio'
-                    ? 'text-[#37003C] dark:text-[#00FF85] bg-[#37003C]/8 dark:bg-[#00FF85]/12'
-                    : 'text-[#6E6E73] dark:text-[#A1A1AA]'
+                    ? 'text-[var(--pf-accent)] bg-[var(--pf-accent-soft)]'
+                    : 'text-[var(--pf-muted)]'
                 }`}
               >
                 <Sparkles className="w-4 h-4 mb-0.5" />
@@ -1235,8 +1235,8 @@ function ProwessifyAppInner() {
               }}
               className={`flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
                 publicView === 'library'
-                  ? 'text-[#37003C] dark:text-[#00FF85] bg-[#37003C]/8 dark:bg-[#00FF85]/12'
-                  : 'text-[#6E6E73] dark:text-[#A1A1AA]'
+                  ? 'text-[var(--pf-accent)] bg-[var(--pf-accent-soft)]'
+                  : 'text-[var(--pf-muted)]'
               }`}
             >
               <BookOpen className="w-4 h-4 mb-0.5" />
@@ -1251,8 +1251,8 @@ function ProwessifyAppInner() {
                 }}
                 className={`flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
                   publicView === 'downloads'
-                    ? 'text-[#37003C] dark:text-[#00FF85] bg-[#37003C]/8 dark:bg-[#00FF85]/12'
-                    : 'text-[#6E6E73] dark:text-[#A1A1AA]'
+                    ? 'text-[var(--pf-accent)] bg-[var(--pf-accent-soft)]'
+                    : 'text-[var(--pf-muted)]'
                 }`}
               >
                 <Download className="w-4 h-4 mb-0.5" />
@@ -1262,7 +1262,7 @@ function ProwessifyAppInner() {
             <button
               type="button"
               onClick={handleSignOut}
-              className="flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold text-[#6E6E73] dark:text-[#A1A1AA] cursor-pointer"
+              className="flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold text-[var(--pf-muted)] cursor-pointer"
             >
               <LogOut className="w-4 h-4 mb-0.5" />
               {t(language, 'signOut')}

@@ -251,6 +251,9 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
 
   const pct = step === 1 ? 34 : step === 2 ? 68 : 100;
 
+  const fieldClass =
+    'w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pf-accent)]';
+
   return (
     <div
       className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
@@ -258,22 +261,22 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
       aria-modal="true"
       aria-labelledby="prowessify-onboarding-title"
     >
-      <div className="max-w-2xl w-full bg-white dark:bg-[#16141A] border border-black/[0.08] dark:border-white/[0.1] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 my-auto">
+      <div className="max-w-2xl w-full bg-[var(--pf-surface)] border border-[var(--pf-border-strong)] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 my-auto">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-xs font-semibold text-[#37003C] dark:text-[#00FF85] flex items-center gap-1.5">
+            <p className="text-xs font-semibold text-[var(--pf-accent)] flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" />
               Welcome to PROWESSIFY · Step {step} of 3
             </p>
             <h2
               id="prowessify-onboarding-title"
-              className="text-xl sm:text-2xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7]"
+              className="text-xl sm:text-2xl font-bold text-[var(--pf-ink)]"
             >
               {step === 1 && `Personalize your space, ${userAccount.firstName || userAccount.displayName}`}
               {step === 2 && 'Connect your learning environment'}
               {step === 3 && 'Set your focus subjects and goals'}
             </h2>
-            <p className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+            <p className="text-xs sm:text-sm text-[var(--pf-muted)]">
               Tailor your experience now or skip and adjust anytime from Account Settings.
             </p>
           </div>
@@ -281,7 +284,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
             type="button"
             disabled={busy}
             onClick={handleSkip}
-            className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.06] cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[var(--pf-muted)] hover:text-[var(--pf-ink)] rounded-xl hover:bg-[var(--pf-surface-subtle)] cursor-pointer shrink-0"
           >
             Skip for now
             <X className="w-3.5 h-3.5" />
@@ -293,16 +296,16 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
           aria-valuenow={pct}
           aria-valuemin={0}
           aria-valuemax={100}
-          className="h-1.5 w-full rounded-full bg-[#F5F5F7] dark:bg-white/10 overflow-hidden"
+          className="h-1.5 w-full rounded-full bg-[var(--pf-surface-subtle)] overflow-hidden"
         >
           <div
-            className="h-full bg-[#37003C] dark:bg-[#00FF85] transition-all duration-300 rounded-full"
+            className="h-full bg-[var(--pf-accent)] transition-all duration-300 rounded-full"
             style={{ width: `${pct}%` }}
           />
         </div>
 
         {errorMsg && (
-          <div className="p-3.5 rounded-2xl bg-[#E90052]/10 border border-[#E90052]/25 text-xs text-[#A6003A] dark:text-[#FF8FB6]">
+          <div className="p-3.5 rounded-2xl bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 text-xs text-[var(--pf-danger)]">
             {errorMsg}
           </div>
         )}
@@ -325,22 +328,22 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                       }}
                       className={`text-left p-4 rounded-2xl border transition-all cursor-pointer space-y-1.5 ${
                         active
-                          ? 'border-[#37003C] bg-[#37003C]/[0.06] dark:border-[#00FF85] dark:bg-[#00FF85]/10'
-                          : 'border-black/[0.07] dark:border-white/10 bg-[#F5F5F7] dark:bg-[#1E1B24] hover:border-[#37003C]/40'
+                          ? 'border-[var(--pf-accent)] bg-[var(--pf-accent-soft)]'
+                          : 'border-[var(--pf-border)] bg-[var(--pf-surface-subtle)] hover:border-[var(--pf-accent)]/50'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <div className="w-8 h-8 rounded-xl bg-[#37003C] text-[#00FF85] flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-xl bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] flex items-center justify-center">
                           <Icon className="w-4 h-4" />
                         </div>
                         {active && (
-                          <CheckCircle2 className="w-4 h-4 text-[#37003C] dark:text-[#00FF85]" />
+                          <CheckCircle2 className="w-4 h-4 text-[var(--pf-accent)]" />
                         )}
                       </div>
-                      <p className="text-sm font-bold text-[#1D1D1F] dark:text-white">
+                      <p className="text-sm font-bold text-[var(--pf-ink)]">
                         {card.title}
                       </p>
-                      <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                      <p className="text-xs text-[var(--pf-muted)]">
                         {card.subtitle}
                       </p>
                     </button>
@@ -349,21 +352,21 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA] mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                   Country / Region
                 </label>
                 <input
                   type="text"
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                  className={fieldClass}
                 />
               </div>
 
               {(category === 'teacher' ||
                 category === 'school_admin' ||
                 category === 'stakeholder') && (
-                <p className="text-xs text-[#52525B] dark:text-[#A1A1AA] bg-[#F5F5F7] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/10 rounded-xl p-3">
+                <p className="text-xs text-[var(--pf-muted)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl p-3">
                   Note: Privileged educator, administrator, and stakeholder roles require institutional verification before cohort records unlock.
                 </p>
               )}
@@ -376,7 +379,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
               {category === 'student' && (
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Class / Grade Level
                     </label>
                     <input
@@ -384,17 +387,17 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                       value={classGrade}
                       onChange={(e) => setClassGrade(e.target.value)}
                       placeholder="e.g. Grade 10 or Year 2"
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                      className={fieldClass}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Curriculum System
                     </label>
                     <select
                       value={curriculum}
                       onChange={(e) => setCurriculum(e.target.value as CurriculumSystem)}
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                      className={fieldClass}
                     >
                       <option value="CBC">CBC</option>
                       <option value="8-4-4">8-4-4</option>
@@ -404,13 +407,13 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Primary Learning Style
                     </label>
                     <select
                       value={learningStyle}
                       onChange={(e) => setLearningStyle(e.target.value as LearningStyleType)}
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                      className={fieldClass}
                     >
                       <option value="Visual-Spatial">Visual-Spatial</option>
                       <option value="Kinesthetic-Practical">Kinesthetic-Practical</option>
@@ -419,7 +422,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       School / Institution (Optional)
                     </label>
                     <select
@@ -429,7 +432,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                         setInstitutionId(e.target.value);
                         setInstitutionName(inst?.name || '');
                       }}
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                      className={fieldClass}
                     >
                       <option value="">Independent Learner</option>
                       {institutions.map((i) => (
@@ -445,13 +448,13 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
               {category === 'parent' && (
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Relationship to Student
                     </label>
                     <select
                       value={relationshipToStudent}
                       onChange={(e) => setRelationshipToStudent(e.target.value)}
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                      className={fieldClass}
                     >
                       <option value="Mother">Mother</option>
                       <option value="Father">Father</option>
@@ -460,7 +463,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Student Link Code (Optional)
                     </label>
                     <input
@@ -468,7 +471,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                       value={linkCode}
                       onChange={(e) => setLinkCode(e.target.value.toUpperCase())}
                       placeholder="PRW-XXXXXX"
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                      className={`${fieldClass} font-mono`}
                     />
                   </div>
                 </div>
@@ -477,7 +480,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
               {category === 'teacher' && (
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Institution
                     </label>
                     <select
@@ -487,7 +490,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                         setInstitutionId(e.target.value);
                         setInstitutionName(inst?.name || '');
                       }}
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                      className={fieldClass}
                     >
                       <option value="">Select school or leave independent</option>
                       {institutions.map((i) => (
@@ -498,25 +501,25 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Department Focus
                     </label>
                     <input
                       type="text"
                       value={departmentFocus}
                       onChange={(e) => setDepartmentFocus(e.target.value)}
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                      className={fieldClass}
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Subjects Taught
                     </label>
                     <input
                       type="text"
                       value={teachingSubjects}
                       onChange={(e) => setTeachingSubjects(e.target.value)}
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                      className={fieldClass}
                     />
                   </div>
                 </div>
@@ -525,7 +528,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
               {(category === 'school_admin' || category === 'stakeholder') && (
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Institution / Partner School
                     </label>
                     {institutions.length > 0 ? (
@@ -536,7 +539,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                           setInstitutionId(e.target.value);
                           setInstitutionName(inst?.name || '');
                         }}
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                        className={fieldClass}
                       >
                         <option value="">Custom Institution Name</option>
                         {institutions.map((i) => (
@@ -550,12 +553,12 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                         type="text"
                         value={institutionName}
                         onChange={(e) => setInstitutionName(e.target.value)}
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                        className={fieldClass}
                       />
                     )}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       {category === 'school_admin'
                         ? 'Administrative Position'
                         : 'Organisation / Stakeholder Affiliation'}
@@ -573,7 +576,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                           ? 'e.g., Principal / Registrar'
                           : 'e.g., County Education Board / STEM Trust'
                       }
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                      className={fieldClass}
                     />
                   </div>
                 </div>
@@ -585,7 +588,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
           {step === 3 && (
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA] mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                   Primary 90-Day Focus Goal
                 </label>
                 <input
@@ -593,12 +596,12 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                   value={goalsFocus}
                   onChange={(e) => setGoalsFocus(e.target.value)}
                   placeholder="e.g., Build a verified engineering prototype and raise Calculus fluency"
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl text-[#1D1D1F] dark:text-white"
+                  className={fieldClass}
                 />
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA]">
+                <p className="text-xs font-semibold text-[var(--pf-ink)]">
                   Priority Subjects (up to 6)
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -611,8 +614,8 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                         onClick={() => toggleTag(subj, preferredSubjects, setPreferredSubjects)}
                         className={`px-3 py-1.5 text-xs font-medium rounded-xl border transition-colors cursor-pointer ${
                           selected
-                            ? 'bg-[#37003C] text-white border-[#37003C] dark:bg-[#00FF85] dark:text-[#240028] dark:border-[#00FF85]'
-                            : 'bg-[#F5F5F7] dark:bg-[#1E1B24] text-[#52525B] dark:text-[#A1A1AA] border-black/[0.08] dark:border-white/10'
+                            ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] border-[var(--pf-accent)]'
+                            : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-muted)] border-[var(--pf-border)] hover:text-[var(--pf-ink)]'
                         }`}
                       >
                         {subj}
@@ -623,7 +626,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#1D1D1F] dark:text-[#E5E5EA]">
+                <p className="text-xs font-semibold text-[var(--pf-ink)]">
                   Future Career &amp; Discovery Pathways (up to 6)
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -636,8 +639,8 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                         onClick={() => toggleTag(track, careerInterests, setCareerInterests)}
                         className={`px-3 py-1.5 text-xs font-medium rounded-xl border transition-colors cursor-pointer ${
                           selected
-                            ? 'bg-[#047857] text-white border-[#047857]'
-                            : 'bg-[#F5F5F7] dark:bg-[#1E1B24] text-[#52525B] dark:text-[#A1A1AA] border-black/[0.08] dark:border-white/10'
+                            ? 'bg-[var(--pf-success)] text-white border-[var(--pf-success)]'
+                            : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-muted)] border-[var(--pf-border)] hover:text-[var(--pf-ink)]'
                         }`}
                       >
                         {track}
@@ -649,7 +652,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
             </div>
           )}
 
-          <div className="pt-4 border-t border-black/[0.06] dark:border-white/10 flex items-center justify-between gap-3">
+          <div className="pt-4 border-t border-[var(--pf-border)] flex items-center justify-between gap-3">
             {step > 1 ? (
               <button
                 type="button"
@@ -658,14 +661,14 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                   hapticSelection();
                   setStep((prev) => (prev === 3 ? 2 : 1));
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] text-xs font-semibold text-[#1D1D1F] dark:text-white bg-[#F5F5F7] dark:bg-white/[0.08] rounded-xl cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] text-xs font-semibold text-[var(--pf-ink)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Back
               </button>
             ) : (
-              <span className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] inline-flex items-center gap-1.5">
-                <Compass className="w-3.5 h-3.5 text-[#37003C] dark:text-[#00FF85]" />
+              <span className="text-xs text-[var(--pf-muted)] inline-flex items-center gap-1.5">
+                <Compass className="w-3.5 h-3.5 text-[var(--pf-accent)]" />
                 You can update any detail later
               </span>
             )}
@@ -677,7 +680,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
                   hapticSelection();
                   setStep((prev) => (prev === 1 ? 2 : 3));
                 }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] text-xs font-bold rounded-xl hover:opacity-90 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
               >
                 Continue
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -686,7 +689,7 @@ export const ProgressiveOnboardingWizard: React.FC<ProgressiveOnboardingWizardPr
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-2 px-6 py-2.5 min-h-[44px] bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] text-xs font-bold rounded-xl hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 {busy ? 'Saving Setup...' : 'Finish & Enter PROWESSIFY'}

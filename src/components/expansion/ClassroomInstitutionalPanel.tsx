@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -139,26 +139,29 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
   const isStaff = mode === 'teacher' || mode === 'admin';
   const instId = student?.institutionId || currentUser.institutionId || '';
 
-  const loadSuite = async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      const [suiteData, mkt] = await Promise.all([
-        fetchInstitutionalSuite(instId || undefined),
-        fetchMarketplaceListings().catch(() => []),
-      ]);
-      setBundle(suiteData);
-      setMarketplace(mkt);
-    } catch (err) {
-      if (!silent) {
-        setNotice({
-          type: 'error',
-          message: err instanceof Error ? err.message : 'Unable to load institutional workspace.',
-        });
+  const loadSuite = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      try {
+        const [suiteData, mkt] = await Promise.all([
+          fetchInstitutionalSuite(instId || undefined),
+          fetchMarketplaceListings().catch(() => []),
+        ]);
+        setBundle(suiteData);
+        setMarketplace(mkt);
+      } catch (err) {
+        if (!silent) {
+          setNotice({
+            type: 'error',
+            message: err instanceof Error ? err.message : 'Unable to load institutional workspace.',
+          });
+        }
+      } finally {
+        if (!silent) setLoading(false);
       }
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  };
+    },
+    [instId]
+  );
 
   useEffect(() => {
     void loadSuite();
@@ -181,7 +184,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
     return () => {
       source?.close();
     };
-  }, [instId, currentUser.uid]);
+  }, [instId, currentUser.role, loadSuite]);
 
   const runMutation = async (fn: () => Promise<InstitutionalSuiteBundle>, successMsg: string) => {
     setNotice(null);
@@ -201,7 +204,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
 
   if (loading && !bundle) {
     return (
-      <div className="apple-card p-8 text-center text-sm text-[#6E6E73]">
+      <div className="pf-card p-8 text-center text-sm text-[var(--pf-muted)]">
         Loading institutional classroom, curriculum, and equity suite...
       </div>
     );
@@ -209,39 +212,48 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
 
   if (!bundle) {
     return (
-      <div className="apple-card p-6 text-xs text-[#6E6E73]">
+      <div className="pf-card p-6 text-xs text-[var(--pf-muted)]">
         {notice?.message || 'Link to a verified school institution to activate Institutional Suite features.'}
       </div>
     );
   }
 
+  const subtleInputClass =
+    'px-3 py-1.5 text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)]';
+  const surfaceInputClass =
+    'px-3 py-1.5 text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-lg text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)]';
+
   return (
     <div className="space-y-6">
-      <div className="apple-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="pf-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#37003C]">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--pf-accent)]">
             {mode === 'student'
               ? 'School Classroom Feed & Live Polls'
               : mode === 'admin'
                 ? 'School Leadership & Equity Intelligence Suite'
                 : 'Classroom Intelligence, Rubrics & Curriculum Studio'}
           </p>
-          <p className="text-xs text-[#6E6E73] mt-0.5">
+          <p className="text-xs text-[var(--pf-muted)] mt-0.5">
             {currentUser.institutionName || student?.institutionName || 'Institution Workspace'} · Curriculum Coverage{' '}
-            <span className="font-mono font-bold text-[#047857]">{bundle.equityInsights.curriculumCoveragePct}%</span>
+            <span className="font-mono font-bold text-[var(--pf-success)]">
+              {bundle.equityInsights.curriculumCoveragePct}%
+            </span>
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap gap-1 bg-[#F5F5F7] p-1 rounded-xl">
+          <div className="flex flex-wrap gap-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] p-1 rounded-xl">
             <button
               type="button"
               onClick={() => {
                 hapticNav();
                 setSubTab('classroom');
               }}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
-                subTab === 'classroom' ? 'bg-white text-[#37003C] shadow-sm' : 'text-[#6E6E73]'
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
+                subTab === 'classroom'
+                  ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                  : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
               }`}
             >
               Polls &amp; Assignments
@@ -252,8 +264,10 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                 hapticNav();
                 setSubTab('curriculum_lessons');
               }}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
-                subTab === 'curriculum_lessons' ? 'bg-white text-[#37003C] shadow-sm' : 'text-[#6E6E73]'
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
+                subTab === 'curriculum_lessons'
+                  ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                  : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
               }`}
             >
               Curriculum, Lessons &amp; Gaps
@@ -265,8 +279,10 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                   hapticNav();
                   setSubTab('operations_equity');
                 }}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
-                  subTab === 'operations_equity' ? 'bg-white text-[#37003C] shadow-sm' : 'text-[#6E6E73]'
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
+                  subTab === 'operations_equity'
+                    ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                    : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                 }`}
               >
                 Equity, Resources &amp; CPD
@@ -276,7 +292,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
           <button
             type="button"
             onClick={() => void loadSuite()}
-            className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold bg-[#F5F5F7] border border-black/[0.08] rounded-xl cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl hover:bg-[var(--pf-border)] cursor-pointer transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Sync
@@ -286,10 +302,10 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
 
       {notice && (
         <div
-          className={`p-3.5 rounded-2xl text-xs flex justify-between items-center ${
+          className={`p-3.5 rounded-2xl text-xs flex justify-between items-center border ${
             notice.type === 'error'
-              ? 'bg-[#E90052]/10 border border-[#E90052]/25 text-[#A6003A]'
-              : 'bg-[#047857]/10 border border-[#047857]/25 text-[#047857]'
+              ? 'bg-[var(--pf-danger-soft)] border-[var(--pf-danger)]/25 text-[var(--pf-danger)]'
+              : 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/25 text-[var(--pf-success)]'
           }`}
         >
           <span>{notice.message}</span>
@@ -304,9 +320,9 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
         <div className="space-y-6">
           <div className="grid lg:grid-cols-12 gap-6">
             {/* F63 Live Classroom Polling */}
-            <div className="lg:col-span-5 apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Radio className="w-4 h-4 text-[#E90052]" />
+            <div className="lg:col-span-5 pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Radio className="w-4 h-4 text-[var(--pf-danger)]" />
                 Live Classroom Polling ({bundle.livePolls.length})
               </h3>
               {isStaff && (
@@ -322,7 +338,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                       'Launched live classroom poll.'
                     ).then(() => setPollPrompt(''));
                   }}
-                  className="space-y-2 pb-3 border-b border-black/[0.06]"
+                  className="space-y-2 pb-3 border-b border-[var(--pf-border)]"
                 >
                   <input
                     type="text"
@@ -330,18 +346,18 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                     placeholder="Quick formative check-in prompt..."
                     value={pollPrompt}
                     onChange={(e) => setPollPrompt(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={`w-full py-2 rounded-xl ${subtleInputClass}`}
                   />
                   <input
                     type="text"
                     required
                     value={pollOptionsCsv}
                     onChange={(e) => setPollOptionsCsv(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={`w-full py-2 rounded-xl ${subtleInputClass}`}
                   />
                   <button
                     type="submit"
-                    className="w-full py-2 min-h-[38px] bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                    className="w-full py-2 min-h-[38px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] hover:bg-[var(--pf-accent-hover)] text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                   >
                     Launch Live Poll
                   </button>
@@ -350,13 +366,13 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
 
               <div className="space-y-3 max-h-80 overflow-y-auto">
                 {bundle.livePolls.length === 0 ? (
-                  <p className="text-xs text-[#6E6E73]">No classroom polls active in this school yet.</p>
+                  <p className="text-xs text-[var(--pf-muted)]">No classroom polls active in this school yet.</p>
                 ) : (
                   bundle.livePolls.map((poll) => (
-                    <div key={poll.id} className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] text-xs space-y-2">
+                    <div key={poll.id} className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-2">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="font-bold text-[#1D1D1F]">{poll.questionPrompt}</p>
-                        <span className={poll.isActive ? 'text-[#047857] font-bold' : 'text-[#6E6E73]'}>
+                        <p className="font-bold text-[var(--pf-ink)]">{poll.questionPrompt}</p>
+                        <span className={poll.isActive ? 'text-[var(--pf-success)] font-bold' : 'text-[var(--pf-muted)]'}>
                           {poll.isActive ? 'LIVE' : 'Closed'}
                         </span>
                       </div>
@@ -372,11 +388,11 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                               onClick={() =>
                                 void runMutation(() => voteLivePoll(poll.id, idx), 'Recorded poll vote.')
                               }
-                              className="w-full text-left p-2 rounded-xl bg-white border border-black/[0.06] hover:border-[#37003C] disabled:opacity-75 cursor-pointer"
+                              className="w-full text-left p-2 rounded-xl bg-[var(--pf-surface)] border border-[var(--pf-border)] hover:border-[var(--pf-accent)] disabled:opacity-75 cursor-pointer transition-colors"
                             >
-                              <div className="flex justify-between font-medium text-[#1D1D1F]">
+                              <div className="flex justify-between font-medium text-[var(--pf-ink)]">
                                 <span>{opt}</span>
-                                <span className="font-mono text-[#37003C]">
+                                <span className="font-mono text-[var(--pf-accent)]">
                                   {count} ({pct}%)
                                 </span>
                               </div>
@@ -384,7 +400,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                           );
                         })}
                       </div>
-                      <div className="flex justify-between items-center text-[11px] text-[#6E6E73]">
+                      <div className="flex justify-between items-center text-[11px] text-[var(--pf-muted)]">
                         <span>
                           By {poll.createdByName} · {poll.totalResponses} vote(s)
                         </span>
@@ -394,7 +410,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                             onClick={() =>
                               void runMutation(() => closeLivePoll(poll.id), 'Closed live poll.')
                             }
-                            className="text-[#A6003A] font-semibold hover:underline cursor-pointer"
+                            className="text-[var(--pf-danger)] font-semibold hover:underline cursor-pointer"
                           >
                             Close Poll
                           </button>
@@ -407,14 +423,14 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
             </div>
 
             {/* F65 Assignments & Submissions + F64 Rubric Builder */}
-            <div className="lg:col-span-7 apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <ClipboardList className="w-4 h-4 text-[#37003C]" />
+            <div className="lg:col-span-7 pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <ClipboardList className="w-4 h-4 text-[var(--pf-accent)]" />
                 Class Assignments &amp; Rubric Assessment ({bundle.assignments.length})
               </h3>
 
               {isStaff && (
-                <div className="grid sm:grid-cols-2 gap-4 pb-4 border-b border-black/[0.06]">
+                <div className="grid sm:grid-cols-2 gap-4 pb-4 border-b border-[var(--pf-border)]">
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -434,16 +450,16 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                         setAssignInstr('');
                       });
                     }}
-                    className="space-y-2 p-3 rounded-2xl bg-[#F5F5F7]"
+                    className="space-y-2 p-3 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]"
                   >
-                    <p className="text-xs font-bold text-[#1D1D1F]">Distribute Assignment</p>
+                    <p className="text-xs font-bold text-[var(--pf-ink)]">Distribute Assignment</p>
                     <input
                       type="text"
                       required
                       placeholder="Assignment title"
                       value={assignTitle}
                       onChange={(e) => setAssignTitle(e.target.value)}
-                      className="w-full px-3 py-1.5 text-xs bg-white border border-black/[0.08] rounded-lg"
+                      className={`w-full ${surfaceInputClass}`}
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <input
@@ -451,20 +467,20 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                         required
                         value={assignSubject}
                         onChange={(e) => setAssignSubject(e.target.value)}
-                        className="px-2.5 py-1.5 text-xs bg-white border border-black/[0.08] rounded-lg"
+                        className={surfaceInputClass}
                       />
                       <input
                         type="date"
                         required
                         value={assignDue}
                         onChange={(e) => setAssignDue(e.target.value)}
-                        className="px-2.5 py-1.5 text-xs bg-white border border-black/[0.08] rounded-lg"
+                        className={surfaceInputClass}
                       />
                     </div>
                     <select
                       value={assignRubricId}
                       onChange={(e) => setAssignRubricId(e.target.value)}
-                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-black/[0.08] rounded-lg"
+                      className={`w-full ${surfaceInputClass}`}
                     >
                       <option value="">Optional attached rubric...</option>
                       {bundle.rubrics.map((r) => (
@@ -479,11 +495,11 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                       placeholder="Instructions..."
                       value={assignInstr}
                       onChange={(e) => setAssignInstr(e.target.value)}
-                      className="w-full px-3 py-1.5 text-xs bg-white border border-black/[0.08] rounded-lg"
+                      className={`w-full ${surfaceInputClass}`}
                     />
                     <button
                       type="submit"
-                      className="w-full py-2 bg-[#37003C] text-white text-xs font-semibold rounded-lg cursor-pointer"
+                      className="w-full py-2 bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] hover:bg-[var(--pf-accent-hover)] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                     >
                       Publish Assignment
                     </button>
@@ -506,45 +522,47 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                         'Created weighted assessment rubric.'
                       ).then(() => setRubricTitle(''));
                     }}
-                    className="space-y-2 p-3 rounded-2xl bg-[#F5F5F7]"
+                    className="space-y-2 p-3 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]"
                   >
-                    <p className="text-xs font-bold text-[#1D1D1F]">F64 Assessment Rubric Builder ({bundle.rubrics.length})</p>
+                    <p className="text-xs font-bold text-[var(--pf-ink)]">
+                      F64 Assessment Rubric Builder ({bundle.rubrics.length})
+                    </p>
                     <input
                       type="text"
                       required
                       placeholder="Rubric title"
                       value={rubricTitle}
                       onChange={(e) => setRubricTitle(e.target.value)}
-                      className="w-full px-3 py-1.5 text-xs bg-white border border-black/[0.08] rounded-lg"
+                      className={`w-full ${surfaceInputClass}`}
                     />
                     <input
                       type="text"
                       required
                       value={rubricSubject}
                       onChange={(e) => setRubricSubject(e.target.value)}
-                      className="w-full px-3 py-1.5 text-xs bg-white border border-black/[0.08] rounded-lg"
+                      className={`w-full ${surfaceInputClass}`}
                     />
                     <input
                       type="text"
                       value={rubricCrit1}
                       onChange={(e) => setRubricCrit1(e.target.value)}
-                      className="w-full px-2.5 py-1 text-[11px] bg-white border border-black/[0.08] rounded-lg"
+                      className="w-full px-2.5 py-1 text-[11px] bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-lg text-[var(--pf-ink)]"
                     />
                     <input
                       type="text"
                       value={rubricCrit2}
                       onChange={(e) => setRubricCrit2(e.target.value)}
-                      className="w-full px-2.5 py-1 text-[11px] bg-white border border-black/[0.08] rounded-lg"
+                      className="w-full px-2.5 py-1 text-[11px] bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-lg text-[var(--pf-ink)]"
                     />
                     <input
                       type="text"
                       value={rubricCrit3}
                       onChange={(e) => setRubricCrit3(e.target.value)}
-                      className="w-full px-2.5 py-1 text-[11px] bg-white border border-black/[0.08] rounded-lg"
+                      className="w-full px-2.5 py-1 text-[11px] bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-lg text-[var(--pf-ink)]"
                     />
                     <button
                       type="submit"
-                      className="w-full py-2 bg-[#047857] text-white text-xs font-semibold rounded-lg cursor-pointer"
+                      className="w-full py-2 bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-xs font-semibold rounded-lg cursor-pointer"
                     >
                       Save Rubric
                     </button>
@@ -554,32 +572,32 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
 
               <div className="space-y-3 max-h-96 overflow-y-auto">
                 {bundle.assignments.length === 0 ? (
-                  <p className="text-xs text-[#6E6E73]">No class assignments posted yet.</p>
+                  <p className="text-xs text-[var(--pf-muted)]">No class assignments posted yet.</p>
                 ) : (
                   bundle.assignments.map((asg) => (
-                    <div key={asg.id} className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] text-xs space-y-2">
+                    <div key={asg.id} className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <span className="font-bold text-[#37003C]">
+                          <span className="font-bold text-[var(--pf-accent)]">
                             {asg.subject} · {asg.curriculum}
                           </span>
-                          <p className="text-sm font-bold text-[#1D1D1F]">{asg.title}</p>
+                          <p className="text-sm font-semibold text-[var(--pf-ink)]">{asg.title}</p>
                         </div>
-                        <span className="font-mono text-[#6E6E73]">Due {asg.dueDate}</span>
+                        <span className="font-mono text-[var(--pf-muted)]">Due {asg.dueDate}</span>
                       </div>
-                      <p className="text-[#1D1D1F]/80">{asg.instructions}</p>
+                      <p className="text-[var(--pf-ink)]/85">{asg.instructions}</p>
 
                       {mode === 'student' && (
-                        <div className="space-y-2 pt-2 border-t border-black/[0.06]">
+                        <div className="space-y-2 pt-2 border-t border-[var(--pf-border)]">
                           {asg.mySubmission ? (
-                            <div className="p-2.5 rounded-xl bg-white border border-black/[0.06] space-y-1">
-                              <p className="font-bold text-[#047857] uppercase">
+                            <div className="p-2.5 rounded-xl bg-[var(--pf-surface)] border border-[var(--pf-border)] space-y-1">
+                              <p className="font-bold text-[var(--pf-success)] uppercase">
                                 Status: {asg.mySubmission.status.replace('_', ' ')}
                                 {asg.mySubmission.scorePct !== undefined ? ` · Score ${asg.mySubmission.scorePct}%` : ''}
                               </p>
-                              <p className="text-[#1D1D1F]">{asg.mySubmission.submissionText}</p>
+                              <p className="text-[var(--pf-ink)]">{asg.mySubmission.submissionText}</p>
                               {asg.mySubmission.educatorFeedback && (
-                                <p className="text-[#37003C] font-medium">
+                                <p className="text-[var(--pf-accent)] font-medium">
                                   Educator Feedback: {asg.mySubmission.educatorFeedback}
                                 </p>
                               )}
@@ -593,7 +611,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                                 onChange={(e) =>
                                   setSubmissionDrafts((prev) => ({ ...prev, [asg.id]: e.target.value }))
                                 }
-                                className="w-full px-3 py-2 bg-white border border-black/[0.08] rounded-xl"
+                                className="w-full px-3 py-2 bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)]"
                               />
                               <div className="flex flex-wrap gap-2">
                                 <input
@@ -603,7 +621,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                                   onChange={(e) =>
                                     setExtensionDrafts((prev) => ({ ...prev, [asg.id]: e.target.value }))
                                   }
-                                  className="px-2.5 py-1.5 bg-white border border-black/[0.08] rounded-lg"
+                                  className="px-2.5 py-1.5 bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-lg text-[var(--pf-ink)]"
                                 />
                                 <button
                                   type="button"
@@ -618,7 +636,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                                       'Submitted class assignment.'
                                     )
                                   }
-                                  className="px-4 py-1.5 bg-[#37003C] text-white font-semibold rounded-lg cursor-pointer"
+                                  className="px-4 py-1.5 bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] hover:bg-[var(--pf-accent-hover)] font-semibold rounded-lg transition-colors cursor-pointer"
                                 >
                                   Submit Work / Request Extension
                                 </button>
@@ -629,9 +647,9 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                       )}
 
                       {isStaff && (
-                        <div className="pt-2 border-t border-black/[0.06] space-y-2">
+                        <div className="pt-2 border-t border-[var(--pf-border)] space-y-2">
                           <div className="flex items-center justify-between">
-                            <span className="text-[#6E6E73]">
+                            <span className="text-[var(--pf-muted)]">
                               By {asg.teacherName} · {asg.submissionCount} submission(s)
                             </span>
                             <button
@@ -646,7 +664,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                                 setSubmissions(list);
                                 setActiveAssignId(asg.id);
                               }}
-                              className="font-semibold text-[#37003C] hover:underline cursor-pointer"
+                              className="font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
                             >
                               {activeAssignId === asg.id ? 'Hide Submissions' : 'Grade Submissions'}
                             </button>
@@ -655,18 +673,18 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                           {activeAssignId === asg.id && (
                             <div className="space-y-2">
                               {submissions.length === 0 ? (
-                                <p className="text-[#6E6E73]">No student submissions yet.</p>
+                                <p className="text-[var(--pf-muted)]">No student submissions yet.</p>
                               ) : (
                                 submissions.map((sub) => (
-                                  <div key={sub.id} className="p-3 rounded-xl bg-white border border-black/[0.06] space-y-2">
-                                    <div className="flex justify-between font-bold text-[#1D1D1F]">
+                                  <div key={sub.id} className="p-3 rounded-xl bg-[var(--pf-surface)] border border-[var(--pf-border)] space-y-2">
+                                    <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                                       <span>{sub.studentName}</span>
-                                      <span className="uppercase text-[#047857]">
+                                      <span className="uppercase text-[var(--pf-success)]">
                                         {sub.status}
                                         {sub.scorePct !== undefined ? ` · ${sub.scorePct}%` : ''}
                                       </span>
                                     </div>
-                                    <p className="text-[#1D1D1F]/80">{sub.submissionText}</p>
+                                    <p className="text-[var(--pf-ink)]/85">{sub.submissionText}</p>
                                     <div className="flex gap-2">
                                       <input
                                         type="number"
@@ -677,7 +695,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                                         onChange={(e) =>
                                           setGradeScores((prev) => ({ ...prev, [sub.id]: e.target.value }))
                                         }
-                                        className="w-20 px-2 py-1 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                                        className="w-20 px-2 py-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg text-[var(--pf-ink)]"
                                       />
                                       <input
                                         type="text"
@@ -686,7 +704,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                                         onChange={(e) =>
                                           setGradeNotes((prev) => ({ ...prev, [sub.id]: e.target.value }))
                                         }
-                                        className="flex-1 px-2.5 py-1 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                                        className="flex-1 px-2.5 py-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)]"
                                       />
                                       <button
                                         type="button"
@@ -701,7 +719,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                                           hapticSuccess();
                                           setNotice({ type: 'success', message: `Graded ${sub.studentName}'s submission.` });
                                         }}
-                                        className="px-3 py-1 bg-[#047857] text-white font-semibold rounded-lg cursor-pointer"
+                                        className="px-3 py-1 bg-[var(--pf-success)] text-white dark:text-[#0F1117] font-semibold rounded-lg cursor-pointer"
                                       >
                                         Save Grade
                                       </button>
@@ -727,19 +745,22 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
         <div className="space-y-6">
           <div className="grid lg:grid-cols-2 gap-6">
             {/* F61 Curriculum Outcome Coverage Tracker */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#047857]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[var(--pf-success)]" />
                 Curriculum Coverage Tracker ({bundle.equityInsights.curriculumCoveragePct}%)
               </h3>
               <div className="space-y-2 max-h-72 overflow-y-auto">
                 {bundle.outcomes.map((out) => (
-                  <div key={out.id} className="p-3 rounded-xl bg-[#F5F5F7] border border-black/[0.06] flex items-start justify-between gap-3 text-xs">
+                  <div
+                    key={out.id}
+                    className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex items-start justify-between gap-3 text-xs"
+                  >
                     <div>
-                      <span className="font-mono font-bold text-[#37003C]">
+                      <span className="font-mono font-bold text-[var(--pf-accent)]">
                         {out.outcomeCode} · {out.curriculum} · {out.subject}
                       </span>
-                      <p className="text-[#1D1D1F] mt-0.5">{out.description}</p>
+                      <p className="text-[var(--pf-ink)] mt-0.5">{out.description}</p>
                     </div>
                     {isStaff ? (
                       <button
@@ -755,14 +776,16 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                             'Updated curriculum outcome status.'
                           )
                         }
-                        className={`px-3 py-1.5 rounded-lg font-semibold shrink-0 cursor-pointer ${
-                          out.covered ? 'bg-[#047857] text-white' : 'bg-white border border-black/[0.1] text-[#1D1D1F]'
+                        className={`px-3 py-1.5 rounded-lg font-semibold shrink-0 cursor-pointer transition-colors ${
+                          out.covered
+                            ? 'bg-[var(--pf-success)] text-white dark:text-[#0F1117]'
+                            : 'bg-[var(--pf-surface)] border border-[var(--pf-border-strong)] text-[var(--pf-ink)] hover:bg-[var(--pf-border)]'
                         }`}
                       >
                         {out.covered ? 'Covered' : 'Mark Covered'}
                       </button>
                     ) : (
-                      <span className={out.covered ? 'text-[#047857] font-bold' : 'text-[#6E6E73]'}>
+                      <span className={out.covered ? 'text-[var(--pf-success)] font-bold' : 'text-[var(--pf-muted)]'}>
                         {out.covered ? 'Covered' : 'Upcoming'}
                       </span>
                     )}
@@ -772,9 +795,9 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
             </div>
 
             {/* F62 Lesson Authoring Studio (Versioned + Provenance) */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-[#37003C]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-[var(--pf-accent)]" />
                 Lesson Authoring &amp; Publishing ({bundle.lessons.length})
               </h3>
               {isStaff && (
@@ -797,7 +820,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                       setLesBody('');
                     });
                   }}
-                  className="space-y-2 pb-3 border-b border-black/[0.06]"
+                  className="space-y-2 pb-3 border-b border-[var(--pf-border)]"
                 >
                   <div className="grid grid-cols-2 gap-2">
                     <input
@@ -806,19 +829,19 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                       placeholder="Lesson title"
                       value={lesTitle}
                       onChange={(e) => setLesTitle(e.target.value)}
-                      className="px-3 py-1.5 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                      className={subtleInputClass}
                     />
                     <input
                       type="text"
                       required
                       value={lesSubject}
                       onChange={(e) => setLesSubject(e.target.value)}
-                      className="px-3 py-1.5 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                      className={subtleInputClass}
                     />
                     <select
                       value={lesStatus}
                       onChange={(e) => setLesStatus(e.target.value as 'draft' | 'published')}
-                      className="px-3 py-1.5 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                      className={subtleInputClass}
                     >
                       <option value="published">Published (Visible to Learners)</option>
                       <option value="draft">Draft (Educators Only)</option>
@@ -826,7 +849,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                     <select
                       value={lesOrigin}
                       onChange={(e) => setLesOrigin(e.target.value as 'educator_authored' | 'ai_assisted_reviewed')}
-                      className="px-3 py-1.5 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                      className={subtleInputClass}
                     >
                       <option value="educator_authored">Educator Authored</option>
                       <option value="ai_assisted_reviewed">AI-Assisted &amp; Educator Reviewed</option>
@@ -838,11 +861,11 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                     placeholder="Lesson plan objectives, examples & discussion questions..."
                     value={lesBody}
                     onChange={(e) => setLesBody(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                    className={`w-full ${subtleInputClass}`}
                   />
                   <button
                     type="submit"
-                    className="w-full py-2 bg-[#37003C] text-white text-xs font-semibold rounded-lg cursor-pointer"
+                    className="w-full py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-lg cursor-pointer transition-colors"
                   >
                     Save Lesson Version
                   </button>
@@ -851,17 +874,20 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
 
               <div className="space-y-2 max-h-56 overflow-y-auto">
                 {bundle.lessons.map((les) => (
-                  <div key={les.id} className="p-3 rounded-xl bg-[#F5F5F7] border border-black/[0.06] text-xs space-y-1">
-                    <div className="flex justify-between font-bold text-[#1D1D1F]">
+                  <div
+                    key={les.id}
+                    className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-1"
+                  >
+                    <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                       <span>
                         {les.title} (v{les.versionNumber})
                       </span>
-                      <span className="uppercase text-[#047857]">{les.status}</span>
+                      <span className="uppercase text-[var(--pf-success)]">{les.status}</span>
                     </div>
-                    <p className="text-[11px] text-[#37003C]">
+                    <p className="text-[11px] text-[var(--pf-accent)]">
                       {les.subject} · {les.sourceOrigin.replace(/_/g, ' ')} · By {les.authorName}
                     </p>
-                    <p className="text-[#1D1D1F]/80 line-clamp-2">{les.contentMarkdown}</p>
+                    <p className="text-[var(--pf-ink)]/80 line-clamp-2">{les.contentMarkdown}</p>
                   </div>
                 ))}
               </div>
@@ -871,24 +897,29 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
           {isStaff && (
             <div className="grid lg:grid-cols-2 gap-6">
               {/* F66 Class Knowledge Gap Dashboard */}
-              <div className="apple-card p-6 space-y-3">
-                <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                  <BarChart3 className="w-4 h-4 text-[#37003C]" />
+              <div className="pf-card p-6 space-y-3">
+                <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-[var(--pf-accent)]" />
                   Cohort Knowledge Gap Analytics ({bundle.classKnowledgeGaps.length})
                 </h3>
                 {bundle.classKnowledgeGaps.length === 0 ? (
-                  <p className="text-xs text-[#6E6E73]">Diagnostic coverage is evenly distributed across cohort topics.</p>
+                  <p className="text-xs text-[var(--pf-muted)]">
+                    Diagnostic coverage is evenly distributed across cohort topics.
+                  </p>
                 ) : (
                   <div className="space-y-2">
                     {bundle.classKnowledgeGaps.map((gap) => (
-                      <div key={gap.topicKey} className="p-3 rounded-xl bg-[#F5F5F7] text-xs flex justify-between items-center">
+                      <div
+                        key={gap.topicKey}
+                        className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs flex justify-between items-center"
+                      >
                         <div>
-                          <p className="font-bold text-[#1D1D1F]">{gap.topicTitle}</p>
-                          <p className="text-[#6E6E73]">
+                          <p className="font-bold text-[var(--pf-ink)]">{gap.topicTitle}</p>
+                          <p className="text-[var(--pf-muted)]">
                             {gap.subject} · {gap.studentsTested} tested · Avg calibration {gap.avgConfidenceAccuracyPct}%
                           </p>
                         </div>
-                        <span className="font-mono font-bold text-[#E90052]">{gap.gapCount} gap(s)</span>
+                        <span className="font-mono font-bold text-[var(--pf-danger)]">{gap.gapCount} gap(s)</span>
                       </div>
                     ))}
                   </div>
@@ -896,27 +927,32 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
               </div>
 
               {/* F19 Learning Difficulty Pattern Alerts */}
-              <div className="apple-card p-6 space-y-3">
-                <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <div className="pf-card p-6 space-y-3">
+                <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-[var(--pf-warning)]" />
                   Early Support Indicators ({bundle.difficultyAlerts.length})
                 </h3>
-                <p className="text-[11px] text-[#6E6E73]">
+                <p className="text-[11px] text-[var(--pf-muted)]">
                   Non-diagnostic support signals synthesized when multiple unresolved learning reflections cluster in a topic.
                 </p>
                 {bundle.difficultyAlerts.length === 0 ? (
-                  <p className="text-xs text-[#6E6E73]">No recurring difficulty clusters active right now.</p>
+                  <p className="text-xs text-[var(--pf-muted)]">No recurring difficulty clusters active right now.</p>
                 ) : (
                   <div className="space-y-2 max-h-64 overflow-y-auto">
                     {bundle.difficultyAlerts.map((al) => (
-                      <div key={al.id} className="p-3 rounded-xl bg-[#F5F5F7] border border-black/[0.06] text-xs space-y-1.5">
-                        <div className="flex justify-between font-bold text-[#1D1D1F]">
+                      <div
+                        key={al.id}
+                        className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-1.5"
+                      >
+                        <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                           <span>
                             {al.studentName} · {al.subject}
                           </span>
-                          <span className="uppercase text-[#37003C]">{al.interventionStatus.replace('_', ' ')}</span>
+                          <span className="uppercase text-[var(--pf-accent)]">
+                            {al.interventionStatus.replace('_', ' ')}
+                          </span>
                         </div>
-                        <p className="text-[#6E6E73]">{al.patternSummary}</p>
+                        <p className="text-[var(--pf-muted)]">{al.patternSummary}</p>
                         <div className="flex gap-2">
                           <input
                             type="text"
@@ -925,7 +961,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                             onChange={(e) =>
                               setAlertNotes((prev) => ({ ...prev, [al.id]: e.target.value }))
                             }
-                            className="flex-1 px-2.5 py-1 bg-white border border-black/[0.08] rounded-lg"
+                            className={`flex-1 px-2.5 py-1 ${surfaceInputClass}`}
                           />
                           <button
                             type="button"
@@ -939,7 +975,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                                 'Updated learner support action.'
                               )
                             }
-                            className="px-3 py-1 bg-[#047857] text-white font-semibold rounded-lg cursor-pointer"
+                            className="px-3 py-1 bg-[var(--pf-success)] text-white dark:text-[#0F1117] font-semibold rounded-lg cursor-pointer"
                           >
                             Mark Supported
                           </button>
@@ -959,27 +995,27 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
         <div className="space-y-6">
           {/* F60 Educational Equity Insights */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="apple-card p-5">
-              <p className="text-xs text-[#6E6E73]">Enrolled Cohort Learners</p>
-              <p className="text-2xl font-bold font-mono text-[#37003C] mt-1">
+            <div className="pf-card p-5">
+              <p className="text-xs text-[var(--pf-muted)]">Enrolled Cohort Learners</p>
+              <p className="text-2xl font-bold font-mono text-[var(--pf-accent)] mt-1">
                 {bundle.equityInsights.totalStudents}
               </p>
             </div>
-            <div className="apple-card p-5">
-              <p className="text-xs text-[#6E6E73]">Low-Bandwidth Users</p>
-              <p className="text-2xl font-bold font-mono text-[#047857] mt-1">
+            <div className="pf-card p-5">
+              <p className="text-xs text-[var(--pf-muted)]">Low-Bandwidth Users</p>
+              <p className="text-2xl font-bold font-mono text-[var(--pf-success)] mt-1">
                 {bundle.equityInsights.lowBandwidthAdoptionCount}
               </p>
             </div>
-            <div className="apple-card p-5">
-              <p className="text-xs text-[#6E6E73]">Unlogged Accommodations</p>
-              <p className="text-2xl font-bold font-mono text-[#E90052] mt-1">
+            <div className="pf-card p-5">
+              <p className="text-xs text-[var(--pf-muted)]">Unlogged Accommodations</p>
+              <p className="text-2xl font-bold font-mono text-[var(--pf-danger)] mt-1">
                 {bundle.equityInsights.missingAccommodationsCount}
               </p>
             </div>
-            <div className="apple-card p-5">
-              <p className="text-xs text-[#6E6E73]">Priority Gap Subjects</p>
-              <p className="text-xs font-bold text-[#1D1D1F] mt-2">
+            <div className="pf-card p-5">
+              <p className="text-xs text-[var(--pf-muted)]">Priority Gap Subjects</p>
+              <p className="text-xs font-bold text-[var(--pf-ink)] mt-2">
                 {bundle.equityInsights.resourceAvailabilityGapSubjects.join(', ') || 'Balanced'}
               </p>
             </div>
@@ -987,9 +1023,9 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
 
           <div className="grid lg:grid-cols-2 gap-6">
             {/* F68 School Resource Inventory & Reservations */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#37003C]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[var(--pf-accent)]" />
                 School Equipment &amp; Room Bookings ({bundle.schoolResources.length})
               </h3>
               <form
@@ -1006,7 +1042,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                     'Added shared school resource.'
                   ).then(() => setInvName(''));
                 }}
-                className="grid grid-cols-2 gap-2 pb-3 border-b border-black/[0.06]"
+                className="grid grid-cols-2 gap-2 pb-3 border-b border-[var(--pf-border)]"
               >
                 <input
                   type="text"
@@ -1014,14 +1050,14 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                   placeholder="Resource name"
                   value={invName}
                   onChange={(e) => setInvName(e.target.value)}
-                  className="px-3 py-1.5 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                  className={subtleInputClass}
                 />
                 <select
                   value={invCategory}
                   onChange={(e) =>
                     setInvCategory(e.target.value as 'lab_kit' | 'textbook_set' | 'device_cart' | 'library_room')
                   }
-                  className="px-3 py-1.5 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                  className={subtleInputClass}
                 >
                   <option value="lab_kit">Lab Kit</option>
                   <option value="textbook_set">Textbook Set</option>
@@ -1033,11 +1069,11 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                   min={1}
                   value={invQty}
                   onChange={(e) => setInvQty(e.target.value)}
-                  className="px-3 py-1.5 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                  className={subtleInputClass}
                 />
                 <button
                   type="submit"
-                  className="py-1.5 bg-[#37003C] text-white text-xs font-semibold rounded-lg cursor-pointer"
+                  className="py-1.5 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-lg cursor-pointer transition-colors"
                 >
                   Add Inventory Item
                 </button>
@@ -1045,10 +1081,13 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
 
               <div className="space-y-2 max-h-56 overflow-y-auto">
                 {bundle.schoolResources.map((res) => (
-                  <div key={res.id} className="p-3 rounded-xl bg-[#F5F5F7] text-xs flex items-center justify-between gap-2">
+                  <div
+                    key={res.id}
+                    className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs flex items-center justify-between gap-2"
+                  >
                     <div>
-                      <p className="font-bold text-[#1D1D1F]">{res.itemName}</p>
-                      <p className="text-[#6E6E73]">
+                      <p className="font-bold text-[var(--pf-ink)]">{res.itemName}</p>
+                      <p className="text-[var(--pf-muted)]">
                         {res.quantityAvailable}/{res.quantityTotal} available · {res.locationNote}
                       </p>
                     </div>
@@ -1060,7 +1099,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                           `Reserved ${res.itemName} for ${bookDate}.`
                         )
                       }
-                      className="px-3 py-1.5 bg-[#047857] text-white font-semibold rounded-lg cursor-pointer"
+                      className="px-3 py-1.5 bg-[var(--pf-success)] text-white dark:text-[#0F1117] font-semibold rounded-lg cursor-pointer"
                     >
                       Book
                     </button>
@@ -1071,9 +1110,9 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
 
             {/* F67 Teaching Experiments + F69 Programmes */}
             <div className="space-y-6">
-              <div className="apple-card p-6 space-y-3">
-                <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                  <FlaskConical className="w-4 h-4 text-[#047857]" />
+              <div className="pf-card p-6 space-y-3">
+                <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                  <FlaskConical className="w-4 h-4 text-[var(--pf-success)]" />
                   Teaching Strategy Experiments ({bundle.teachingExperiments.length})
                 </h3>
                 <form
@@ -1105,7 +1144,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                     placeholder="Pedagogy trial title"
                     value={expTitle}
                     onChange={(e) => setExpTitle(e.target.value)}
-                    className="col-span-2 px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                    className={`col-span-2 ${subtleInputClass}`}
                   />
                   <input
                     type="text"
@@ -1113,7 +1152,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                     placeholder="Hypothesis"
                     value={expHypothesis}
                     onChange={(e) => setExpHypothesis(e.target.value)}
-                    className="px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                    className={subtleInputClass}
                   />
                   <input
                     type="text"
@@ -1121,7 +1160,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                     placeholder="Teaching strategy"
                     value={expStrategy}
                     onChange={(e) => setExpStrategy(e.target.value)}
-                    className="px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                    className={subtleInputClass}
                   />
                   <input
                     type="text"
@@ -1129,7 +1168,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                     placeholder="Cohort observation"
                     value={expObservation}
                     onChange={(e) => setExpObservation(e.target.value)}
-                    className="px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                    className={subtleInputClass}
                   />
                   <input
                     type="text"
@@ -1137,20 +1176,20 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                     placeholder="Confounding factors"
                     value={expConfounders}
                     onChange={(e) => setExpConfounders(e.target.value)}
-                    className="px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                    className={subtleInputClass}
                   />
                   <button
                     type="submit"
-                    className="col-span-2 py-2 bg-[#37003C] text-white font-semibold rounded-lg cursor-pointer"
+                    className="col-span-2 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] font-semibold rounded-lg cursor-pointer transition-colors"
                   >
                     Record Pedagogy Trial
                   </button>
                 </form>
               </div>
 
-              <div className="apple-card p-6 space-y-3">
-                <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                  <Scale className="w-4 h-4 text-[#37003C]" />
+              <div className="pf-card p-6 space-y-3">
+                <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                  <Scale className="w-4 h-4 text-[var(--pf-accent)]" />
                   Institutional Programmes Evaluation ({bundle.programmes.length})
                 </h3>
                 {mode === 'admin' && (
@@ -1180,14 +1219,14 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                       placeholder="Programme name"
                       value={progName}
                       onChange={(e) => setProgName(e.target.value)}
-                      className="px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                      className={subtleInputClass}
                     />
                     <input
                       type="number"
                       min={1}
                       value={progCount}
                       onChange={(e) => setProgCount(e.target.value)}
-                      className="px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                      className={subtleInputClass}
                     />
                     <input
                       type="text"
@@ -1195,7 +1234,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                       placeholder="Objective"
                       value={progObj}
                       onChange={(e) => setProgObj(e.target.value)}
-                      className="col-span-2 px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                      className={`col-span-2 ${subtleInputClass}`}
                     />
                     <input
                       type="text"
@@ -1203,11 +1242,11 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                       placeholder="Measured outcome summary"
                       value={progOutcome}
                       onChange={(e) => setProgOutcome(e.target.value)}
-                      className="col-span-2 px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                      className={`col-span-2 ${subtleInputClass}`}
                     />
                     <button
                       type="submit"
-                      className="col-span-2 py-2 bg-[#047857] text-white font-semibold rounded-lg cursor-pointer"
+                      className="col-span-2 py-2 bg-[var(--pf-success)] text-white dark:text-[#0F1117] font-semibold rounded-lg cursor-pointer"
                     >
                       Save Programme Outcome
                     </button>
@@ -1215,11 +1254,14 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                 )}
                 <div className="space-y-2 max-h-40 overflow-y-auto">
                   {bundle.programmes.map((p) => (
-                    <div key={p.id} className="p-2.5 rounded-xl bg-[#F5F5F7] text-xs">
-                      <p className="font-bold text-[#1D1D1F]">
+                    <div
+                      key={p.id}
+                      className="p-2.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs"
+                    >
+                      <p className="font-bold text-[var(--pf-ink)]">
                         {p.programmeName} ({p.participantsCount} learners)
                       </p>
-                      <p className="text-[#6E6E73]">{p.outcomeSummary}</p>
+                      <p className="text-[var(--pf-muted)]">{p.outcomeSummary}</p>
                     </div>
                   ))}
                 </div>
@@ -1229,9 +1271,9 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
 
           <div className="grid lg:grid-cols-2 gap-6">
             {/* F70 Educator CPD Log */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Award className="w-4 h-4 text-[#047857]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Award className="w-4 h-4 text-[var(--pf-success)]" />
                 Teacher Professional Development (CPD) Log ({bundle.cpdRecords.length})
               </h3>
               <form
@@ -1251,7 +1293,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                     setCpdNotes('');
                   });
                 }}
-                className="grid grid-cols-3 gap-2 text-xs pb-3 border-b border-black/[0.06]"
+                className="grid grid-cols-3 gap-2 text-xs pb-3 border-b border-[var(--pf-border)]"
               >
                 <input
                   type="text"
@@ -1259,7 +1301,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                   placeholder="Workshop or micro-credential"
                   value={cpdTitle}
                   onChange={(e) => setCpdTitle(e.target.value)}
-                  className="col-span-2 px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                  className={`col-span-2 ${subtleInputClass}`}
                 />
                 <input
                   type="number"
@@ -1267,7 +1309,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                   min="0.5"
                   value={cpdHours}
                   onChange={(e) => setCpdHours(e.target.value)}
-                  className="px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                  className={subtleInputClass}
                 />
                 <input
                   type="text"
@@ -1275,23 +1317,26 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                   placeholder="Classroom application reflection"
                   value={cpdNotes}
                   onChange={(e) => setCpdNotes(e.target.value)}
-                  className="col-span-2 px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                  className={`col-span-2 ${subtleInputClass}`}
                 />
                 <button
                   type="submit"
-                  className="py-1.5 bg-[#37003C] text-white font-semibold rounded-lg cursor-pointer"
+                  className="py-1.5 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] font-semibold rounded-lg cursor-pointer transition-colors"
                 >
                   Log CPD
                 </button>
               </form>
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {bundle.cpdRecords.map((cpd) => (
-                  <div key={cpd.id} className="p-3 rounded-xl bg-[#F5F5F7] text-xs flex justify-between items-center gap-2">
+                  <div
+                    key={cpd.id}
+                    className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs flex justify-between items-center gap-2"
+                  >
                     <div>
-                      <p className="font-bold text-[#1D1D1F]">
+                      <p className="font-bold text-[var(--pf-ink)]">
                         {cpd.workshopTitle} ({cpd.hoursCompleted} hrs)
                       </p>
-                      <p className="text-[#6E6E73]">
+                      <p className="text-[var(--pf-muted)]">
                         {cpd.teacherName} · {cpd.completedDate} · {cpd.verifiedByAdmin ? 'Admin Verified' : 'Pending Verification'}
                       </p>
                     </div>
@@ -1301,7 +1346,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                         onClick={() =>
                           void runMutation(() => verifyTeacherCpd(cpd.id), 'Verified educator CPD.')
                         }
-                        className="px-3 py-1.5 bg-[#047857] text-white font-semibold rounded-lg cursor-pointer"
+                        className="px-3 py-1.5 bg-[var(--pf-success)] text-white dark:text-[#0F1117] font-semibold rounded-lg cursor-pointer"
                       >
                         Verify
                       </button>
@@ -1312,9 +1357,9 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
             </div>
 
             {/* F91 Educator Content Marketplace Sharing */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <ShoppingBag className="w-4 h-4 text-[#37003C]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <ShoppingBag className="w-4 h-4 text-[var(--pf-accent)]" />
                 Educator Resource Marketplace ({marketplace.length} approved)
               </h3>
               <form
@@ -1335,7 +1380,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                     setNotice({ type: 'error', message: err instanceof Error ? err.message : 'Submission failed.' });
                   }
                 }}
-                className="grid grid-cols-2 gap-2 text-xs pb-3 border-b border-black/[0.06]"
+                className="grid grid-cols-2 gap-2 text-xs pb-3 border-b border-[var(--pf-border)]"
               >
                 <input
                   type="text"
@@ -1343,7 +1388,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                   placeholder="Curriculum resource pack title"
                   value={mktTitle}
                   onChange={(e) => setMktTitle(e.target.value)}
-                  className="col-span-2 px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                  className={`col-span-2 ${subtleInputClass}`}
                 />
                 <select
                   value={mktLicense}
@@ -1352,7 +1397,7 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                       e.target.value as 'open_educational_resource' | 'institutional_share' | 'commercial_pending_gateway'
                     )
                   }
-                  className="px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                  className={subtleInputClass}
                 >
                   <option value="open_educational_resource">Open OER (KES 0 Free)</option>
                   <option value="institutional_share">Institutional Share</option>
@@ -1364,25 +1409,28 @@ export const ClassroomInstitutionalPanel: React.FC<ClassroomInstitutionalPanelPr
                   value={mktPrice}
                   onChange={(e) => setMktPrice(e.target.value)}
                   placeholder="KES price"
-                  className="px-3 py-1.5 bg-[#F5F5F7] border border-black/[0.08] rounded-lg"
+                  className={subtleInputClass}
                 />
                 <button
                   type="submit"
-                  className="col-span-2 py-2 bg-[#37003C] text-white font-semibold rounded-lg cursor-pointer"
+                  className="col-span-2 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] font-semibold rounded-lg cursor-pointer transition-colors"
                 >
                   Submit Resource to Marketplace Moderation
                 </button>
               </form>
               <div className="space-y-2 max-h-40 overflow-y-auto">
                 {marketplace.map((m) => (
-                  <div key={m.id} className="p-2.5 rounded-xl bg-[#F5F5F7] text-xs flex justify-between">
+                  <div
+                    key={m.id}
+                    className="p-2.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs flex justify-between"
+                  >
                     <div>
-                      <p className="font-bold text-[#1D1D1F]">{m.title}</p>
-                      <p className="text-[#6E6E73]">
+                      <p className="font-bold text-[var(--pf-ink)]">{m.title}</p>
+                      <p className="text-[var(--pf-muted)]">
                         {m.authorName} · {m.licenseType.replace(/_/g, ' ')} · {m.versionTag}
                       </p>
                     </div>
-                    <span className="font-mono font-bold text-[#047857]">
+                    <span className="font-mono font-bold text-[var(--pf-success)]">
                       {m.priceKes === 0 ? 'Free OER' : `KES ${m.priceKes}`}
                     </span>
                   </div>

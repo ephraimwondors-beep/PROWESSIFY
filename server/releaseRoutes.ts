@@ -555,7 +555,7 @@ export function scanDiskArtifacts(): DiskArtifactDiagnostic[] {
   return [
     {
       platform: "android",
-      relativePath: "server/downloads/Prowessify.apk",
+      relativePath: path.relative(ROOT_DIR, apkPath).replace(/\\/g, "/"),
       filename: manifest.android.filename,
       exists: apk.exists,
       verified: apk.verified,
@@ -569,7 +569,7 @@ export function scanDiskArtifacts(): DiskArtifactDiagnostic[] {
     },
     {
       platform: "windows",
-      relativePath: "server/downloads/Prowessify-Windows.exe",
+      relativePath: path.relative(ROOT_DIR, exePath).replace(/\\/g, "/"),
       filename: manifest.windows.filename,
       exists: exe.exists,
       verified: exe.verified,

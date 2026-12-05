@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -249,18 +249,18 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   const [fbRating, setFbRating] = useState(4);
   const [fbSummary, setFbSummary] = useState('');
 
-  const showError = (err: unknown, fallback: string) => {
+  const showError = useCallback((err: unknown, fallback: string) => {
     setWorkspaceNotice({
       type: 'error',
       message: err instanceof Error && err.message ? err.message : fallback,
     });
-  };
+  }, []);
 
-  const showSuccess = (message: string) => {
+  const showSuccess = useCallback((message: string) => {
     setWorkspaceNotice({ type: 'success', message });
-  };
+  }, []);
 
-  const loadBundle = async () => {
+  const loadBundle = useCallback(async () => {
     setLoadingBundle(true);
     try {
       const bundle = await fetchStudentBundle(student.id);
@@ -282,10 +282,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
     } finally {
       setLoadingBundle(false);
     }
-  };
+  }, [student.id, showError]);
 
   useEffect(() => {
-    loadBundle();
+    void loadBundle();
     fetchCommunityEquityBundle(student.id)
       .then((ce) => {
         if (typeof window !== 'undefined' && ce.accessibilityPrefs) {
@@ -295,13 +295,24 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       .catch(() => {
         // non-blocking a11y sync
       });
+  }, [student.id, loadBundle]);
+
+  useEffect(() => {
     setEditCurriculum(student.curriculum);
     setEditLearningStyle(student.learningStyle);
     setEditBio(student.bio || '');
     setEditInterests(student.interests.join(', '));
     setEditTalents(student.talents.join(', '));
     setEditA11yNeeds((student.accessibilityNeeds || []).join(', '));
-  }, [student.id]);
+  }, [
+    student.id,
+    student.curriculum,
+    student.learningStyle,
+    student.bio,
+    student.interests,
+    student.talents,
+    student.accessibilityNeeds,
+  ]);
 
   useEffect(() => {
     if (!showTranscriptModal) {
@@ -746,11 +757,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   return (
     <>
       <div className="space-y-6 transcript-hide-on-print">
-      {/* Premier League Deep Plum Student Identity Hero */}
-      <div className="pl-hero-surface p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-lg no-print">
+      {/* Student Identity Hero */}
+      <div className="pf-hero-surface p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-lg no-print">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-xs text-white/75">
-            <span className="font-bold text-[#00FF85]">{student.curriculum}</span>
+            <span className="font-bold text-emerald-300">{student.curriculum}</span>
             <span aria-hidden="true">·</span>
             <span>{student.gradeLevel}</span>
             <span aria-hidden="true">·</span>
@@ -759,7 +770,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <span>{student.institutionName || 'Independent Learner'}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white">{student.fullName}</h1>
-          <p className="text-sm text-white/78 max-w-2xl">
+          <p className="text-sm text-white/80 max-w-2xl">
             {student.bio || 'Holistic student development portfolio and progress record.'}
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-white/75">
@@ -768,14 +779,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={copyLinkCode}
-                className="font-mono font-bold text-white hover:text-[#00FF85] inline-flex items-center gap-1 cursor-pointer"
+                className="font-mono font-bold text-white hover:text-emerald-300 inline-flex items-center gap-1 cursor-pointer"
               >
                 {student.linkCode || 'REVOKED'}
                 {student.linkCode && <Copy className="w-3 h-3" />}
-                {copiedCode && <span className="text-[#00FF85] ml-1">Copied</span>}
+                {copiedCode && <span className="text-emerald-300 ml-1">Copied</span>}
               </button>
               {student.linkCodeExpiresAt && student.linkCode && (
-                <span className="text-[11px] text-white/55">
+                <span className="text-[11px] text-white/60">
                   (exp {new Date(student.linkCodeExpiresAt).toLocaleDateString()})
                 </span>
               )}
@@ -822,7 +833,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           setLinkActionBusy(false);
                         }
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#E90052]/25 hover:bg-[#E90052]/40 text-[11px] text-[#FFB3CA] cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 text-[11px] text-rose-200 cursor-pointer disabled:opacity-50"
                       title="Revoke active Link Codes so no new guardians/teachers can link until rotated"
                     >
                       <Ban className="w-2.5 h-2.5" />
@@ -838,7 +849,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={copyParentInvite}
-                  className="text-white/90 hover:text-[#00FF85] inline-flex items-center gap-1 cursor-pointer font-medium"
+                  className="text-white/90 hover:text-emerald-300 inline-flex items-center gap-1 cursor-pointer font-medium"
                 >
                   <Share2 className="w-3 h-3" />
                   {copiedInvite ? 'Parent Invite Copied' : 'Copy Parent Invite'}
@@ -849,8 +860,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <span
               className={
                 student.parentalConsentVerified
-                  ? 'text-[#00FF85] font-semibold'
-                  : 'text-amber-300 font-semibold'
+                  ? 'text-emerald-300 font-semibold'
+                  : 'text-amber-200 font-semibold'
               }
             >
               {student.parentalConsentVerified
@@ -873,7 +884,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     showError(err, 'Unable to update parental consent.');
                   }
                 }}
-                className="text-[#00FF85] underline cursor-pointer"
+                className="text-emerald-300 underline cursor-pointer"
               >
                 {student.parentalConsentVerified ? 'Withdraw Consent' : 'Grant Consent'}
               </button>
@@ -883,8 +894,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
           <div className="px-4 py-2.5 rounded-2xl bg-white/10 border border-white/15">
-            <p className="text-[11px] uppercase tracking-wider text-white/65">Potential Index</p>
-            <p className="text-xl font-bold font-mono tabular-nums text-[#00FF85]">
+            <p className="text-[11px] uppercase tracking-wider text-white/70">Potential Index</p>
+            <p className="text-xl font-bold font-mono tabular-nums text-emerald-300">
               {metrics.overallHolisticIndex}/100
             </p>
           </div>
@@ -896,7 +907,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 hapticSelection();
                 setEditingProfile((v) => !v);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] text-xs font-semibold text-white bg-white/10 border border-white/20 rounded-xl hover:bg-white/18 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] text-xs font-semibold text-white bg-white/10 border border-white/20 rounded-xl hover:bg-white/20 cursor-pointer whitespace-nowrap"
             >
               <Edit3 className="w-3.5 h-3.5" />
               Edit Profile
@@ -908,10 +919,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             disabled={runningAi}
             title={
               student.parentalConsentVerified
-                ? 'Run server-side Gemini holistic analysis'
+                ? 'Run server-side Prowessify holistic analysis'
                 : 'Requires guardian parental consent before running external AI profiling'
             }
-            className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] bg-white text-[#1E1B4B] text-xs font-bold rounded-xl hover:bg-white/90 disabled:opacity-60 cursor-pointer whitespace-nowrap"
           >
             <Sparkles className="w-4 h-4" />
             {runningAi ? 'Running AI Engine...' : t(language, 'runAiAnalysis')}
@@ -923,8 +934,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         <div
           className={`p-4 rounded-2xl text-sm flex items-center justify-between gap-3 no-print ${
             workspaceNotice.type === 'error'
-              ? 'bg-[#E90052]/10 border border-[#E90052]/25 text-[#A6003A]'
-              : 'bg-[#047857]/10 border border-[#047857]/25 text-[#047857]'
+              ? 'bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 text-[var(--pf-danger)]'
+              : 'bg-[var(--pf-success-soft)] border border-[var(--pf-success)]/25 text-[var(--pf-success)]'
           }`}
         >
           <span>{workspaceNotice.message}</span>
@@ -939,26 +950,26 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       )}
 
       {aiError && (
-        <div className="p-4 bg-[#E90052]/10 border border-[#E90052]/25 rounded-2xl text-sm text-[#A6003A]">
+        <div className="p-4 bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 rounded-2xl text-sm text-[var(--pf-danger)]">
           {aiError}
         </div>
       )}
 
       {/* Profile Editor Drawer */}
       {editingProfile && (
-        <form onSubmit={handleSaveProfile} className="apple-card p-6 space-y-4 no-print">
-          <h3 className="text-sm font-bold text-[#1D1D1F]">
+        <form onSubmit={handleSaveProfile} className="pf-card p-6 space-y-4 no-print">
+          <h3 className="text-sm font-bold text-[var(--pf-ink)]">
             Update Holistic Profile &amp; Accommodations
           </h3>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                 Curriculum System
               </label>
               <select
                 value={editCurriculum}
                 onChange={(e) => setEditCurriculum(e.target.value as CurriculumSystem)}
-                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
               >
                 <option value="CBC">CBC</option>
                 <option value="8-4-4">8-4-4</option>
@@ -968,13 +979,13 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                 Learning Style
               </label>
               <select
                 value={editLearningStyle}
                 onChange={(e) => setEditLearningStyle(e.target.value as LearningStyleType)}
-                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
               >
                 <option value="Visual-Spatial">Visual-Spatial</option>
                 <option value="Kinesthetic-Practical">Kinesthetic-Practical</option>
@@ -983,7 +994,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                 Learning Support / Accessibility Needs
               </label>
               <input
@@ -991,50 +1002,50 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 value={editA11yNeeds}
                 onChange={(e) => setEditA11yNeeds(e.target.value)}
                 placeholder="e.g., Extended Exam Time, Audio Notes"
-                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Interests</label>
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">Interests</label>
               <input
                 type="text"
                 value={editInterests}
                 onChange={(e) => setEditInterests(e.target.value)}
-                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                 Talents &amp; Demonstrated Strengths
               </label>
               <input
                 type="text"
                 value={editTalents}
                 onChange={(e) => setEditTalents(e.target.value)}
-                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Personal Bio</label>
+            <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">Personal Bio</label>
             <textarea
               rows={2}
               value={editBio}
               onChange={(e) => setEditBio(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+              className="w-full px-3.5 py-2.5 text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
             />
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setEditingProfile(false)}
-              className="px-4 py-2 min-h-[44px] text-xs font-semibold text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
+              className="px-4 py-2 min-h-[44px] text-xs font-semibold text-[var(--pf-muted)] hover:text-[var(--pf-ink)] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-5 py-2 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer"
+              className="px-5 py-2 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
             >
               Save Changes
             </button>
@@ -1042,8 +1053,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         </form>
       )}
 
-      {/* Apple Segmented Workspace Tab Strip */}
-      <div className="flex items-center gap-1 p-1.5 bg-black/[0.05] rounded-2xl overflow-x-auto no-print">
+      {/* Segmented Workspace Tab Strip */}
+      <div className="flex items-center gap-1 p-1.5 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-2xl overflow-x-auto no-print">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -1052,10 +1063,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               hapticNav();
               setActiveTab(tab.id);
             }}
-            className={`px-4 py-2.5 min-h-[42px] text-xs font-semibold rounded-xl transition-all ease-apple whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-4 py-2.5 min-h-[42px] text-xs font-semibold rounded-xl transition-all duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === tab.id
-                ? 'bg-white text-[#37003C] shadow-sm'
-                : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
             }`}
           >
             {tab.label}
@@ -1064,7 +1075,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       </div>
 
       {loadingBundle ? (
-        <div className="apple-card p-12 text-center text-sm text-[#6E6E73]">
+        <div className="pf-card p-12 text-center text-sm text-[var(--pf-muted)]">
           Loading longitudinal development data...
         </div>
       ) : (
@@ -1073,12 +1084,12 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           {activeTab === 'overview' && (
             <div className="space-y-6">
               {academics.length === 0 && (isOwner || isTeacher) && (
-                <div className="apple-card p-6 bg-gradient-to-r from-[#37003C]/[0.04] to-[#00FF85]/[0.08] border border-[#37003C]/15 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="pf-card p-6 bg-[var(--pf-accent-soft)] border border-[var(--pf-border-strong)] flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <h3 className="text-base font-bold text-[#1D1D1F]">
+                    <h3 className="text-base font-bold text-[var(--pf-ink)]">
                       Ready to populate your holistic profile?
                     </h3>
-                    <p className="text-xs text-[#6E6E73] max-w-xl">
+                    <p className="text-xs text-[var(--pf-muted)] max-w-xl">
                       Log your first academic assessment or load a realistic starter baseline (4 subject records, 2 activities, 1 portfolio artifact, and 1 personal goal) to preview the analytics and AI report immediately.
                     </p>
                   </div>
@@ -1086,7 +1097,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveTab('academics')}
-                      className="px-4 py-2.5 min-h-[42px] text-xs font-semibold bg-white border border-black/[0.08] rounded-xl text-[#1D1D1F] hover:bg-[#F5F5F7] cursor-pointer whitespace-nowrap"
+                      className="px-4 py-2.5 min-h-[42px] text-xs font-semibold bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] hover:bg-[var(--pf-surface-subtle)] cursor-pointer whitespace-nowrap"
                     >
                       Log First Assessment
                     </button>
@@ -1094,9 +1105,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       type="button"
                       disabled={loadingStarter}
                       onClick={handlePopulateStarterSample}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 cursor-pointer whitespace-nowrap"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-[#00FF85]" />
+                      <Sparkles className="w-3.5 h-3.5" />
                       {loadingStarter ? 'Loading Baseline...' : 'Load Example Baseline'}
                     </button>
                   </div>
@@ -1110,81 +1121,81 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     hapticNav();
                     setShowTranscriptModal(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold bg-[#37003C] text-white rounded-xl hover:bg-[#240028] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                 >
-                  <FileText className="w-3.5 h-3.5 text-[#00FF85]" />
+                  <FileText className="w-3.5 h-3.5" />
                   Official Transcript
                 </button>
                 <button
                   type="button"
                   disabled={generatingPdf}
                   onClick={handleDownloadPdfReport}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold bg-[#047857] text-white rounded-xl hover:bg-[#065F46] disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold bg-[var(--pf-success)] text-white rounded-xl hover:opacity-90 disabled:opacity-60 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 text-[#00FF85]" />
+                  <Download className="w-3.5 h-3.5" />
                   {generatingPdf ? 'Generating PDF...' : 'Download Report'}
                 </button>
                 <button
                   type="button"
                   onClick={handleExportCsv}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold bg-white border border-black/[0.08] rounded-xl text-[#1D1D1F] hover:bg-[#F5F5F7] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] hover:bg-[var(--pf-surface-subtle)] cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 text-[#37003C]" />
+                  <Download className="w-3.5 h-3.5 text-[var(--pf-accent)]" />
                   Export Record CSV
                 </button>
               </div>
 
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-                <div className="apple-card p-5">
-                  <p className="text-xs font-medium text-[#6E6E73]">{t(language, 'holisticIndex')}</p>
-                  <p className="text-2xl font-bold font-mono tabular-nums text-[#37003C] mt-1">
+                <div className="pf-card p-5">
+                  <p className="text-xs font-medium text-[var(--pf-muted)]">{t(language, 'holisticIndex')}</p>
+                  <p className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-accent)] mt-1">
                     {metrics.overallHolisticIndex}/100
                   </p>
                 </div>
-                <div className="apple-card p-5">
-                  <p className="text-xs font-medium text-[#6E6E73]">{t(language, 'academicAvg')}</p>
-                  <p className="text-2xl font-bold font-mono tabular-nums text-[#1D1D1F] mt-1">
+                <div className="pf-card p-5">
+                  <p className="text-xs font-medium text-[var(--pf-muted)]">{t(language, 'academicAvg')}</p>
+                  <p className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-ink)] mt-1">
                     {metrics.academicAverage}%
                   </p>
                 </div>
-                <div className="apple-card p-5">
-                  <p className="text-xs font-medium text-[#6E6E73]">{t(language, 'practicalCreative')}</p>
-                  <p className="text-2xl font-bold font-mono tabular-nums text-[#1D1D1F] mt-1">
+                <div className="pf-card p-5">
+                  <p className="text-xs font-medium text-[var(--pf-muted)]">{t(language, 'practicalCreative')}</p>
+                  <p className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-ink)] mt-1">
                     {metrics.practicalCreativeScore}/100
                   </p>
                 </div>
-                <div className="apple-card p-5">
-                  <p className="text-xs font-medium text-[#6E6E73]">{t(language, 'leadershipScore')}</p>
-                  <p className="text-2xl font-bold font-mono tabular-nums text-[#1D1D1F] mt-1">
+                <div className="pf-card p-5">
+                  <p className="text-xs font-medium text-[var(--pf-muted)]">{t(language, 'leadershipScore')}</p>
+                  <p className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-ink)] mt-1">
                     {metrics.leadershipSocialScore}/100
                   </p>
                 </div>
-                <div className="apple-card p-5 col-span-2 lg:col-span-1">
-                  <p className="text-xs font-medium text-[#6E6E73]">Development XP</p>
-                  <p className="text-2xl font-bold font-mono tabular-nums text-[#047857] mt-1">
+                <div className="pf-card p-5 col-span-2 lg:col-span-1">
+                  <p className="text-xs font-medium text-[var(--pf-muted)]">Development XP</p>
+                  <p className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-success)] mt-1">
                     {metrics.computedXp} XP
                   </p>
                 </div>
               </div>
 
               {/* Holistic Scoring Transparency & Evidence Confidence */}
-              <div className="apple-card p-5 space-y-3">
+              <div className="pf-card p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                    <span className="font-bold text-[#1D1D1F]">Evidence Confidence:</span>
+                    <span className="font-bold text-[var(--pf-ink)]">Evidence Confidence:</span>
                     <span
                       className={`px-2.5 py-0.5 rounded-full font-semibold ${
                         metrics.confidenceLevel === 'High'
-                          ? 'bg-[#047857]/12 text-[#047857]'
+                          ? 'bg-[var(--pf-success-soft)] text-[var(--pf-success)]'
                           : metrics.confidenceLevel === 'Moderate'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-[#E90052]/10 text-[#A6003A]'
+                            ? 'bg-[var(--pf-warning-soft)] text-[var(--pf-warning)]'
+                            : 'bg-[var(--pf-danger-soft)] text-[var(--pf-danger)]'
                       }`}
                     >
                       {metrics.confidenceLevel} ({metrics.dataCompletenessPct}% coverage)
                     </span>
                     {metrics.missingDimensions.length > 0 && (
-                      <span className="text-[#6E6E73]">
+                      <span className="text-[var(--pf-muted)]">
                         Missing: {metrics.missingDimensions.join(', ')}
                       </span>
                     )}
@@ -1195,7 +1206,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       hapticSelection();
                       setShowMethodology((v) => !v);
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#37003C] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
                   >
                     How Holistic Index Is Calculated
                     {showMethodology ? (
@@ -1207,30 +1218,30 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 </div>
 
                 {showMethodology && (
-                  <div className="pt-3 border-t border-black/[0.06] space-y-3">
-                    <p className="text-xs text-[#6E6E73] leading-relaxed">
+                  <div className="pt-3 border-t border-[var(--pf-border)] space-y-3">
+                    <p className="text-xs text-[var(--pf-muted)] leading-relaxed">
                       {metrics.methodologySummary}
                     </p>
                     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                       {metrics.metricBreakdowns.map((b) => (
                         <div
                           key={b.key}
-                          className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-1.5"
+                          className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] space-y-1.5"
                         >
                           <div className="flex items-center justify-between text-xs">
-                            <span className="font-bold text-[#1D1D1F]">{b.label}</span>
-                            <span className="font-mono font-bold text-[#37003C]">
+                            <span className="font-bold text-[var(--pf-ink)]">{b.label}</span>
+                            <span className="font-mono font-bold text-[var(--pf-accent)]">
                               {b.score}/100 ({b.weightPct}%)
                             </span>
                           </div>
                           <p
                             className={`text-[11px] font-semibold ${
-                              b.hasDirectEvidence ? 'text-[#047857]' : 'text-amber-700'
+                              b.hasDirectEvidence ? 'text-[var(--pf-success)]' : 'text-[var(--pf-warning)]'
                             }`}
                           >
                             {b.statusLabel}
                           </p>
-                          <p className="text-[11px] text-[#6E6E73] leading-relaxed">
+                          <p className="text-[11px] text-[var(--pf-muted)] leading-relaxed">
                             {b.formulaNote}
                           </p>
                         </div>
@@ -1241,34 +1252,34 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </div>
 
               <div className="grid lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-5 apple-card p-6 space-y-4">
-                  <h3 className="text-base font-bold text-[#1D1D1F]">
+                <div className="lg:col-span-5 pf-card p-6 space-y-4">
+                  <h3 className="text-base font-bold text-[var(--pf-ink)]">
                     Multidimensional Potential Profile
                   </h3>
                   <HolisticRadarChart axes={radarAxes} primaryLabel={student.fullName.split(' ')[0]} />
                 </div>
 
-                <div className="lg:col-span-7 apple-card p-6 space-y-4">
+                <div className="lg:col-span-7 pf-card p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-base font-bold text-[#1D1D1F]">Academic Trends</h3>
-                      <p className="text-xs text-[#6E6E73]">
+                      <h3 className="text-base font-bold text-[var(--pf-ink)]">Academic Trends</h3>
+                      <p className="text-xs text-[var(--pf-muted)]">
                         Grade progression across assessments and terms
                       </p>
                     </div>
-                    <span className="text-xs text-[#6E6E73] font-mono tabular-nums">
+                    <span className="text-xs text-[var(--pf-muted)] font-mono tabular-nums">
                       {academics.length} assessments
                     </span>
                   </div>
                   <AcademicTrendsChart academics={academics} termSeries={metrics.termSeries} />
                   {metrics.anomalies.length > 0 && (
-                    <div className="p-4 rounded-2xl bg-[#E90052]/8 border border-[#E90052]/25 space-y-1">
-                      <p className="text-xs font-semibold text-[#A6003A] flex items-center gap-1.5">
-                        <AlertTriangle className="w-4 h-4 text-[#E90052]" />
+                    <div className="p-4 rounded-2xl bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 space-y-1">
+                      <p className="text-xs font-semibold text-[var(--pf-danger)] flex items-center gap-1.5">
+                        <AlertTriangle className="w-4 h-4 text-[var(--pf-danger)]" />
                         Performance Shift Detected
                       </p>
                       {metrics.anomalies.map((anom, i) => (
-                        <p key={i} className="text-xs text-[#1D1D1F]">
+                        <p key={i} className="text-xs text-[var(--pf-ink)]">
                           {anom}
                         </p>
                       ))}
@@ -1278,25 +1289,25 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </div>
 
               <div className="grid lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-6 apple-card p-6 space-y-4">
-                  <h3 className="text-base font-bold text-[#1D1D1F]">
+                <div className="lg:col-span-6 pf-card p-6 space-y-4">
+                  <h3 className="text-base font-bold text-[var(--pf-ink)]">
                     Subject Mastery &amp; Support Needs
                   </h3>
                   <SubjectBreakdownBars subjects={metrics.subjectSummaries} />
                 </div>
 
-                <div className="lg:col-span-6 apple-card p-6 space-y-5">
+                <div className="lg:col-span-6 pf-card p-6 space-y-5">
                   <div>
-                    <h3 className="text-base font-bold text-[#1D1D1F]">Strengths &amp; Growth Areas</h3>
+                    <h3 className="text-base font-bold text-[var(--pf-ink)]">Strengths &amp; Growth Areas</h3>
                     <div className="grid sm:grid-cols-2 gap-4 mt-3">
                       <div>
-                        <p className="text-xs font-semibold text-[#047857] mb-1.5">
+                        <p className="text-xs font-semibold text-[var(--pf-success)] mb-1.5">
                           Identified Strengths
                         </p>
                         {metrics.topStrengths.length === 0 ? (
-                          <p className="text-xs text-[#6E6E73]">Add records to surface strengths.</p>
+                          <p className="text-xs text-[var(--pf-muted)]">Add records to surface strengths.</p>
                         ) : (
-                          <ul className="space-y-1 text-xs text-[#1D1D1F]">
+                          <ul className="space-y-1 text-xs text-[var(--pf-ink)]">
                             {metrics.topStrengths.map((s) => (
                               <li key={s}>· {s}</li>
                             ))}
@@ -1304,13 +1315,13 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         )}
                       </div>
                       <div>
-                        <p className="text-xs font-semibold text-[#E90052] mb-1.5">
+                        <p className="text-xs font-semibold text-[var(--pf-danger)] mb-1.5">
                           Subjects Needing Support
                         </p>
                         {metrics.struggleSubjects.length === 0 ? (
-                          <p className="text-xs text-[#6E6E73]">No acute academic risk flags.</p>
+                          <p className="text-xs text-[var(--pf-muted)]">No acute academic risk flags.</p>
                         ) : (
-                          <ul className="space-y-1 text-xs text-[#1D1D1F]">
+                          <ul className="space-y-1 text-xs text-[var(--pf-ink)]">
                             {metrics.struggleSubjects.map((s) => (
                               <li key={s.subject}>
                                 · {s.subject} ({s.average}%)
@@ -1322,10 +1333,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-black/[0.06] space-y-2 text-xs text-[#6E6E73]">
+                  <div className="pt-4 border-t border-[var(--pf-border)] space-y-2 text-xs text-[var(--pf-muted)]">
                     <div className="flex items-center justify-between">
                       <span>Badges Earned</span>
-                      <span className="font-mono font-bold text-[#37003C] tabular-nums">
+                      <span className="font-mono font-bold text-[var(--pf-accent)] tabular-nums">
                         {metrics.growthBadges.filter((b) => b.unlocked).length} /{' '}
                         {metrics.growthBadges.length} Unlocked
                       </span>
@@ -1338,7 +1349,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           hapticNav();
                           setActiveTab('careers');
                         }}
-                        className="font-mono font-bold text-[#047857] hover:underline tabular-nums cursor-pointer"
+                        className="font-mono font-bold text-[var(--pf-success)] hover:underline tabular-nums cursor-pointer"
                       >
                         {careerMilestones.filter((m) => m.status === 'Completed').length} /{' '}
                         {careerMilestones.length} Completed · Open Timeline
@@ -1346,7 +1357,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </div>
                     <div className="flex items-center justify-between">
                       <span>Deep Work Logged</span>
-                      <span className="font-mono font-bold text-[#37003C] tabular-nums">
+                      <span className="font-mono font-bold text-[var(--pf-accent)] tabular-nums">
                         {deepWorkHours} hrs ({focusSessions.length} sessions)
                       </span>
                     </div>
@@ -1358,7 +1369,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           hapticNav();
                           setActiveTab('portfolio');
                         }}
-                        className="font-mono font-bold text-[#047857] hover:underline tabular-nums cursor-pointer"
+                        className="font-mono font-bold text-[var(--pf-success)] hover:underline tabular-nums cursor-pointer"
                       >
                         {skills.length} Skills · Open Skills Portfolio →
                       </button>
@@ -1371,7 +1382,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           hapticNav();
                           setActiveTab('circles');
                         }}
-                        className="font-semibold text-[#37003C] hover:underline cursor-pointer"
+                        className="font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
                       >
                         Discover Study Circles →
                       </button>
@@ -1384,7 +1395,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           hapticNav();
                           setActiveTab('mentorship');
                         }}
-                        className="font-semibold text-[#047857] hover:underline cursor-pointer"
+                        className="font-semibold text-[var(--pf-success)] hover:underline cursor-pointer"
                       >
                         Open Peer Mentorship →
                       </button>
@@ -1397,7 +1408,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           hapticNav();
                           setActiveTab('challenges');
                         }}
-                        className="font-semibold text-[#37003C] hover:underline cursor-pointer"
+                        className="font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
                       >
                         Compete in Global Challenges →
                       </button>
@@ -1499,22 +1510,22 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               />
 
               {/* Growth Badges Showcase */}
-              <div className="apple-card p-6 space-y-5">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-black/[0.06]">
+              <div className="pf-card p-6 space-y-5">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--pf-border)]">
                   <div>
-                    <p className="text-xs font-semibold text-[#37003C]">
+                    <p className="text-xs font-semibold text-[var(--pf-accent)]">
                       Achievement &amp; Engagement
                     </p>
-                    <h3 className="text-lg font-bold text-[#1D1D1F] mt-0.5">
+                    <h3 className="text-lg font-bold text-[var(--pf-ink)] mt-0.5">
                       Growth Badges
                     </h3>
-                    <p className="text-xs text-[#6E6E73] mt-0.5">
+                    <p className="text-xs text-[var(--pf-muted)] mt-0.5">
                       Earned automatically as you log assessments, lead activities, publish portfolio projects, and complete goals.
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-mono text-xs font-semibold text-[#047857] tabular-nums">
+                    <span className="font-mono text-xs font-semibold text-[var(--pf-success)] tabular-nums">
                       +
                       {metrics.growthBadges
                         .filter((b) => b.unlocked)
@@ -1524,7 +1535,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     <div
                       role="tablist"
                       aria-label="Filter growth badges"
-                      className="flex items-center gap-1 p-1 bg-[#F5F5F7] rounded-xl overflow-x-auto max-w-full"
+                      className="flex items-center gap-1 p-1 bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] rounded-xl overflow-x-auto max-w-full"
                     >
                       {[
                         { id: 'all' as const, label: 'All' },
@@ -1544,8 +1555,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           }}
                           className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                             badgeFilter === tab.id
-                              ? 'bg-white text-[#37003C] shadow-sm'
-                              : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                              ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                              : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                           }`}
                         >
                           {tab.label}
@@ -1576,19 +1587,19 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                               : Target;
                       const iconTone = badge.unlocked
                         ? badge.tier === 'Gold'
-                          ? 'bg-[#37003C] text-[#00FF85]'
+                          ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)]'
                           : badge.tier === 'Silver'
-                            ? 'bg-[#047857] text-white'
-                            : 'bg-[#1D1D1F] text-[#00FF85]'
-                        : 'bg-white text-[#6E6E73] border border-black/[0.08]';
+                            ? 'bg-[var(--pf-success)] text-white'
+                            : 'bg-[var(--pf-ink)] text-[var(--pf-surface)]'
+                        : 'bg-[var(--pf-surface)] text-[var(--pf-muted)] border border-[var(--pf-border)]';
 
                       return (
                         <div
                           key={badge.id}
                           className={`rounded-2xl border p-4 flex flex-col justify-between gap-3.5 transition-colors ${
                             badge.unlocked
-                              ? 'bg-[#047857]/[0.05] border-[#047857]/25'
-                              : 'bg-[#F5F5F7]/85 border-black/[0.06]'
+                              ? 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/25'
+                              : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)]/85 border-[var(--pf-border)]'
                           }`}
                         >
                           <div className="space-y-2.5">
@@ -1604,7 +1615,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                               </div>
                               <span
                                 className={`text-[11px] font-semibold inline-flex items-center gap-1 ${
-                                  badge.unlocked ? 'text-[#047857]' : 'text-[#6E6E73]'
+                                  badge.unlocked ? 'text-[var(--pf-success)]' : 'text-[var(--pf-muted)]'
                                 }`}
                               >
                                 {badge.unlocked && <CheckCircle2 className="w-3 h-3 shrink-0" />}
@@ -1613,21 +1624,21 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                             </div>
 
                             <div>
-                              <p className="text-[11px] text-[#6E6E73]">
+                              <p className="text-[11px] text-[var(--pf-muted)]">
                                 {badge.category} · {badge.tier} · +{badge.xpReward} XP
                               </p>
-                              <h4 className="text-sm font-bold text-[#1D1D1F] mt-0.5 leading-snug">
+                              <h4 className="text-sm font-bold text-[var(--pf-ink)] mt-0.5 leading-snug">
                                 {badge.title}
                               </h4>
                             </div>
 
-                            <p className="text-xs text-[#6E6E73] leading-relaxed">{badge.detail}</p>
+                            <p className="text-xs text-[var(--pf-muted)] leading-relaxed">{badge.detail}</p>
                           </div>
 
                           <div className="space-y-1 pt-1">
                             <div className="flex items-center justify-between text-[11px]">
-                              <span className="text-[#6E6E73]">Progress</span>
-                              <span className="font-mono font-semibold text-[#1D1D1F] tabular-nums">
+                              <span className="text-[var(--pf-muted)]">Progress</span>
+                              <span className="font-mono font-semibold text-[var(--pf-ink)] tabular-nums">
                                 {badge.progressCurrent}/{badge.progressTarget} ({badge.progressPercent}
                                 %)
                               </span>
@@ -1638,11 +1649,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                               aria-valuenow={badge.progressPercent}
                               aria-valuemin={0}
                               aria-valuemax={100}
-                              className="h-1.5 w-full rounded-full bg-white border border-black/[0.06] overflow-hidden"
+                              className="h-1.5 w-full rounded-full bg-[var(--pf-surface)] border border-[var(--pf-border)] overflow-hidden"
                             >
                               <div
                                 className={`h-full rounded-full transition-all duration-300 ${
-                                  badge.unlocked ? 'bg-[#047857]' : 'bg-[#37003C]/65'
+                                  badge.unlocked ? 'bg-[var(--pf-success)]' : 'bg-[var(--pf-accent)]/70'
                                 }`}
                                 style={{ width: `${badge.progressPercent}%` }}
                               />
@@ -1660,23 +1671,23 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           {activeTab === 'academics' && (
             <div className="space-y-6">
               {(isOwner || isTeacher) && (
-                <form onSubmit={handleAddAcademic} className="apple-card p-6 space-y-4">
-                  <h3 className="text-base font-bold text-[#1D1D1F]">
+                <form onSubmit={handleAddAcademic} className="pf-card p-6 space-y-4">
+                  <h3 className="text-base font-bold text-[var(--pf-ink)]">
                     Log Academic Assessment or Curriculum Record
                   </h3>
                   <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Subject</label>
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">Subject</label>
                       <input
                         type="text"
                         required
                         value={acadSubject}
                         onChange={(e) => setAcadSubject(e.target.value)}
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Assessment Title
                       </label>
                       <input
@@ -1685,15 +1696,15 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         placeholder="e.g., Mid-Term Calculus Exam or CBC Science Rubric"
                         value={acadTitle}
                         onChange={(e) => setAcadTitle(e.target.value)}
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Format</label>
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">Format</label>
                       <select
                         value={acadType}
                         onChange={(e) => setAcadType(e.target.value as AcademicRecord['assessmentType'])}
-                        className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       >
                         <option value="Exam">Exam</option>
                         <option value="Assignment">Assignment</option>
@@ -1704,13 +1715,13 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Curriculum System
                       </label>
                       <select
                         value={acadCurriculum}
                         onChange={(e) => setAcadCurriculum(e.target.value as CurriculumSystem)}
-                        className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       >
                         <option value="CBC">CBC</option>
                         <option value="8-4-4">8-4-4 (Historical / Track)</option>
@@ -1720,13 +1731,13 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Competency Band
                       </label>
                       <select
                         value={acadBand}
                         onChange={(e) => setAcadBand(e.target.value as CompetencyBand)}
-                        className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       >
                         <option value="Exceeding Expectations">Exceeding Expectations</option>
                         <option value="Meeting Expectations">Meeting Expectations</option>
@@ -1737,7 +1748,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Score</label>
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">Score</label>
                         <input
                           type="number"
                           required
@@ -1745,11 +1756,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           max="1000"
                           value={acadScore}
                           onChange={(e) => setAcadScore(e.target.value)}
-                          className="w-full px-3 py-2.5 min-h-[44px] text-sm font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className="w-full px-3 py-2.5 min-h-[44px] text-sm font-mono bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Out of</label>
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">Out of</label>
                         <input
                           type="number"
                           required
@@ -1757,36 +1768,36 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           max="1000"
                           value={acadMax}
                           onChange={(e) => setAcadMax(e.target.value)}
-                          className="w-full px-3 py-2.5 min-h-[44px] text-sm font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className="w-full px-3 py-2.5 min-h-[44px] text-sm font-mono bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                         />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Term</label>
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">Term</label>
                         <input
                           type="text"
                           required
                           value={acadTerm}
                           onChange={(e) => setAcadTerm(e.target.value)}
-                          className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Date</label>
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">Date</label>
                         <input
                           type="date"
                           required
                           value={acadDate}
                           onChange={(e) => setAcadDate(e.target.value)}
-                          className="w-full px-2.5 py-2.5 min-h-[44px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className="w-full px-2.5 py-2.5 min-h-[44px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                         />
                       </div>
                     </div>
                   </div>
                   {isTeacher && (
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Teacher Assessment Notes
                       </label>
                       <input
@@ -1794,14 +1805,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         value={acadNotes}
                         onChange={(e) => setAcadNotes(e.target.value)}
                         placeholder="Qualitative observation on methodology or pacing"
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
                     </div>
                   )}
                   <div className="flex justify-end">
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       Save Assessment
@@ -1810,35 +1821,35 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 </form>
               )}
 
-              <div className="apple-card p-6 space-y-4">
+              <div className="pf-card p-6 space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-base font-bold text-[#1D1D1F]">Academic Trends</h3>
-                    <p className="text-xs text-[#6E6E73]">
+                    <h3 className="text-base font-bold text-[var(--pf-ink)]">Academic Trends</h3>
+                    <p className="text-xs text-[var(--pf-muted)]">
                       Visualize score progression by assessment date, subject, or term average
                     </p>
                   </div>
-                  <span className="text-xs text-[#6E6E73] font-mono tabular-nums">
+                  <span className="text-xs text-[var(--pf-muted)] font-mono tabular-nums">
                     {academics.length} total
                   </span>
                 </div>
                 <AcademicTrendsChart academics={academics} termSeries={metrics.termSeries} />
               </div>
 
-              <div className="apple-card p-6 space-y-4">
+              <div className="pf-card p-6 space-y-4">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <h3 className="text-base font-bold text-[#1D1D1F]">
+                  <h3 className="text-base font-bold text-[var(--pf-ink)]">
                     Academic Ledger ({filteredAcademics.length})
                   </h3>
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-[#6E6E73] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Search className="w-3.5 h-3.5 text-[var(--pf-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={acadSearch}
                         onChange={(e) => setAcadSearch(e.target.value)}
                         placeholder="Search subject, title, term..."
-                        className="pl-8 pr-3 py-2 min-h-[40px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl w-52"
+                        className="pl-8 pr-3 py-2 min-h-[40px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl w-52"
                       />
                     </div>
                     <select
@@ -1847,7 +1858,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         hapticSelection();
                         setCurrFilter(e.target.value);
                       }}
-                      className="px-3.5 py-2 min-h-[40px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className="px-3.5 py-2 min-h-[40px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                     >
                       <option value="ALL">All Curricula</option>
                       <option value="CBC">CBC</option>
@@ -1862,10 +1873,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     {(
                       [
-                        ['Exceeding Expectations', 'text-[#047857] bg-[#047857]/8 border-[#047857]/20'],
-                        ['Meeting Expectations', 'text-[#37003C] bg-[#37003C]/6 border-[#37003C]/15'],
-                        ['Approaching Expectations', 'text-[#B45309] bg-[#B45309]/8 border-[#B45309]/20'],
-                        ['Below Expectations', 'text-[#E90052] bg-[#E90052]/8 border-[#E90052]/20'],
+                        ['Exceeding Expectations', 'text-[var(--pf-success)] bg-[var(--pf-success-soft)] border-[var(--pf-success)]/25'],
+                        ['Meeting Expectations', 'text-[var(--pf-accent)] bg-[var(--pf-accent-soft)] border-[var(--pf-accent)]/20'],
+                        ['Approaching Expectations', 'text-[var(--pf-warning)] bg-[var(--pf-warning-soft)] border-[var(--pf-warning)]/25'],
+                        ['Below Expectations', 'text-[var(--pf-danger)] bg-[var(--pf-danger-soft)] border-[var(--pf-danger)]/25'],
                       ] as const
                     ).map(([band, tone]) => (
                       <div key={band} className={`px-3.5 py-2.5 rounded-xl border ${tone}`}>
@@ -1879,14 +1890,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 )}
 
                 {filteredAcademics.length === 0 ? (
-                  <p className="text-sm text-[#6E6E73] py-8 text-center">
+                  <p className="text-sm text-[var(--pf-muted)] py-8 text-center">
                     No academic records match this filter yet.
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
-                        <tr className="border-b border-black/[0.06] text-xs text-[#6E6E73]">
+                        <tr className="border-b border-[var(--pf-border)] text-xs text-[var(--pf-muted)]">
                           <th className="py-2 pr-4 font-semibold">Assessment</th>
                           <th className="py-2 pr-4 font-semibold">Curriculum · Term</th>
                           <th className="py-2 pr-4 font-semibold text-right">Score</th>
@@ -1894,41 +1905,41 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           <th className="py-2 text-right font-semibold">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-black/[0.06]">
+                      <tbody className="divide-y divide-[var(--pf-border)]">
                         {filteredAcademics.map((rec) => (
-                          <tr key={rec.id} className="hover:bg-[#F5F5F7]/70 transition-colors">
+                          <tr key={rec.id} className="hover:bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)]/70 transition-colors">
                             <td className="py-3.5 pr-4">
-                              <p className="font-semibold text-[#1D1D1F]">{rec.title}</p>
-                              <p className="text-xs text-[#6E6E73]">
+                              <p className="font-semibold text-[var(--pf-ink)]">{rec.title}</p>
+                              <p className="text-xs text-[var(--pf-muted)]">
                                 {rec.subject} · {rec.assessmentType}
                                 {rec.competencyBand && rec.competencyBand !== 'Graded'
                                   ? ` · ${rec.competencyBand}`
                                   : ''}
                               </p>
                               {rec.teacherNotes && (
-                                <p className="text-xs text-[#6E6E73] mt-1 italic">
+                                <p className="text-xs text-[var(--pf-muted)] mt-1 italic">
                                   Note: {rec.teacherNotes}
                                 </p>
                               )}
                             </td>
-                            <td className="py-3.5 pr-4 text-xs text-[#6E6E73]">
+                            <td className="py-3.5 pr-4 text-xs text-[var(--pf-muted)]">
                               {rec.curriculumSystem || student.curriculum} · {rec.term}
-                              <div className="font-mono text-[#6E6E73]/75">{rec.recordedAt}</div>
+                              <div className="font-mono text-[var(--pf-muted)]/75">{rec.recordedAt}</div>
                             </td>
                             <td className="py-3.5 pr-4 text-right font-mono tabular-nums">
-                              <span className="font-bold text-[#1D1D1F]">{rec.percentage}%</span>
-                              <div className="text-[11px] text-[#6E6E73]">
+                              <span className="font-bold text-[var(--pf-ink)]">{rec.percentage}%</span>
+                              <div className="text-[11px] text-[var(--pf-muted)]">
                                 {rec.score}/{rec.maxScore}
                               </div>
                             </td>
                             <td className="py-3.5 pr-4 text-xs">
                               {rec.verifiedByTeacher ? (
-                                <span className="inline-flex items-center gap-1 text-[#047857] font-semibold">
+                                <span className="inline-flex items-center gap-1 text-[var(--pf-success)] font-semibold">
                                   <CheckCircle2 className="w-3.5 h-3.5" />
                                   Verified
                                 </span>
                               ) : (
-                                <span className="text-[#6E6E73]">Self-Logged</span>
+                                <span className="text-[var(--pf-muted)]">Self-Logged</span>
                               )}
                             </td>
                             <td className="py-3.5 text-right space-x-2">
@@ -1945,7 +1956,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                     await loadBundle();
                                     hapticSuccess();
                                   }}
-                                  className="px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[#37003C] bg-[#37003C]/8 rounded-xl hover:bg-[#37003C]/14 cursor-pointer"
+                                  className="px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[var(--pf-accent)] bg-[var(--pf-accent-soft)] rounded-xl hover:opacity-90 cursor-pointer"
                                 >
                                   Verify
                                 </button>
@@ -1958,7 +1969,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                     await loadBundle();
                                     hapticSelection();
                                   }}
-                                  className="text-[#6E6E73] hover:text-[#E90052] p-2 cursor-pointer"
+                                  className="text-[var(--pf-muted)] hover:text-[var(--pf-danger)] p-2 cursor-pointer"
                                   aria-label={`Delete ${rec.title}`}
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -1979,13 +1990,13 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           {activeTab === 'extracurriculars' && (
             <div className="space-y-6">
               {(isOwner || isTeacher) && (
-                <form onSubmit={handleAddExtra} className="apple-card p-6 space-y-4">
-                  <h3 className="text-base font-bold text-[#1D1D1F]">
+                <form onSubmit={handleAddExtra} className="pf-card p-6 space-y-4">
+                  <h3 className="text-base font-bold text-[var(--pf-ink)]">
                     Record Extracurricular Activity or Talent Achievement
                   </h3>
                   <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Activity / Competition Title
                       </label>
                       <input
@@ -1994,17 +2005,17 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         value={extTitle}
                         onChange={(e) => setExtTitle(e.target.value)}
                         placeholder="e.g., National Robotics Olympiad"
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Category</label>
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">Category</label>
                       <select
                         value={extCategory}
                         onChange={(e) =>
                           setExtCategory(e.target.value as ExtracurricularActivity['category'])
                         }
-                        className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       >
                         <option value="STEM & Competitions">STEM &amp; Competitions</option>
                         <option value="Leadership">Leadership</option>
@@ -2015,18 +2026,18 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Role</label>
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">Role</label>
                       <input
                         type="text"
                         required
                         value={extRole}
                         onChange={(e) => setExtRole(e.target.value)}
                         placeholder="e.g., Team Captain"
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Recognition Level
                       </label>
                       <select
@@ -2034,7 +2045,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         onChange={(e) =>
                           setExtLevel(e.target.value as ExtracurricularActivity['achievementLevel'])
                         }
-                        className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       >
                         <option value="Participation">Participation</option>
                         <option value="School Recognition">School Recognition</option>
@@ -2043,7 +2054,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Hours / Week
                       </label>
                       <input
@@ -2052,11 +2063,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         max="60"
                         value={extHours}
                         onChange={(e) => setExtHours(e.target.value)}
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Consistency (1-10)
                       </label>
                       <input
@@ -2065,23 +2076,23 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         max="10"
                         value={extConsistency}
                         onChange={(e) => setExtConsistency(e.target.value)}
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Date</label>
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">Date</label>
                       <input
                         type="date"
                         required
                         value={extDate}
                         onChange={(e) => setExtDate(e.target.value)}
-                        className="w-full px-3 py-2.5 min-h-[44px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3 py-2.5 min-h-[44px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
                     </div>
                   </div>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Supporting Evidence &amp; Impact
                       </label>
                       <input
@@ -2089,11 +2100,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         value={extNote}
                         onChange={(e) => setExtNote(e.target.value)}
                         placeholder="Describe measurable impact, initiative, or improvement"
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Certificate / Evidence URL (Optional)
                       </label>
                       <input
@@ -2101,14 +2112,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         value={extUrl}
                         onChange={(e) => setExtUrl(e.target.value)}
                         placeholder="https://..."
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
                     </div>
                   </div>
                   <div className="flex justify-end">
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       Add Activity
@@ -2119,21 +2130,21 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
               <div className="grid md:grid-cols-2 gap-4">
                 {extracurriculars.length === 0 ? (
-                  <div className="md:col-span-2 apple-card p-8 text-center text-sm text-[#6E6E73]">
+                  <div className="md:col-span-2 pf-card p-8 text-center text-sm text-[var(--pf-muted)]">
                     No extracurricular activities or talents logged yet.
                   </div>
                 ) : (
                   extracurriculars.map((act) => (
-                    <div key={act.id} className="apple-card p-5 space-y-2.5">
+                    <div key={act.id} className="pf-card p-5 space-y-2.5">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <div className="flex items-center gap-2 text-xs text-[#6E6E73]">
-                            <span className="font-semibold text-[#37003C]">{act.category}</span>
+                          <div className="flex items-center gap-2 text-xs text-[var(--pf-muted)]">
+                            <span className="font-semibold text-[var(--pf-accent)]">{act.category}</span>
                             <span aria-hidden="true">·</span>
                             <span>{act.achievementLevel}</span>
                           </div>
-                          <h4 className="text-base font-bold text-[#1D1D1F] mt-0.5">{act.title}</h4>
-                          <p className="text-xs text-[#6E6E73]">Role: {act.role}</p>
+                          <h4 className="text-base font-bold text-[var(--pf-ink)] mt-0.5">{act.title}</h4>
+                          <p className="text-xs text-[var(--pf-muted)]">Role: {act.role}</p>
                         </div>
                         <div className="flex items-center gap-2">
                           {isTeacher && !act.endorsedByTeacher && (
@@ -2144,7 +2155,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                 await loadBundle();
                                 hapticSuccess();
                               }}
-                              className="px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[#37003C] bg-[#37003C]/8 rounded-xl hover:bg-[#37003C]/14 cursor-pointer"
+                              className="px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[var(--pf-accent)] bg-[var(--pf-accent-soft)] rounded-xl hover:opacity-90 cursor-pointer"
                             >
                               Endorse
                             </button>
@@ -2157,7 +2168,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                 await loadBundle();
                                 hapticSelection();
                               }}
-                              className="text-[#6E6E73] hover:text-[#E90052] p-2 cursor-pointer"
+                              className="text-[var(--pf-muted)] hover:text-[var(--pf-danger)] p-2 cursor-pointer"
                               aria-label={`Delete ${act.title}`}
                             >
                               <Trash2 className="w-4 h-4" />
@@ -2165,15 +2176,15 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           )}
                         </div>
                       </div>
-                      {act.evidenceNote && <p className="text-sm text-[#1D1D1F]">{act.evidenceNote}</p>}
-                      <div className="flex items-center justify-between text-xs text-[#6E6E73] pt-2 border-t border-black/[0.06] font-mono tabular-nums">
+                      {act.evidenceNote && <p className="text-sm text-[var(--pf-ink)]">{act.evidenceNote}</p>}
+                      <div className="flex items-center justify-between text-xs text-[var(--pf-muted)] pt-2 border-t border-[var(--pf-border)] font-mono tabular-nums">
                         <span>
                           {act.hoursPerWeek} hrs/wk · Consistency {act.consistencyScore}/10
                         </span>
                         <span
                           className={
                             act.endorsedByTeacher
-                              ? 'text-[#047857] font-sans font-semibold'
+                              ? 'text-[var(--pf-success)] font-sans font-semibold'
                               : 'font-sans'
                           }
                         >
@@ -2192,12 +2203,12 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <div className="space-y-6">
               <div className="grid lg:grid-cols-12 gap-6">
               <div className="lg:col-span-7 space-y-4">
-                <div className="apple-card p-6 space-y-4">
-                  <h3 className="text-base font-bold text-[#1D1D1F]">Permanent Student Portfolio</h3>
+                <div className="pf-card p-6 space-y-4">
+                  <h3 className="text-base font-bold text-[var(--pf-ink)]">Permanent Student Portfolio</h3>
                   {(isOwner || isTeacher) && (
                     <form
                       onSubmit={handleAddPortfolio}
-                      className="space-y-3 pb-4 border-b border-black/[0.06]"
+                      className="space-y-3 pb-4 border-b border-[var(--pf-border)]"
                     >
                       <div className="grid sm:grid-cols-3 gap-3">
                         <input
@@ -2206,12 +2217,12 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           placeholder="Project or Certification title"
                           value={portTitle}
                           onChange={(e) => setPortTitle(e.target.value)}
-                          className="sm:col-span-2 px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className="sm:col-span-2 px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                         />
                         <select
                           value={portType}
                           onChange={(e) => setPortType(e.target.value as PortfolioItem['itemType'])}
-                          className="px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className="px-3 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                         >
                           <option value="Project">Project</option>
                           <option value="Certification">Certification</option>
@@ -2226,7 +2237,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         placeholder="Describe what was built, researched, or certified..."
                         value={portSummary}
                         onChange={(e) => setPortSummary(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3.5 py-2.5 text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
                       <div className="grid sm:grid-cols-2 gap-3">
                         <input
@@ -2234,14 +2245,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           placeholder="Skills (comma separated)"
                           value={portSkills}
                           onChange={(e) => setPortSkills(e.target.value)}
-                          className="px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className="px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                         />
                         <input
                           type="url"
                           placeholder="Artifact / Certificate URL (https://...)"
                           value={portUrl}
                           onChange={(e) => setPortUrl(e.target.value)}
-                          className="px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className="px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                         />
                       </div>
                       <div className="grid sm:grid-cols-3 gap-3">
@@ -2250,7 +2261,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           placeholder="Issuing institution"
                           value={portIssuer}
                           onChange={(e) => setPortIssuer(e.target.value)}
-                          className="sm:col-span-2 px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className="sm:col-span-2 px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                         />
                         <div className="flex gap-2">
                           <input
@@ -2258,11 +2269,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                             required
                             value={portDate}
                             onChange={(e) => setPortDate(e.target.value)}
-                            className="w-full px-2.5 py-2.5 min-h-[44px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                            className="w-full px-2.5 py-2.5 min-h-[44px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                           />
                           <button
                             type="submit"
-                            className="px-4 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] shrink-0 cursor-pointer"
+                            className="px-4 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] shrink-0 cursor-pointer"
                           >
                             Publish
                           </button>
@@ -2272,7 +2283,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   )}
 
                   {portfolioItems.length === 0 ? (
-                    <p className="text-sm text-[#6E6E73] py-6 text-center">
+                    <p className="text-sm text-[var(--pf-muted)] py-6 text-center">
                       No portfolio items published yet.
                     </p>
                   ) : (
@@ -2280,9 +2291,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       {portfolioItems.map((item) => (
                         <div
                           key={item.id}
-                          className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-2"
+                          className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] space-y-2"
                         >
-                          <div className="flex items-start justify-between gap-3 text-xs text-[#6E6E73]">
+                          <div className="flex items-start justify-between gap-3 text-xs text-[var(--pf-muted)]">
                             <div>
                               <span>
                                 {item.itemType} · {item.issuedBy}
@@ -2291,7 +2302,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               {item.verifiedByInstitution && (
-                                <span className="inline-flex items-center gap-1 text-[#047857] font-semibold">
+                                <span className="inline-flex items-center gap-1 text-[var(--pf-success)] font-semibold">
                                   <CheckCircle2 className="w-3.5 h-3.5" />
                                   Verified
                                 </span>
@@ -2308,7 +2319,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                       showError(err, 'Unable to verify portfolio item.');
                                     }
                                   }}
-                                  className="px-2.5 py-1 text-[11px] font-semibold text-[#37003C] bg-[#37003C]/8 rounded-lg hover:bg-[#37003C]/14 cursor-pointer"
+                                  className="px-2.5 py-1 text-[11px] font-semibold text-[var(--pf-accent)] bg-[var(--pf-accent-soft)] rounded-lg hover:opacity-90 cursor-pointer"
                                 >
                                   Verify
                                 </button>
@@ -2325,7 +2336,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                       showError(err, 'Unable to delete portfolio item.');
                                     }
                                   }}
-                                  className="text-[#6E6E73] hover:text-[#E90052] p-1 cursor-pointer"
+                                  className="text-[var(--pf-muted)] hover:text-[var(--pf-danger)] p-1 cursor-pointer"
                                   aria-label={`Delete ${item.title}`}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -2333,11 +2344,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                               )}
                             </div>
                           </div>
-                          <h4 className="font-bold text-sm text-[#1D1D1F]">{item.title}</h4>
-                          <p className="text-xs text-[#6E6E73] leading-relaxed">{item.summary}</p>
+                          <h4 className="font-bold text-sm text-[var(--pf-ink)]">{item.title}</h4>
+                          <p className="text-xs text-[var(--pf-muted)] leading-relaxed">{item.summary}</p>
                           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                             {item.skillsDemonstrated.length > 0 && (
-                              <p className="text-[11px] font-medium text-[#37003C]">
+                              <p className="text-[11px] font-medium text-[var(--pf-accent)]">
                                 Skills: {item.skillsDemonstrated.join(' · ')}
                               </p>
                             )}
@@ -2346,7 +2357,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                 href={item.artifactUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#37003C] hover:underline"
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--pf-accent)] hover:underline"
                               >
                                 View Artifact
                                 <ExternalLink className="w-3 h-3" />
@@ -2361,8 +2372,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </div>
 
               <div className="lg:col-span-5 space-y-4">
-                <div className="apple-card p-6 space-y-4">
-                  <h3 className="text-base font-bold text-[#1D1D1F]">Personal Development Goals</h3>
+                <div className="pf-card p-6 space-y-4">
+                  <h3 className="text-base font-bold text-[var(--pf-ink)]">Personal Development Goals</h3>
                   <GoalStreakPanel
                     variant="compact"
                     studentId={student.id}
@@ -2374,7 +2385,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   />
                   <form
                     onSubmit={handleAddGoal}
-                    className="space-y-3 pb-4 border-b border-black/[0.06]"
+                    className="space-y-3 pb-4 border-b border-[var(--pf-border)]"
                   >
                     <input
                       type="text"
@@ -2382,7 +2393,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       placeholder="Goal title (e.g., Master calculus integration)"
                       value={goalTitle}
                       onChange={(e) => setGoalTitle(e.target.value)}
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <select
@@ -2390,7 +2401,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         onChange={(e) =>
                           setGoalDim(e.target.value as DevelopmentGoal['dimension'])
                         }
-                        className="px-3 py-2.5 min-h-[44px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="px-3 py-2.5 min-h-[44px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       >
                         <option value="Academic Mastery">Academic Mastery</option>
                         <option value="Practical & Creative">Practical &amp; Creative</option>
@@ -2402,7 +2413,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         required
                         value={goalDue}
                         onChange={(e) => setGoalDue(e.target.value)}
-                        className="px-3 py-2.5 min-h-[44px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="px-3 py-2.5 min-h-[44px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
                     </div>
                     <div className="flex gap-2">
@@ -2412,11 +2423,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         placeholder="Target metric (e.g., Score 80%+ on Term 3 mock)"
                         value={goalMetric}
                         onChange={(e) => setGoalMetric(e.target.value)}
-                        className="flex-1 px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="flex-1 px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
                       <button
                         type="submit"
-                        className="px-4 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] shrink-0 cursor-pointer"
+                        className="px-4 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] shrink-0 cursor-pointer"
                       >
                         Add Goal
                       </button>
@@ -2424,26 +2435,26 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   </form>
 
                   {goals.length === 0 ? (
-                    <p className="text-sm text-[#6E6E73] py-6 text-center">No goals created yet.</p>
+                    <p className="text-sm text-[var(--pf-muted)] py-6 text-center">No goals created yet.</p>
                   ) : (
                     <div className="space-y-3">
                       {goals.map((g) => (
                         <div
                           key={g.id}
-                          className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-2.5"
+                          className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] space-y-2.5"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <p className="text-[11px] text-[#6E6E73]">
+                              <p className="text-[11px] text-[var(--pf-muted)]">
                                 {g.dimension} · Due {g.dueDate}
                               </p>
-                              <h4 className="text-sm font-bold text-[#1D1D1F]">{g.title}</h4>
-                              <p className="text-xs text-[#6E6E73]">{g.targetMetric}</p>
+                              <h4 className="text-sm font-bold text-[var(--pf-ink)]">{g.title}</h4>
+                              <p className="text-xs text-[var(--pf-muted)]">{g.targetMetric}</p>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
                               <span
                                 className={`text-xs font-mono font-bold ${
-                                  g.status === 'Completed' ? 'text-[#047857]' : 'text-[#37003C]'
+                                  g.status === 'Completed' ? 'text-[var(--pf-success)]' : 'text-[var(--pf-accent)]'
                                 }`}
                               >
                                 {g.status === 'Completed' ? 'Completed' : `${g.progress}%`}
@@ -2459,7 +2470,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                     showError(err, 'Unable to remove goal.');
                                   }
                                 }}
-                                className="text-[#6E6E73] hover:text-[#E90052] p-1 cursor-pointer"
+                                className="text-[var(--pf-muted)] hover:text-[var(--pf-danger)] p-1 cursor-pointer"
                                 aria-label={`Delete goal ${g.title}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -2488,7 +2499,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                               }
                             }}
                             aria-label={`Progress for ${g.title}`}
-                            className="w-full accent-[#37003C] cursor-pointer disabled:opacity-50"
+                            className="w-full accent-[var(--pf-accent)] cursor-pointer disabled:opacity-50"
                           />
                           {g.status !== 'Completed' && (
                             <div className="flex items-center justify-end gap-2">
@@ -2505,7 +2516,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                     showError(err, 'Unable to increment goal progress.');
                                   }
                                 }}
-                                className="px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] bg-white border border-black/[0.08] rounded-lg hover:bg-black/[0.04] cursor-pointer"
+                                className="px-2.5 py-1 text-[11px] font-semibold text-[var(--pf-ink)] bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-lg hover:bg-[var(--pf-surface-subtle)] cursor-pointer"
                               >
                                 +10%
                               </button>
@@ -2520,7 +2531,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                     showError(err, 'Unable to complete goal.');
                                   }
                                 }}
-                                className="px-2.5 py-1 text-[11px] font-semibold text-white bg-[#047857] rounded-lg hover:bg-[#065f46] cursor-pointer"
+                                className="px-2.5 py-1 text-[11px] font-semibold text-white bg-[var(--pf-success)] rounded-lg hover:opacity-90 cursor-pointer"
                               >
                                 Complete
                               </button>
@@ -2549,8 +2560,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           {activeTab === 'ai' && (
             <div className="space-y-6">
               {!student.parentalConsentVerified && (
-                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300/70 text-xs text-amber-900 space-y-1">
-                  <p className="font-bold">Parental Consent Required for External Gemini AI</p>
+                <div className="p-4 rounded-2xl bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/30 text-xs text-[var(--pf-ink)] space-y-1">
+                  <p className="font-bold text-[var(--pf-warning)]">Parental Consent Required for External AI Profiling</p>
                   <p>
                     New AI holistic reports are paused until a linked Parent/Guardian grants data consent in the Parent Portal.
                   </p>
@@ -2558,19 +2569,19 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               )}
 
               {!latestReport ? (
-                <div className="apple-card p-12 text-center space-y-3">
-                  <Sparkles className="w-7 h-7 text-[#37003C] mx-auto" />
-                  <h3 className="text-lg font-bold text-[#1D1D1F]">
+                <div className="pf-card p-12 text-center space-y-3">
+                  <Sparkles className="w-7 h-7 text-[var(--pf-accent)] mx-auto" />
+                  <h3 className="text-lg font-bold text-[var(--pf-ink)]">
                     Generate Individual Development Report
                   </h3>
-                  <p className="text-sm text-[#6E6E73] max-w-lg mx-auto">
+                  <p className="text-sm text-[var(--pf-muted)] max-w-lg mx-auto">
                     Run Prowessify&apos;s Gemini AI Engine to analyze learning styles, detect anomalies, surface hidden strengths, predict difficulties, and build tailored strategies.
                   </p>
                   <button
                     type="button"
                     onClick={handleRunAiAnalysis}
                     disabled={runningAi || !student.parentalConsentVerified}
-                    className="px-5 py-3 min-h-[48px] bg-[#37003C] text-white text-sm font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer"
+                    className="px-5 py-3 min-h-[48px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-sm font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer"
                   >
                     {runningAi
                       ? 'Synthesizing Report...'
@@ -2580,21 +2591,21 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   </button>
                 </div>
               ) : (
-                <div className="apple-card p-6 sm:p-8 space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-black/[0.06]">
+                <div className="pf-card p-6 sm:p-8 space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--pf-border)]">
                     <div className="flex items-center gap-4">
                       <img
                         src={reportCrestImg}
                         alt="Prowessify Academic Crest"
                         referrerPolicy="no-referrer"
-                        className="w-14 h-14 rounded-2xl object-cover border border-black/[0.08]"
+                        className="w-14 h-14 rounded-2xl object-cover border border-[var(--pf-border)]"
                       />
                       <div>
-                        <p className="text-xs font-semibold text-[#37003C]">
+                        <p className="text-xs font-semibold text-[var(--pf-accent)]">
                           Prowessify Individual Development Report
                         </p>
-                        <h3 className="text-xl font-bold text-[#1D1D1F]">{student.fullName}</h3>
-                        <p className="text-xs text-[#6E6E73]">
+                        <h3 className="text-xl font-bold text-[var(--pf-ink)]">{student.fullName}</h3>
+                        <p className="text-xs text-[var(--pf-muted)]">
                           {student.curriculum} · {student.gradeLevel} · Audience: {latestReport.audience}
                         </p>
                       </div>
@@ -2607,7 +2618,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           hapticNav();
                           window.print();
                         }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-semibold bg-[#F5F5F7] border border-black/[0.08] rounded-xl text-[#1D1D1F] hover:bg-black/[0.06] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-semibold bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl hover:opacity-90 cursor-pointer"
                       >
                         <Printer className="w-3.5 h-3.5" />
                         Print Report
@@ -2616,55 +2627,55 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         type="button"
                         onClick={handleRunAiAnalysis}
                         disabled={runningAi}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] text-xs font-semibold bg-[#37003C] text-white rounded-xl hover:bg-[#240028] disabled:opacity-60 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] text-xs font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 cursor-pointer"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-[#00FF85]" />
+                        <Sparkles className="w-3.5 h-3.5" />
                         {runningAi ? 'Refreshing...' : 'Re-Run Analysis'}
                       </button>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-                    <div className="p-4 rounded-2xl bg-[#37003C] text-white">
-                      <p className="text-[11px] text-white/70">Potential Index</p>
-                      <p className="text-xl font-bold font-mono tabular-nums text-[#00FF85]">
+                    <div className="p-4 rounded-2xl bg-[var(--pf-accent)] text-[var(--pf-accent-ink)]">
+                      <p className="text-[11px] opacity-80">Potential Index</p>
+                      <p className="text-xl font-bold font-mono tabular-nums">
                         {latestReport.overallPotentialIndex}
                       </p>
                     </div>
-                    <div className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-                      <p className="text-[11px] text-[#6E6E73]">Academic</p>
-                      <p className="text-xl font-bold font-mono tabular-nums text-[#1D1D1F]">
+                    <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
+                      <p className="text-[11px] text-[var(--pf-muted)]">Academic</p>
+                      <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)]">
                         {latestReport.academicIndex}
                       </p>
                     </div>
-                    <div className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-                      <p className="text-[11px] text-[#6E6E73]">Practical/Creative</p>
-                      <p className="text-xl font-bold font-mono tabular-nums text-[#1D1D1F]">
+                    <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
+                      <p className="text-[11px] text-[var(--pf-muted)]">Practical/Creative</p>
+                      <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)]">
                         {latestReport.practicalCreativeIndex}
                       </p>
                     </div>
-                    <div className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-                      <p className="text-[11px] text-[#6E6E73]">Leadership</p>
-                      <p className="text-xl font-bold font-mono tabular-nums text-[#1D1D1F]">
+                    <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
+                      <p className="text-[11px] text-[var(--pf-muted)]">Leadership</p>
+                      <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)]">
                         {latestReport.leadershipSocialIndex}
                       </p>
                     </div>
-                    <div className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-                      <p className="text-[11px] text-[#6E6E73]">Consistency</p>
-                      <p className="text-xl font-bold font-mono tabular-nums text-[#1D1D1F]">
+                    <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
+                      <p className="text-[11px] text-[var(--pf-muted)]">Consistency</p>
+                      <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)]">
                         {latestReport.consistencyIndex}
                       </p>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <h4 className="text-sm font-bold text-[#1D1D1F]">Executive Synthesis</h4>
-                    <p className="text-sm text-[#1D1D1F]/90 leading-relaxed">
+                    <h4 className="text-sm font-bold text-[var(--pf-ink)]">Executive Synthesis</h4>
+                    <p className="text-sm text-[var(--pf-ink)]/90 leading-relaxed">
                       {latestReport.executiveSummary}
                     </p>
                     {latestReport.learningStyleInsight && (
-                      <p className="text-xs text-[#6E6E73] bg-[#F5F5F7] border border-black/[0.06] rounded-2xl p-3.5 mt-2">
-                        <span className="font-semibold text-[#1D1D1F]">Learning Style &amp; Behaviour: </span>
+                      <p className="text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-2xl p-3.5 mt-2">
+                        <span className="font-semibold text-[var(--pf-ink)]">Learning Style &amp; Behaviour: </span>
                         {latestReport.learningStyleInsight}
                       </p>
                     )}
@@ -2672,10 +2683,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
                   <div className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <h4 className="text-sm font-bold text-[#047857]">
+                      <h4 className="text-sm font-bold text-[var(--pf-success)]">
                         Hidden Strengths &amp; Exceptional Abilities
                       </h4>
-                      <ul className="space-y-1.5 text-sm text-[#1D1D1F]">
+                      <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
                         {latestReport.hiddenStrengths.map((item, i) => (
                           <li key={i}>· {item}</li>
                         ))}
@@ -2683,8 +2694,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </div>
 
                     <div className="space-y-2">
-                      <h4 className="text-sm font-bold text-[#1D1D1F]">Observed Learning Patterns</h4>
-                      <ul className="space-y-1.5 text-sm text-[#1D1D1F]">
+                      <h4 className="text-sm font-bold text-[var(--pf-ink)]">Observed Learning Patterns</h4>
+                      <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
                         {latestReport.learningPatterns.map((item, i) => (
                           <li key={i}>· {item}</li>
                         ))}
@@ -2692,10 +2703,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </div>
 
                     <div className="space-y-2">
-                      <h4 className="text-sm font-bold text-[#B45309]">
+                      <h4 className="text-sm font-bold text-[var(--pf-warning)]">
                         Recurring Weaknesses &amp; Anomalies
                       </h4>
-                      <ul className="space-y-1.5 text-sm text-[#1D1D1F]">
+                      <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
                         {[...latestReport.recurringWeaknesses, ...latestReport.anomaliesDetected].map(
                           (item, i) => (
                             <li key={i}>· {item}</li>
@@ -2705,8 +2716,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </div>
 
                     <div className="space-y-2">
-                      <h4 className="text-sm font-bold text-[#E90052]">Predicted Areas of Difficulty</h4>
-                      <ul className="space-y-1.5 text-sm text-[#1D1D1F]">
+                      <h4 className="text-sm font-bold text-[var(--pf-danger)]">Predicted Areas of Difficulty</h4>
+                      <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
                         {latestReport.predictedDifficulties.map((item, i) => (
                           <li key={i}>· {item}</li>
                         ))}
@@ -2714,12 +2725,12 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </div>
                   </div>
 
-                  <div className="grid md:grid-cols-2 gap-6 pt-4 border-t border-black/[0.06]">
+                  <div className="grid md:grid-cols-2 gap-6 pt-4 border-t border-[var(--pf-border)]">
                     <div className="space-y-2">
-                      <h4 className="text-sm font-bold text-[#37003C]">
+                      <h4 className="text-sm font-bold text-[var(--pf-accent)]">
                         Personalized Learning Strategies
                       </h4>
-                      <ul className="space-y-1.5 text-sm text-[#1D1D1F]">
+                      <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
                         {latestReport.personalizedStrategies.map((item, i) => (
                           <li key={i}>· {item}</li>
                         ))}
@@ -2727,15 +2738,15 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </div>
                     <div className="space-y-3">
                       <div>
-                        <h4 className="text-sm font-bold text-[#1D1D1F]">Parent &amp; Educator Guidance</h4>
-                        <p className="text-sm text-[#6E6E73] mt-1 leading-relaxed">
+                        <h4 className="text-sm font-bold text-[var(--pf-ink)]">Parent &amp; Educator Guidance</h4>
+                        <p className="text-sm text-[var(--pf-muted)] mt-1 leading-relaxed">
                           {latestReport.parentTeacherGuidance}
                         </p>
                       </div>
                       {latestReport.recommendedCareers && latestReport.recommendedCareers.length > 0 && (
                         <div>
-                          <h4 className="text-xs font-bold text-[#1D1D1F]">Aligned Career Directions</h4>
-                          <p className="text-xs text-[#37003C] font-medium mt-1">
+                          <h4 className="text-xs font-bold text-[var(--pf-ink)]">Aligned Career Directions</h4>
+                          <p className="text-xs text-[var(--pf-accent)] font-medium mt-1">
                             {latestReport.recommendedCareers.join(' · ')}
                           </p>
                         </div>
@@ -2743,16 +2754,16 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </div>
                   </div>
 
-                  <div className="space-y-4 pt-4 border-t border-black/[0.06]">
+                  <div className="space-y-4 pt-4 border-t border-[var(--pf-border)]">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         <span
                           className={`px-2.5 py-1 rounded-full font-semibold ${
                             latestReport.reviewStatus === 'accepted'
-                              ? 'bg-[#047857]/12 text-[#047857]'
+                              ? 'bg-[var(--pf-success-soft)] text-[var(--pf-success)]'
                               : latestReport.reviewStatus === 'rejected'
-                                ? 'bg-[#E90052]/10 text-[#A6003A]'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-[var(--pf-danger-soft)] text-[var(--pf-danger)]'
+                                : 'bg-[var(--pf-warning-soft)] text-[var(--pf-warning)]'
                           }`}
                         >
                           {latestReport.reviewStatus === 'accepted'
@@ -2762,18 +2773,18 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                               : 'Pending Educator Review'}
                         </span>
                         {latestReport.dataSufficiency && (
-                          <span className="px-2.5 py-1 rounded-full bg-[#F5F5F7] text-[#1D1D1F] font-medium">
+                          <span className="px-2.5 py-1 rounded-full bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] font-medium">
                             Data Sufficiency: {latestReport.dataSufficiency}
                           </span>
                         )}
                         {latestReport.modelUsed && (
-                          <span className="font-mono text-[11px] text-[#6E6E73]">
+                          <span className="font-mono text-[11px] text-[var(--pf-muted)]">
                             Model: {latestReport.modelUsed}
                           </span>
                         )}
                       </div>
                       {latestReport.reviewedByName && (
-                        <span className="text-xs text-[#6E6E73]">
+                        <span className="text-xs text-[var(--pf-muted)]">
                           Reviewed by {latestReport.reviewedByName}
                           {latestReport.reviewedAt
                             ? ` on ${new Date(latestReport.reviewedAt).toLocaleDateString()}`
@@ -2783,15 +2794,15 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </div>
 
                     {latestReport.reviewerNotes && (
-                      <div className="p-3 rounded-xl bg-[#F5F5F7] border border-black/[0.06] text-xs text-[#1D1D1F]">
+                      <div className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] text-xs">
                         <span className="font-semibold">Educator Review Note: </span>
                         {latestReport.reviewerNotes}
                       </div>
                     )}
 
                     {latestReport.limitations && latestReport.limitations.length > 0 && (
-                      <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs text-amber-950 space-y-1">
-                        <p className="font-semibold">Report Evidence Limitations</p>
+                      <div className="p-3 rounded-xl bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/25 text-xs text-[var(--pf-ink)] space-y-1">
+                        <p className="font-semibold text-[var(--pf-warning)]">Report Evidence Limitations</p>
                         <ul className="space-y-0.5 text-[11px]">
                           {latestReport.limitations.map((lim, i) => (
                             <li key={i}>· {lim}</li>
@@ -2801,8 +2812,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     )}
 
                     {isVerifiedEducator && (
-                      <div className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.08] space-y-3 no-print">
-                        <p className="text-xs font-bold text-[#1D1D1F]">
+                      <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] space-y-3 no-print">
+                        <p className="text-xs font-bold text-[var(--pf-ink)]">
                           Verified Educator Report Sign-Off
                         </p>
                         <div className="flex flex-col sm:flex-row gap-2.5">
@@ -2811,7 +2822,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                             value={reviewNotesDraft}
                             onChange={(e) => setReviewNotesDraft(e.target.value)}
                             placeholder="Add optional educator review comments for parent & student..."
-                            className="flex-1 px-3.5 py-2 min-h-[40px] text-xs bg-white border border-black/[0.08] rounded-xl"
+                            className="flex-1 px-3.5 py-2 min-h-[40px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                           />
                           <button
                             type="button"
@@ -2834,7 +2845,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                 setReviewBusy(false);
                               }
                             }}
-                            className="px-4 py-2 min-h-[40px] bg-[#047857] text-white text-xs font-semibold rounded-xl hover:bg-[#065f46] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                            className="px-4 py-2 min-h-[40px] bg-[var(--pf-success)] text-white text-xs font-semibold rounded-xl hover:opacity-90 disabled:opacity-60 cursor-pointer whitespace-nowrap"
                           >
                             Accept Report
                           </button>
@@ -2859,7 +2870,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                                 setReviewBusy(false);
                               }
                             }}
-                            className="px-4 py-2 min-h-[40px] bg-[#E90052]/10 text-[#A6003A] border border-[#E90052]/25 text-xs font-semibold rounded-xl hover:bg-[#E90052]/20 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                            className="px-4 py-2 min-h-[40px] bg-[var(--pf-danger-soft)] text-[var(--pf-danger)] border border-[var(--pf-danger)]/25 text-xs font-semibold rounded-xl hover:opacity-90 disabled:opacity-60 cursor-pointer whitespace-nowrap"
                           >
                             Request Revision
                           </button>
@@ -2867,8 +2878,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       </div>
                     )}
 
-                    <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] text-xs text-[#6E6E73] flex items-start gap-2">
-                      <ShieldCheck className="w-4 h-4 text-[#047857] shrink-0 mt-0.5" />
+                    <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs text-[var(--pf-muted)] flex items-start gap-2">
+                      <ShieldCheck className="w-4 h-4 text-[var(--pf-success)] shrink-0 mt-0.5" />
                       <span>{latestReport.advisoryDisclaimer}</span>
                     </div>
                   </div>
@@ -3001,41 +3012,41 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           {/* TAB 8: COMMUNICATION & INTERVENTION FEEDBACK */}
           {activeTab === 'comms' && (
             <div className="grid lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-7 apple-card p-6 space-y-4">
-                <h3 className="text-base font-bold text-[#1D1D1F]">
+              <div className="lg:col-span-7 pf-card p-6 space-y-4">
+                <h3 className="text-base font-bold text-[var(--pf-ink)]">
                   Student · Parent · Teacher Communication Log
                 </h3>
                 <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
                   {messages.length === 0 ? (
-                    <p className="text-sm text-[#6E6E73] py-6 text-center">
+                    <p className="text-sm text-[var(--pf-muted)] py-6 text-center">
                       No messages yet. Start a discussion between learner, guardian, and educators.
                     </p>
                   ) : (
                     messages.map((m) => (
                       <div
                         key={m.id}
-                        className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-1"
+                        className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] space-y-1"
                       >
-                        <div className="flex items-center justify-between text-xs text-[#6E6E73]">
-                          <span className="font-semibold text-[#1D1D1F]">
+                        <div className="flex items-center justify-between text-xs text-[var(--pf-muted)]">
+                          <span className="font-semibold text-[var(--pf-ink)]">
                             {m.senderName} · {m.senderRole}
                           </span>
                           <span>{m.topic}</span>
                         </div>
-                        <p className="text-sm text-[#1D1D1F]">{m.body}</p>
+                        <p className="text-sm text-[var(--pf-ink)]">{m.body}</p>
                       </div>
                     ))
                   )}
                 </div>
 
-                <form onSubmit={handleSendMessage} className="space-y-3 pt-3 border-t border-black/[0.06]">
+                <form onSubmit={handleSendMessage} className="space-y-3 pt-3 border-t border-[var(--pf-border)]">
                   <input
                     type="text"
                     required
                     placeholder="Topic"
                     value={msgTopic}
                     onChange={(e) => setMsgTopic(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                   />
                   <div className="flex gap-2">
                     <input
@@ -3044,11 +3055,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       placeholder="Write a note to parent, teacher, or student..."
                       value={msgBody}
                       onChange={(e) => setMsgBody(e.target.value)}
-                      className="flex-1 px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className="flex-1 px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                     />
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       Send
@@ -3057,13 +3068,13 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 </form>
               </div>
 
-              <div className="lg:col-span-5 apple-card p-6 space-y-4">
-                <h3 className="text-base font-bold text-[#1D1D1F]">
+              <div className="lg:col-span-5 pf-card p-6 space-y-4">
+                <h3 className="text-base font-bold text-[var(--pf-ink)]">
                   Intervention &amp; Strategy Feedback
                 </h3>
                 <form
                   onSubmit={handleAddFeedback}
-                  className="space-y-3 pb-4 border-b border-black/[0.06]"
+                  className="space-y-3 pb-4 border-b border-[var(--pf-border)]"
                 >
                   <input
                     type="text"
@@ -3071,10 +3082,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     placeholder="Strategy or intervention evaluated"
                     value={fbTitle}
                     onChange={(e) => setFbTitle(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                   />
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                       Effectiveness Rating: <span className="font-mono font-bold">{fbRating}/5</span>
                     </label>
                     <input
@@ -3083,7 +3094,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       max="5"
                       value={fbRating}
                       onChange={(e) => setFbRating(Number(e.target.value))}
-                      className="w-full accent-[#37003C] cursor-pointer"
+                      className="w-full accent-[var(--pf-accent)] cursor-pointer"
                     />
                   </div>
                   <textarea
@@ -3092,11 +3103,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     placeholder="Outcome observed..."
                     value={fbSummary}
                     onChange={(e) => setFbSummary(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className="w-full px-3.5 py-2.5 text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                   />
                   <button
                     type="submit"
-                    className="w-full py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer"
+                    className="w-full py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                   >
                     Record Evaluation
                   </button>
@@ -3104,23 +3115,23 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
                 <div className="space-y-2.5 max-h-64 overflow-y-auto">
                   {feedback.length === 0 ? (
-                    <p className="text-xs text-[#6E6E73] text-center py-4">
+                    <p className="text-xs text-[var(--pf-muted)] text-center py-4">
                       No evaluations recorded yet.
                     </p>
                   ) : (
                     feedback.map((f) => (
                       <div
                         key={f.id}
-                        className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-1"
+                        className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] space-y-1"
                       >
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-[#1D1D1F]">{f.interventionTitle}</span>
-                          <span className="font-mono font-bold text-[#37003C]">
+                          <span className="font-semibold text-[var(--pf-ink)]">{f.interventionTitle}</span>
+                          <span className="font-mono font-bold text-[var(--pf-accent)]">
                             {f.effectivenessRating}/5
                           </span>
                         </div>
-                        <p className="text-xs text-[#6E6E73]">{f.outcomeSummary}</p>
-                        <p className="text-[11px] text-[#6E6E73]/75">
+                        <p className="text-xs text-[var(--pf-muted)]">{f.outcomeSummary}</p>
+                        <p className="text-[11px] text-[var(--pf-muted)]/75">
                           Evaluated by {f.authorName} · {f.authorRole}
                         </p>
                       </div>
@@ -3142,14 +3153,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           aria-modal="true"
           aria-label="Official Holistic Learner Transcript"
         >
-          <div className="bg-white rounded-2xl max-w-4xl w-full border border-black/[0.08] shadow-2xl overflow-hidden transcript-sheet my-auto">
+          <div className="bg-[var(--pf-surface)] text-[var(--pf-ink)] rounded-2xl max-w-4xl w-full border border-[var(--pf-border)] shadow-2xl overflow-hidden transcript-sheet my-auto">
             {/* Modal Controls (hidden on print) */}
-            <div className="px-6 py-4 bg-[#F5F5F7] border-b border-black/[0.06] flex items-center justify-between gap-4 no-print">
+            <div className="px-6 py-4 bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border-b border-[var(--pf-border)] flex items-center justify-between gap-4 no-print">
               <div>
-                <h2 className="text-sm font-bold text-[#1D1D1F]">
+                <h2 className="text-sm font-bold text-[var(--pf-ink)]">
                   Official Holistic Learner Transcript
                 </h2>
-                <p className="text-xs text-[#6E6E73]">
+                <p className="text-xs text-[var(--pf-muted)]">
                   Formatted summary ready for printing or saving as PDF.
                 </p>
               </div>
@@ -3157,16 +3168,16 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={handlePrintTranscript}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] text-xs font-semibold bg-[#37003C] text-white rounded-xl hover:bg-[#240028] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] text-xs font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                 >
-                  <Printer className="w-3.5 h-3.5 text-[#00FF85]" />
+                  <Printer className="w-3.5 h-3.5" />
                   Print / Save PDF
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowTranscriptModal(false)}
                   aria-label="Close transcript preview"
-                  className="p-2 rounded-xl text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
+                  className="p-2 rounded-xl text-[var(--pf-muted)] hover:bg-[var(--pf-surface)] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -3174,27 +3185,27 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             </div>
 
             {/* Printable Transcript Document */}
-            <div className="p-6 sm:p-8 space-y-6 text-[#1D1D1F]">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-black/[0.1]">
+            <div className="p-6 sm:p-8 space-y-6 text-[var(--pf-ink)]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[var(--pf-border)]">
                 <div className="flex items-center gap-4">
                   <img
                     src={reportCrestImg}
                     alt="Prowessify Academic Crest"
                     referrerPolicy="no-referrer"
-                    className="w-12 h-12 rounded-xl object-cover border border-black/[0.08]"
+                    className="w-12 h-12 rounded-xl object-cover border border-[var(--pf-border)]"
                   />
                   <div>
-                    <p className="text-xs font-semibold text-[#37003C]">
+                    <p className="text-xs font-semibold text-[var(--pf-accent)]">
                       {student.institutionName || 'Prowessify Partner Institution'}
                     </p>
-                    <h3 className="text-xl font-bold text-[#1D1D1F]">{student.fullName}</h3>
-                    <p className="text-xs text-[#6E6E73] mt-0.5">
+                    <h3 className="text-xl font-bold text-[var(--pf-ink)]">{student.fullName}</h3>
+                    <p className="text-xs text-[var(--pf-muted)] mt-0.5">
                       {student.gradeLevel} · {student.curriculum} Track · {student.learningStyle}
                     </p>
                   </div>
                 </div>
-                <div className="text-left sm:text-right text-xs text-[#6E6E73] space-y-0.5">
-                  <p className="font-mono font-semibold text-[#1D1D1F]">
+                <div className="text-left sm:text-right text-xs text-[var(--pf-muted)] space-y-0.5">
+                  <p className="font-mono font-semibold text-[var(--pf-ink)]">
                     Record Code: {student.linkCode}
                   </p>
                   <p>
@@ -3209,27 +3220,27 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
               {/* Core Holistic Index Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3.5 rounded-xl bg-[#F5F5F7] border border-black/[0.06]">
-                  <p className="text-[11px] text-[#6E6E73]">Holistic Potential Index</p>
-                  <p className="text-lg font-bold font-mono tabular-nums text-[#37003C]">
+                <div className="p-3.5 rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
+                  <p className="text-[11px] text-[var(--pf-muted)]">Holistic Potential Index</p>
+                  <p className="text-lg font-bold font-mono tabular-nums text-[var(--pf-accent)]">
                     {metrics.overallHolisticIndex}/100
                   </p>
                 </div>
-                <div className="p-3.5 rounded-xl bg-[#F5F5F7] border border-black/[0.06]">
-                  <p className="text-[11px] text-[#6E6E73]">Academic Average</p>
-                  <p className="text-lg font-bold font-mono tabular-nums text-[#1D1D1F]">
+                <div className="p-3.5 rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
+                  <p className="text-[11px] text-[var(--pf-muted)]">Academic Average</p>
+                  <p className="text-lg font-bold font-mono tabular-nums text-[var(--pf-ink)]">
                     {metrics.academicAverage}%
                   </p>
                 </div>
-                <div className="p-3.5 rounded-xl bg-[#F5F5F7] border border-black/[0.06]">
-                  <p className="text-[11px] text-[#6E6E73]">Practical &amp; Creative</p>
-                  <p className="text-lg font-bold font-mono tabular-nums text-[#1D1D1F]">
+                <div className="p-3.5 rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
+                  <p className="text-[11px] text-[var(--pf-muted)]">Practical &amp; Creative</p>
+                  <p className="text-lg font-bold font-mono tabular-nums text-[var(--pf-ink)]">
                     {metrics.practicalCreativeScore}/100
                   </p>
                 </div>
-                <div className="p-3.5 rounded-xl bg-[#F5F5F7] border border-black/[0.06]">
-                  <p className="text-[11px] text-[#6E6E73]">Leadership &amp; Initiative</p>
-                  <p className="text-lg font-bold font-mono tabular-nums text-[#047857]">
+                <div className="p-3.5 rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
+                  <p className="text-[11px] text-[var(--pf-muted)]">Leadership &amp; Initiative</p>
+                  <p className="text-lg font-bold font-mono tabular-nums text-[var(--pf-success)]">
                     {metrics.leadershipSocialScore}/100
                   </p>
                 </div>
@@ -3237,13 +3248,13 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
               {/* Subject Assessment Table */}
               <div className="space-y-2.5">
-                <h4 className="text-sm font-bold text-[#1D1D1F]">Academic Assessments</h4>
+                <h4 className="text-sm font-bold text-[var(--pf-ink)]">Academic Assessments</h4>
                 {academics.length === 0 ? (
-                  <p className="text-xs text-[#6E6E73]">No assessments logged yet.</p>
+                  <p className="text-xs text-[var(--pf-muted)]">No assessments logged yet.</p>
                 ) : (
-                  <div className="overflow-x-auto border border-black/[0.08] rounded-xl">
+                  <div className="overflow-x-auto border border-[var(--pf-border)] rounded-xl">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-[#F5F5F7] text-[#6E6E73]">
+                      <thead className="bg-[var(--pf-surface-subtle)] text-[var(--pf-muted)]">
                         <tr>
                           <th className="py-2.5 px-3 font-semibold">Subject</th>
                           <th className="py-2.5 px-3 font-semibold">Assessment</th>
@@ -3253,7 +3264,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           <th className="py-2.5 px-3 font-semibold text-right">Status</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-black/[0.06]">
+                      <tbody className="divide-y divide-[var(--pf-border)]">
                         {academics.map((rec) => {
                           const pct =
                             rec.maxScore > 0
@@ -3261,18 +3272,18 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                               : 0;
                           return (
                             <tr key={rec.id}>
-                              <td className="py-2 px-3 font-semibold text-[#1D1D1F]">
+                              <td className="py-2 px-3 font-semibold text-[var(--pf-ink)]">
                                 {rec.subject}
                               </td>
-                              <td className="py-2 px-3 text-[#52525B]">{rec.title}</td>
-                              <td className="py-2 px-3 text-[#6E6E73]">{rec.term}</td>
-                              <td className="py-2 px-3 text-[#37003C]">
+                              <td className="py-2 px-3 text-[var(--pf-muted)]">{rec.title}</td>
+                              <td className="py-2 px-3 text-[var(--pf-muted)]">{rec.term}</td>
+                              <td className="py-2 px-3 text-[var(--pf-accent)]">
                                 {rec.competencyBand || 'Standard'}
                               </td>
                               <td className="py-2 px-3 font-mono font-semibold text-right tabular-nums">
                                 {rec.score}/{rec.maxScore} ({pct}%)
                               </td>
-                              <td className="py-2 px-3 text-right text-[#6E6E73]">
+                              <td className="py-2 px-3 text-right text-[var(--pf-muted)]">
                                 {rec.verifiedByTeacher ? 'Verified' : 'Self-Logged'}
                               </td>
                             </tr>
@@ -3287,22 +3298,22 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               {/* Extracurriculars & Portfolio */}
               <div className="grid sm:grid-cols-2 gap-5 pt-2">
                 <div className="space-y-2">
-                  <h4 className="text-sm font-bold text-[#1D1D1F]">
+                  <h4 className="text-sm font-bold text-[var(--pf-ink)]">
                     Extracurricular &amp; Leadership ({extracurriculars.length})
                   </h4>
                   {extracurriculars.length === 0 ? (
-                    <p className="text-xs text-[#6E6E73]">No extracurriculars recorded.</p>
+                    <p className="text-xs text-[var(--pf-muted)]">No extracurriculars recorded.</p>
                   ) : (
                     <ul className="space-y-2 text-xs">
                       {extracurriculars.map((ext) => (
                         <li
                           key={ext.id}
-                          className="p-2.5 rounded-xl bg-[#F5F5F7] border border-black/[0.06]"
+                          className="p-2.5 rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]"
                         >
-                          <p className="font-semibold text-[#1D1D1F]">
+                          <p className="font-semibold text-[var(--pf-ink)]">
                             {ext.title} · {ext.role}
                           </p>
-                          <p className="text-[#6E6E73]">
+                          <p className="text-[var(--pf-muted)]">
                             {ext.category} · {ext.achievementLevel} ·{' '}
                             {ext.endorsedByTeacher ? 'Teacher Endorsed' : 'Pending Endorsement'}
                           </p>
@@ -3313,22 +3324,22 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 </div>
 
                 <div className="space-y-2">
-                  <h4 className="text-sm font-bold text-[#1D1D1F]">
+                  <h4 className="text-sm font-bold text-[var(--pf-ink)]">
                     Portfolio Artifacts ({portfolioItems.length})
                   </h4>
                   {portfolioItems.length === 0 ? (
-                    <p className="text-xs text-[#6E6E73]">No portfolio items logged.</p>
+                    <p className="text-xs text-[var(--pf-muted)]">No portfolio items logged.</p>
                   ) : (
                     <ul className="space-y-2 text-xs">
                       {portfolioItems.map((item) => (
                         <li
                           key={item.id}
-                          className="p-2.5 rounded-xl bg-[#F5F5F7] border border-black/[0.06]"
+                          className="p-2.5 rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]"
                         >
-                          <p className="font-semibold text-[#1D1D1F]">
+                          <p className="font-semibold text-[var(--pf-ink)]">
                             {item.title} · {item.itemType}
                           </p>
-                          <p className="text-[#6E6E73]">
+                          <p className="text-[var(--pf-muted)]">
                             {item.issuedBy} ·{' '}
                             {item.verifiedByInstitution ? 'Institution Verified' : 'Learner Logged'}
                           </p>

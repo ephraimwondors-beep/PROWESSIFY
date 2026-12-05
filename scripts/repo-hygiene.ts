@@ -28,7 +28,7 @@ const DB_ARTIFACT_REGEX =
   /(^676767($|-)|\.db$|\.db-(wal|shm|journal)$|\.sqlite3?($|-(wal|shm|journal)$)|-(wal|shm|journal)$)/i;
 
 const SECRET_FILE_REGEX =
-  /(^\.env(\..+)?$|service[-_]?account.*\.json$|firebase-adminsdk.*\.json$|\.(pem|key|p12|pfx|jks|keystore)$|release-keystore\.properties$)/i;
+  /(^\.env(\..+)?$|^\.runtime-secrets\.json$|\.secrets\.json$|service[-_]?account.*\.json$|firebase-adminsdk.*\.json$|\.(pem|key|p12|pfx|jks|keystore)$|release-keystore\.properties$)/i;
 
 const SECRET_CONTENT_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: "Private Key Block", regex: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/ },
@@ -37,6 +37,10 @@ const SECRET_CONTENT_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: "GitHub Personal Access Token", regex: /\b(?:ghp|gho|ghu|ghs)_[A-Za-z0-9]{30,}\b/ },
   { label: "Slack Token", regex: /\bxox[baprs]-[A-Za-z0-9-]{16,}\b/ },
   { label: "Stripe Live Secret Key", regex: /\bsk_live_[0-9A-Za-z]{20,}\b/ },
+  {
+    label: "Hardcoded App Cryptographic Secret",
+    regex: /\b(?:SESSION_SECRET|TOTP_ENCRYPTION_KEY|TOTP_ENCRYPTION_KEY_PREVIOUS|DEVELOPER_TOTP_SECRET)\s*[:=]\s*["'][A-Za-z0-9+/=_-]{16,}["']/,
+  },
 ];
 
 const TEXT_SCAN_EXTS = new Set([
@@ -74,15 +78,21 @@ function walkFiles(dir: string, out: string[] = []): string[] {
 export function checkGitignoreCompleteness(gitignoreContent: string): string[] {
   const requiredRules = [
     "data/",
+    "backups/",
+    "db-backups/",
     "*.db",
     "*-wal",
     "*-shm",
     "*-journal",
     "676767",
+    "676767/",
     ".env.*",
     "!.env.example",
     "dist/",
     "node_modules/",
+    "server/downloads/*.apk",
+    "server/downloads/*.exe",
+    "!server/downloads/.gitkeep",
   ];
   const lines = gitignoreContent
     .split(/\r?\n/)
@@ -143,11 +153,16 @@ export function runRepoHygieneCheck(options: {
     const rel = path.relative(rootDir, fullPath).replace(/\\/g, "/");
     const base = path.basename(fullPath);
 
-    if (DB_ARTIFACT_REGEX.test(base)) {
+    if (
+      DB_ARTIFACT_REGEX.test(base) ||
+      rel.startsWith("676767/") ||
+      rel.startsWith("backups/") ||
+      rel.startsWith("db-backups/")
+    ) {
       findings.push({
         category: "db_artifact",
         path: rel,
-        message: "SQLite database/WAL/SHM artifact detected outside data/.",
+        message: "SQLite database/WAL/SHM or backup artifact detected outside data/.",
       });
     }
 
@@ -172,7 +187,12 @@ export function runRepoHygieneCheck(options: {
     }
 
     const ext = path.extname(base).toLowerCase();
-    if (TEXT_SCAN_EXTS.has(ext) && size <= 2 * 1024 * 1024 && rel !== "scripts/repo-hygiene.ts") {
+    if (
+      TEXT_SCAN_EXTS.has(ext) &&
+      size <= 2 * 1024 * 1024 &&
+      rel !== "scripts/repo-hygiene.ts" &&
+      !rel.startsWith("tests/")
+    ) {
       const content = fs.readFileSync(fullPath, "utf8");
       for (const pat of SECRET_CONTENT_PATTERNS) {
         if (pat.regex.test(content)) {
@@ -181,6 +201,33 @@ export function runRepoHygieneCheck(options: {
             path: rel,
             message: `Potential ${pat.label} pattern matched.`,
           });
+        }
+      }
+    }
+  }
+
+  // Verify built frontend assets (dist/assets/*.js) never expose server-only secret identifiers or runtime secrets
+  if (!options.onlyRelativePaths) {
+    const distAssetsDir = path.join(rootDir, "dist", "assets");
+    if (fs.existsSync(distAssetsDir)) {
+      const forbiddenBundleIdentifiers = [
+        "TOTP_ENCRYPTION_KEY",
+        "TOTP_ENCRYPTION_KEY_PREVIOUS",
+        "SESSION_SECRET",
+        "DEVELOPER_TOTP_SECRET",
+      ];
+      for (const entry of fs.readdirSync(distAssetsDir)) {
+        if (!entry.endsWith(".js")) continue;
+        const jsPath = path.join(distAssetsDir, entry);
+        const jsText = fs.readFileSync(jsPath, "utf8");
+        for (const id of forbiddenBundleIdentifiers) {
+          if (jsText.includes(id)) {
+            findings.push({
+              category: "secret",
+              path: `dist/assets/${entry}`,
+              message: `Server-only secret identifier "${id}" found in client-side bundle.`,
+            });
+          }
         }
       }
     }

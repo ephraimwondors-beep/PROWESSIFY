@@ -92,18 +92,18 @@ export const CriticalThinkingStudio: React.FC<CriticalThinkingStudioProps> = ({
 
   return (
     <div className="grid lg:grid-cols-12 gap-6">
-      <div className="lg:col-span-6 apple-card p-6 space-y-4 h-fit">
+      <div className="lg:col-span-6 pf-card p-6 space-y-4 h-fit">
         <div>
-          <h3 className="text-base font-bold text-[#1D1D1F]">
+          <h3 className="text-base font-semibold text-[var(--pf-ink)]">
             Critical Thinking Assessment Lab
           </h3>
-          <p className="text-xs text-[#6E6E73] mt-1">
+          <p className="text-xs text-[var(--pf-muted)] mt-1">
             Practice evaluating everyday claims using evidence quality, hidden assumptions, and balanced conclusions — focused on reasoning habits, never general IQ claims.
           </p>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+          <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
             Select Scenario
           </label>
           <select
@@ -112,7 +112,7 @@ export const CriticalThinkingStudio: React.FC<CriticalThinkingStudioProps> = ({
               hapticSelection();
               setSelectedKey(e.target.value);
             }}
-            className="w-full px-3.5 py-2.5 min-h-[44px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+            className="w-full px-3.5 py-2.5 min-h-[44px] text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
           >
             {scenarios.map((s) => (
               <option key={s.scenarioKey} value={s.scenarioKey}>
@@ -123,12 +123,12 @@ export const CriticalThinkingStudio: React.FC<CriticalThinkingStudioProps> = ({
         </div>
 
         {activeScenario && (
-          <div className="p-4 rounded-2xl bg-[#F5F5F7] space-y-2 text-xs">
-            <p className="text-[#6E6E73]">
+          <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] space-y-2 text-xs">
+            <p className="text-[var(--pf-muted)]">
               {activeScenario.category} · {activeScenario.difficulty}
             </p>
-            <p className="text-sm text-[#1D1D1F] leading-relaxed">{activeScenario.scenarioText}</p>
-            <p className="pt-1 font-semibold text-[#37003C]">
+            <p className="text-sm text-[var(--pf-ink)] leading-relaxed">{activeScenario.scenarioText}</p>
+            <p className="pt-1 font-semibold text-[var(--pf-accent)]">
               Claim to Evaluate: {activeScenario.claimToEvaluate}
             </p>
           </div>
@@ -137,7 +137,7 @@ export const CriticalThinkingStudio: React.FC<CriticalThinkingStudioProps> = ({
         {canEdit && activeScenario && (
           <form onSubmit={handleSubmit} className="space-y-3">
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 1. Hidden Assumption Taken for Granted
               </label>
               <textarea
@@ -146,12 +146,12 @@ export const CriticalThinkingStudio: React.FC<CriticalThinkingStudioProps> = ({
                 value={assumption}
                 onChange={(e) => setAssumption(e.target.value)}
                 placeholder="What must be true behind the scenes for this claim to hold?"
-                className="w-full px-3 py-2 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 2. Evidence Quality &amp; Missing Controls Critique
               </label>
               <textarea
@@ -160,12 +160,12 @@ export const CriticalThinkingStudio: React.FC<CriticalThinkingStudioProps> = ({
                 value={evidenceEval}
                 onChange={(e) => setEvidenceEval(e.target.value)}
                 placeholder="Examine sample size, confounding factors, bias, or comparison groups..."
-                className="w-full px-3 py-2 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 3. Justified Conclusion &amp; Next Check
               </label>
               <textarea
@@ -174,16 +174,16 @@ export const CriticalThinkingStudio: React.FC<CriticalThinkingStudioProps> = ({
                 value={conclusion}
                 onChange={(e) => setConclusion(e.target.value)}
                 placeholder="State what conclusion is genuinely warranted and what check would verify it."
-                className="w-full px-3 py-2 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
               />
             </div>
 
             <button
               type="submit"
               disabled={busy}
-              className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-bold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer"
             >
-              <Scale className="w-4 h-4 text-[#00FF85]" />
+              <Scale className="w-4 h-4" />
               {busy ? 'Evaluating Reasoning...' : 'Submit Critical Analysis'}
             </button>
           </form>
@@ -191,13 +191,13 @@ export const CriticalThinkingStudio: React.FC<CriticalThinkingStudioProps> = ({
       </div>
 
       <div className="lg:col-span-6 space-y-4">
-        <div className="apple-card p-6 space-y-3">
-          <h4 className="text-sm font-bold text-[#1D1D1F]">
+        <div className="pf-card p-6 space-y-3">
+          <h4 className="text-sm font-semibold text-[var(--pf-ink)]">
             Evaluated Reasoning Submissions ({submissions.length})
           </h4>
 
           {submissions.length === 0 ? (
-            <p className="text-xs text-[#6E6E73] py-6 text-center">
+            <p className="text-xs text-[var(--pf-muted)] py-6 text-center">
               No critical thinking evaluations submitted yet. Select a scenario to practice assumption spotting and evidence critique.
             </p>
           ) : (
@@ -205,24 +205,24 @@ export const CriticalThinkingStudio: React.FC<CriticalThinkingStudioProps> = ({
               {submissions.map((sub) => (
                 <div
                   key={sub.id}
-                  className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-2.5 text-xs"
+                  className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-2.5 text-xs"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-bold text-[#1D1D1F] text-sm">{sub.scenarioTitle}</p>
-                      <p className="text-[#6E6E73] mt-0.5">
+                      <p className="font-semibold text-[var(--pf-ink)] text-sm">{sub.scenarioTitle}</p>
+                      <p className="text-[var(--pf-muted)] mt-0.5">
                         {sub.difficulty} · {new Date(sub.createdAt).toLocaleDateString()}
                       </p>
                     </div>
-                    <span className="font-mono tabular-nums font-bold text-[#37003C]">
+                    <span className="font-mono tabular-nums font-semibold text-[var(--pf-accent)]">
                       {sub.rubricScorePct}% Rubric
                     </span>
                   </div>
 
                   {sub.reasoningStrengths.length > 0 && (
                     <div className="space-y-1">
-                      <p className="font-semibold text-[#047857]">Strengths Observed</p>
-                      <ul className="list-disc pl-4 text-[#1D1D1F] space-y-0.5">
+                      <p className="font-semibold text-[var(--pf-success)]">Strengths Observed</p>
+                      <ul className="list-disc pl-4 text-[var(--pf-ink)] space-y-0.5">
                         {sub.reasoningStrengths.map((st, idx) => (
                           <li key={idx}>{st}</li>
                         ))}
@@ -232,8 +232,8 @@ export const CriticalThinkingStudio: React.FC<CriticalThinkingStudioProps> = ({
 
                   {sub.improvementAreas.length > 0 && (
                     <div className="space-y-1">
-                      <p className="font-semibold text-[#A6003A]">Next Reasoning Refinement</p>
-                      <ul className="list-disc pl-4 text-[#52525B] space-y-0.5">
+                      <p className="font-semibold text-[var(--pf-danger)]">Next Reasoning Refinement</p>
+                      <ul className="list-disc pl-4 text-[var(--pf-muted)] space-y-0.5">
                         {sub.improvementAreas.map((im, idx) => (
                           <li key={idx}>{im}</li>
                         ))}
@@ -242,9 +242,9 @@ export const CriticalThinkingStudio: React.FC<CriticalThinkingStudioProps> = ({
                   )}
 
                   {sub.educatorObservation && (
-                    <div className="p-3 rounded-xl bg-white border border-black/[0.06]">
-                      <p className="font-semibold text-[#37003C]">Verified Educator Observation</p>
-                      <p className="text-[#1D1D1F] mt-0.5">{sub.educatorObservation}</p>
+                    <div className="p-3 rounded-xl bg-[var(--pf-surface)] border border-[var(--pf-border)]">
+                      <p className="font-semibold text-[var(--pf-accent)]">Verified Educator Observation</p>
+                      <p className="text-[var(--pf-ink)] mt-0.5">{sub.educatorObservation}</p>
                     </div>
                   )}
 
@@ -257,13 +257,13 @@ export const CriticalThinkingStudio: React.FC<CriticalThinkingStudioProps> = ({
                           setObsDrafts((prev) => ({ ...prev, [sub.id]: e.target.value }))
                         }
                         placeholder="Add educator feedback on reasoning quality..."
-                        className="flex-1 px-3 py-1.5 min-h-[38px] bg-white border border-black/10 rounded-xl text-xs"
+                        className="flex-1 px-3 py-1.5 min-h-[38px] bg-[var(--pf-surface)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl text-xs"
                       />
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => void handleSaveObservation(sub.id)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[38px] bg-[#37003C] text-white font-semibold rounded-xl cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[38px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] font-semibold rounded-xl cursor-pointer"
                       >
                         <ShieldCheck className="w-3.5 h-3.5" />
                         Save
@@ -371,18 +371,18 @@ export const ProblemSolvingStudio: React.FC<ProblemSolvingStudioProps> = ({
 
   return (
     <div className="grid lg:grid-cols-12 gap-6">
-      <div className="lg:col-span-6 apple-card p-6 space-y-4 h-fit">
+      <div className="lg:col-span-6 pf-card p-6 space-y-4 h-fit">
         <div>
-          <h3 className="text-base font-bold text-[#1D1D1F]">
+          <h3 className="text-base font-semibold text-[var(--pf-ink)]">
             Problem-Solving Ability Evaluator
           </h3>
-          <p className="text-xs text-[#6E6E73] mt-1">
+          <p className="text-xs text-[var(--pf-muted)] mt-1">
             Evaluates how you structure a problem independently from final arithmetic: Framing, Knowns, Strategy + Working Steps, and Outcome Verification.
           </p>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+          <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
             Select Structured Problem
           </label>
           <select
@@ -393,7 +393,7 @@ export const ProblemSolvingStudio: React.FC<ProblemSolvingStudioProps> = ({
               const found = scenarios.find((s) => s.problemKey === key);
               if (found) setStrategy(found.allowedStrategies[0] || '');
             }}
-            className="w-full px-3.5 py-2.5 min-h-[44px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+            className="w-full px-3.5 py-2.5 min-h-[44px] text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
           >
             {scenarios.map((s) => (
               <option key={s.problemKey} value={s.problemKey}>
@@ -404,18 +404,18 @@ export const ProblemSolvingStudio: React.FC<ProblemSolvingStudioProps> = ({
         </div>
 
         {activeProblem && (
-          <div className="p-4 rounded-2xl bg-[#F5F5F7] space-y-2 text-xs">
-            <p className="text-[#6E6E73]">
+          <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] space-y-2 text-xs">
+            <p className="text-[var(--pf-muted)]">
               {activeProblem.subject} · {activeProblem.difficulty}
             </p>
-            <p className="text-sm text-[#1D1D1F] leading-relaxed">{activeProblem.problemPrompt}</p>
+            <p className="text-sm text-[var(--pf-ink)] leading-relaxed">{activeProblem.problemPrompt}</p>
           </div>
         )}
 
         {canEdit && activeProblem && (
           <form onSubmit={handleSubmit} className="space-y-3">
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Step 1 · Problem Framing (What are we asked to find?)
               </label>
               <textarea
@@ -424,12 +424,12 @@ export const ProblemSolvingStudio: React.FC<ProblemSolvingStudioProps> = ({
                 value={problemFraming}
                 onChange={(e) => setProblemFraming(e.target.value)}
                 placeholder="Restate the target goal and constraints in your own words..."
-                className="w-full px-3 py-2 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Step 2 · Extracted Knowns &amp; Units
               </label>
               <textarea
@@ -438,18 +438,18 @@ export const ProblemSolvingStudio: React.FC<ProblemSolvingStudioProps> = ({
                 value={knownInfo}
                 onChange={(e) => setKnownInfo(e.target.value)}
                 placeholder="List given numbers, rates, costs, or constraints..."
-                className="w-full px-3 py-2 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Step 3 · Strategy Selection
               </label>
               <select
                 value={strategy}
                 onChange={(e) => setStrategy(e.target.value)}
-                className="w-full px-3 py-2 min-h-[42px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2 min-h-[42px] text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
               >
                 {activeProblem.allowedStrategies.map((st) => (
                   <option key={st} value={st}>
@@ -460,7 +460,7 @@ export const ProblemSolvingStudio: React.FC<ProblemSolvingStudioProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Step 3b · Transparent Working Steps
               </label>
               <textarea
@@ -469,12 +469,12 @@ export const ProblemSolvingStudio: React.FC<ProblemSolvingStudioProps> = ({
                 value={workingSteps}
                 onChange={(e) => setWorkingSteps(e.target.value)}
                 placeholder="Show each intermediate equation or logical deduction step..."
-                className="w-full px-3 py-2 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+              <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                 Step 4 · Final Outcome &amp; Sanity Check
               </label>
               <input
@@ -483,16 +483,16 @@ export const ProblemSolvingStudio: React.FC<ProblemSolvingStudioProps> = ({
                 value={finalOutcome}
                 onChange={(e) => setFinalOutcome(e.target.value)}
                 placeholder="State final numeric answer with units..."
-                className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl"
               />
             </div>
 
             <button
               type="submit"
               disabled={busy}
-              className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-bold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer"
             >
-              <Wrench className="w-4 h-4 text-[#00FF85]" />
+              <Wrench className="w-4 h-4" />
               {busy ? 'Evaluating Strategy & Execution...' : 'Evaluate Solution Process'}
             </button>
           </form>
@@ -500,15 +500,15 @@ export const ProblemSolvingStudio: React.FC<ProblemSolvingStudioProps> = ({
       </div>
 
       <div className="lg:col-span-6 space-y-4">
-        <div className="apple-card p-6 space-y-3">
-          <h4 className="text-sm font-bold text-[#1D1D1F]">
+        <div className="pf-card p-6 space-y-3">
+          <h4 className="text-sm font-semibold text-[var(--pf-ink)]">
             Process Evaluations ({submissions.length})
           </h4>
 
           {submissions.length === 0 ? (
             <div className="py-8 text-center space-y-1">
-              <Compass className="w-7 h-7 mx-auto text-[#37003C]" />
-              <p className="text-xs text-[#6E6E73]">
+              <Compass className="w-7 h-7 mx-auto text-[var(--pf-accent)]" />
+              <p className="text-xs text-[var(--pf-muted)]">
                 No problem-solving submissions yet. Sound strategies earn credit separately from minor calculation slips.
               </p>
             </div>
@@ -517,55 +517,55 @@ export const ProblemSolvingStudio: React.FC<ProblemSolvingStudioProps> = ({
               {submissions.map((sub) => (
                 <div
                   key={sub.id}
-                  className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-3 text-xs"
+                  className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3 text-xs"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-bold text-[#1D1D1F] text-sm">{sub.problemTitle}</p>
-                      <p className="text-[#6E6E73]">
+                      <p className="font-semibold text-[var(--pf-ink)] text-sm">{sub.problemTitle}</p>
+                      <p className="text-[var(--pf-muted)]">
                         {sub.subject} · {sub.strategySelected}
                       </p>
                     </div>
-                    <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-[var(--pf-success)] shrink-0" />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <div className="flex justify-between mb-1">
-                        <span className="font-semibold text-[#1D1D1F]">Strategy Score</span>
-                        <span className="font-mono tabular-nums font-bold text-[#37003C]">
+                        <span className="font-semibold text-[var(--pf-ink)]">Strategy Score</span>
+                        <span className="font-mono tabular-nums font-semibold text-[var(--pf-accent)]">
                           {sub.strategyScorePct}%
                         </span>
                       </div>
-                      <div className="h-2 rounded-full bg-black/10 overflow-hidden">
+                      <div className="h-2 rounded-full bg-[var(--pf-border)] overflow-hidden">
                         <div
-                          className="h-full bg-[#37003C] rounded-full"
+                          className="h-full bg-[var(--pf-accent)] rounded-full"
                           style={{ width: `${sub.strategyScorePct}%` }}
                         />
                       </div>
                     </div>
                     <div>
                       <div className="flex justify-between mb-1">
-                        <span className="font-semibold text-[#1D1D1F]">Execution Score</span>
-                        <span className="font-mono tabular-nums font-bold text-[#047857]">
+                        <span className="font-semibold text-[var(--pf-ink)]">Execution Score</span>
+                        <span className="font-mono tabular-nums font-semibold text-[var(--pf-success)]">
                           {sub.executionScorePct}%
                         </span>
                       </div>
-                      <div className="h-2 rounded-full bg-black/10 overflow-hidden">
+                      <div className="h-2 rounded-full bg-[var(--pf-border)] overflow-hidden">
                         <div
-                          className="h-full bg-[#047857] rounded-full"
+                          className="h-full bg-[var(--pf-success)] rounded-full"
                           style={{ width: `${sub.executionScorePct}%` }}
                         />
                       </div>
                     </div>
                   </div>
 
-                  <p className="text-[#1D1D1F] leading-relaxed">{sub.processFeedback}</p>
+                  <p className="text-[var(--pf-ink)] leading-relaxed">{sub.processFeedback}</p>
 
                   {sub.educatorObservation && (
-                    <div className="p-3 rounded-xl bg-white border border-black/[0.06]">
-                      <p className="font-semibold text-[#37003C]">Verified Educator Review</p>
-                      <p className="text-[#1D1D1F] mt-0.5">{sub.educatorObservation}</p>
+                    <div className="p-3 rounded-xl bg-[var(--pf-surface)] border border-[var(--pf-border)]">
+                      <p className="font-semibold text-[var(--pf-accent)]">Verified Educator Review</p>
+                      <p className="text-[var(--pf-ink)] mt-0.5">{sub.educatorObservation}</p>
                     </div>
                   )}
 
@@ -578,13 +578,13 @@ export const ProblemSolvingStudio: React.FC<ProblemSolvingStudioProps> = ({
                           setObsDrafts((prev) => ({ ...prev, [sub.id]: e.target.value }))
                         }
                         placeholder="Add educator process observation..."
-                        className="flex-1 px-3 py-1.5 min-h-[38px] bg-white border border-black/10 rounded-xl text-xs"
+                        className="flex-1 px-3 py-1.5 min-h-[38px] bg-[var(--pf-surface)] border border-[var(--pf-border)] text-[var(--pf-ink)] rounded-xl text-xs"
                       />
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => void handleSaveObservation(sub.id)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[38px] bg-[#37003C] text-white font-semibold rounded-xl cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[38px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] font-semibold rounded-xl cursor-pointer"
                       >
                         <ShieldCheck className="w-3.5 h-3.5" />
                         Save

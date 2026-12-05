@@ -274,17 +274,17 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
     layout === 'modal' ? 'grid grid-cols-1 gap-3.5' : 'grid md:grid-cols-2 gap-5';
 
   return (
-    <div className={layout === 'section' ? 'apple-card p-6 sm:p-8 space-y-6' : 'space-y-4'}>
+    <div className={layout === 'section' ? 'pf-card p-6 sm:p-8 space-y-6' : 'space-y-4'}>
       {layout === 'section' && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[#37003C]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--pf-accent)]">
               Native Apps · v{releaseVersion}
             </p>
-            <h2 className="text-2xl font-bold text-[#1D1D1F] mt-1">
+            <h2 className="text-2xl font-bold text-[var(--pf-ink)] mt-1">
               Download Prowessify
             </h2>
-            <p className="text-sm text-[#6E6E73] mt-1">
+            <p className="text-sm text-[var(--pf-muted)] mt-1">
               Install Prowessify directly on Android or Windows 10/11 with verified binary integrity checks.
             </p>
           </div>
@@ -296,9 +296,9 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
                 const res = await promptToInstall();
                 if (res === 'accepted') hapticSuccess();
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-xl bg-[#F5F5F7] border border-black/[0.08] text-xs font-semibold text-[#1D1D1F] hover:bg-black/[0.06] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs font-semibold text-[var(--pf-ink)] hover:border-[var(--pf-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Smartphone className="w-3.5 h-3.5 text-[#37003C]" />
+              <Smartphone className="w-3.5 h-3.5 text-[var(--pf-accent)]" />
               Install Web App
             </button>
           )}
@@ -306,14 +306,14 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
       )}
 
       {downloadSuccess && (
-        <div className="p-3.5 rounded-2xl bg-[#047857]/10 border border-[#047857]/25 text-xs text-[#047857] flex items-start gap-2">
+        <div className="p-3.5 rounded-2xl bg-[var(--pf-success-soft)] border border-[var(--pf-success)]/25 text-xs text-[var(--pf-success)] flex items-start gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{downloadSuccess}</span>
         </div>
       )}
 
       {downloadError && (
-        <div className="p-3.5 rounded-2xl bg-[#E90052]/10 border border-[#E90052]/25 text-xs text-[#A6003A] space-y-2">
+        <div className="p-3.5 rounded-2xl bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 text-xs text-[var(--pf-danger)] space-y-2">
           <div className="flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{downloadError.message}</span>
@@ -325,7 +325,7 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
                 download={downloadError.filename}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E90052]/30 text-xs font-semibold text-[#37003C] hover:bg-[#F5F5F7]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--pf-surface)] border border-[var(--pf-danger)]/30 text-xs font-semibold text-[var(--pf-ink)] hover:opacity-90"
               >
                 <Download className="w-3.5 h-3.5" />
                 Open direct {downloadError.filename} download
@@ -337,15 +337,15 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
 
       <div className={gridClass}>
         {/* Mobile App Card */}
-        <div className="rounded-2xl border border-black/[0.08] bg-[#F5F5F7]/80 p-5 flex flex-col justify-between gap-4">
+        <div className="rounded-2xl border border-[var(--pf-border)] bg-[var(--pf-surface-subtle)] p-5 flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-[#00FF85] text-[#240028] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-[var(--pf-success-soft)] text-[var(--pf-success)] border border-[var(--pf-success)]/20 flex items-center justify-center shrink-0">
                 <Smartphone className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#1D1D1F]">Mobile App (Android)</h3>
-                <p className="text-xs text-[#6E6E73] mt-0.5 tabular-nums">
+                <h3 className="text-sm font-semibold text-[var(--pf-ink)]">Mobile App (Android)</h3>
+                <p className="text-xs text-[var(--pf-muted)] mt-0.5 tabular-nums font-mono">
                   Prowessify.apk · {androidSize}
                 </p>
               </div>
@@ -353,12 +353,12 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
             <button
               type="button"
               onClick={() => handleCopyLink('android', androidHref)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-black/[0.08] text-[11px] font-medium text-[#1D1D1F] hover:bg-black/[0.04] shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--pf-surface)] border border-[var(--pf-border)] text-[11px] font-medium text-[var(--pf-ink)] hover:border-[var(--pf-border-strong)] shrink-0 cursor-pointer"
               title="Copy shareable Android APK link"
             >
               {copiedTarget === 'android' ? (
                 <>
-                  <Check className="w-3 h-3 text-[#047857]" />
+                  <Check className="w-3 h-3 text-[var(--pf-success)]" />
                   Copied
                 </>
               ) : (
@@ -383,7 +383,7 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
                   pkgStatus?.android.sizeBytes
                 )
               }
-              className="w-full py-3 px-4 min-h-[44px] rounded-xl bg-[#00FF85] text-[#240028] text-xs font-bold hover:bg-[#34ffa0] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+              className="w-full py-3 px-4 min-h-[44px] rounded-xl bg-[var(--pf-success)] text-white text-xs font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
             >
               {downloadingTarget === 'android' ? (
                 <>
@@ -398,9 +398,9 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
               )}
             </button>
 
-            <div className="flex items-center justify-between gap-2 text-[11px] text-[#6E6E73] px-0.5">
+            <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--pf-muted)] px-0.5">
               <span className="inline-flex items-center gap-1 truncate font-mono">
-                <ShieldCheck className="w-3 h-3 text-[#047857] shrink-0" />
+                <ShieldCheck className="w-3 h-3 text-[var(--pf-success)] shrink-0" />
                 {pkgStatus?.android.sha256
                   ? `SHA-256: ${pkgStatus.android.sha256.slice(0, 12)}...`
                   : 'Android 8.0+ · Signed APK'}
@@ -408,7 +408,7 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
               <a
                 href={androidHref}
                 download="Prowessify.apk"
-                className="font-medium text-[#37003C] hover:underline shrink-0"
+                className="font-medium text-[var(--pf-accent)] hover:underline shrink-0"
               >
                 Direct file
               </a>
@@ -417,15 +417,15 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
         </div>
 
         {/* Windows Desktop Card */}
-        <div className="rounded-2xl border border-black/[0.08] bg-[#F5F5F7]/80 p-5 flex flex-col justify-between gap-4">
+        <div className="rounded-2xl border border-[var(--pf-border)] bg-[var(--pf-surface-subtle)] p-5 flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-[#37003C] text-[#00FF85] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] border border-[var(--pf-accent)]/20 flex items-center justify-center shrink-0">
                 <Monitor className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#1D1D1F]">Windows App (Windows 10/11)</h3>
-                <p className="text-xs text-[#6E6E73] mt-0.5 tabular-nums">
+                <h3 className="text-sm font-semibold text-[var(--pf-ink)]">Windows App (Windows 10/11)</h3>
+                <p className="text-xs text-[var(--pf-muted)] mt-0.5 tabular-nums font-mono">
                   Prowessify-Windows.exe · {windowsSize}
                 </p>
               </div>
@@ -433,12 +433,12 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
             <button
               type="button"
               onClick={() => handleCopyLink('windows', windowsHref)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-black/[0.08] text-[11px] font-medium text-[#1D1D1F] hover:bg-black/[0.04] shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--pf-surface)] border border-[var(--pf-border)] text-[11px] font-medium text-[var(--pf-ink)] hover:border-[var(--pf-border-strong)] shrink-0 cursor-pointer"
               title="Copy shareable Windows EXE link"
             >
               {copiedTarget === 'windows' ? (
                 <>
-                  <Check className="w-3 h-3 text-[#047857]" />
+                  <Check className="w-3 h-3 text-[var(--pf-success)]" />
                   Copied
                 </>
               ) : (
@@ -463,24 +463,24 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
                   pkgStatus?.windows.sizeBytes
                 )
               }
-              className="w-full py-3 px-4 min-h-[44px] rounded-xl bg-[#37003C] text-white text-xs font-bold hover:bg-[#240028] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+              className="w-full py-3 px-4 min-h-[44px] rounded-xl bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold hover:bg-[var(--pf-accent-hover)] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
             >
               {downloadingTarget === 'windows' ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-[#00FF85]" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   Downloading {downloadProgress > 0 ? `${downloadProgress}%` : '...'}
                 </>
               ) : (
                 <>
-                  <Download className="w-4 h-4 text-[#00FF85]" />
+                  <Download className="w-4 h-4" />
                   Download for Windows (.exe)
                 </>
               )}
             </button>
 
-            <div className="flex items-center justify-between gap-2 text-[11px] text-[#6E6E73] px-0.5">
+            <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--pf-muted)] px-0.5">
               <span className="inline-flex items-center gap-1 truncate font-mono">
-                <ShieldCheck className="w-3 h-3 text-[#047857] shrink-0" />
+                <ShieldCheck className="w-3 h-3 text-[var(--pf-success)] shrink-0" />
                 {pkgStatus?.windows.sha256
                   ? `SHA-256: ${pkgStatus.windows.sha256.slice(0, 12)}...`
                   : 'Windows PE32 · Verified'}
@@ -488,7 +488,7 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
               <a
                 href={windowsHref}
                 download="Prowessify-Windows.exe"
-                className="font-medium text-[#37003C] hover:underline shrink-0"
+                className="font-medium text-[var(--pf-accent)] hover:underline shrink-0"
               >
                 Direct file
               </a>
@@ -498,58 +498,60 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
       </div>
 
       {layout === 'section' && (
-        <div className="pt-5 border-t border-black/[0.06] space-y-4">
+        <div className="pt-5 border-t border-[var(--pf-border)] space-y-4">
           <div>
-            <p className="text-xs font-semibold text-[#37003C]">System Requirements</p>
-            <h3 className="text-base font-bold text-[#1D1D1F] mt-0.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--pf-accent)]">
+              System Requirements
+            </p>
+            <h3 className="text-base font-semibold text-[var(--pf-ink)] mt-0.5">
               Windows Desktop Specifications
             </h3>
-            <p className="text-xs text-[#6E6E73] mt-0.5">
+            <p className="text-xs text-[var(--pf-muted)] mt-0.5">
               Minimum and recommended requirements for running Prowessify-Windows.exe on Windows PCs.
             </p>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="rounded-2xl bg-[#F5F5F7]/80 border border-black/[0.06] p-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#1D1D1F]">
-                <Laptop className="w-4 h-4 text-[#37003C] shrink-0" />
+            <div className="rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--pf-ink)]">
+                <Laptop className="w-4 h-4 text-[var(--pf-accent)] shrink-0" />
                 Operating System
               </div>
-              <p className="text-xs text-[#1D1D1F] font-medium">Windows 10 (1809+) or Windows 11</p>
-              <p className="text-[11px] text-[#6E6E73]">
+              <p className="text-xs text-[var(--pf-ink)] font-medium">Windows 10 (1809+) or Windows 11</p>
+              <p className="text-[11px] text-[var(--pf-muted)]">
                 Supports 64-bit (x64), 32-bit (x86), and ARM64 editions.
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#F5F5F7]/80 border border-black/[0.06] p-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#1D1D1F]">
-                <Cpu className="w-4 h-4 text-[#37003C] shrink-0" />
+            <div className="rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--pf-ink)]">
+                <Cpu className="w-4 h-4 text-[var(--pf-accent)] shrink-0" />
                 Processor &amp; Memory
               </div>
-              <p className="text-xs text-[#1D1D1F] font-medium">Dual-Core 1.6 GHz · 4 GB RAM</p>
-              <p className="text-[11px] text-[#6E6E73]">
+              <p className="text-xs text-[var(--pf-ink)] font-medium">Dual-Core 1.6 GHz · 4 GB RAM</p>
+              <p className="text-[11px] text-[var(--pf-muted)]">
                 Recommended: Quad-core CPU and 8 GB RAM for AI coaching &amp; analytics.
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#F5F5F7]/80 border border-black/[0.06] p-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#1D1D1F]">
-                <HardDrive className="w-4 h-4 text-[#37003C] shrink-0" />
+            <div className="rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--pf-ink)]">
+                <HardDrive className="w-4 h-4 text-[var(--pf-accent)] shrink-0" />
                 Storage &amp; Display
               </div>
-              <p className="text-xs text-[#1D1D1F] font-medium">150 MB Free Space · 1280×720+</p>
-              <p className="text-[11px] text-[#6E6E73]">
+              <p className="text-xs text-[var(--pf-ink)] font-medium">150 MB Free Space · 1280×720+</p>
+              <p className="text-[11px] text-[var(--pf-muted)]">
                 Launcher occupies ~44 KB; reserves space for shortcuts and offline cache.
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#F5F5F7]/80 border border-black/[0.06] p-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#1D1D1F]">
-                <Monitor className="w-4 h-4 text-[#37003C] shrink-0" />
+            <div className="rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--pf-ink)]">
+                <Monitor className="w-4 h-4 text-[var(--pf-accent)] shrink-0" />
                 Runtime &amp; Network
               </div>
-              <p className="text-xs text-[#1D1D1F] font-medium">Microsoft Edge or Chrome</p>
-              <p className="text-[11px] text-[#6E6E73]">
+              <p className="text-xs text-[var(--pf-ink)] font-medium">Microsoft Edge or Chrome</p>
+              <p className="text-[11px] text-[var(--pf-muted)]">
                 Built-in Edge App Runtime opens a standalone window; broadband recommended for AI sync.
               </p>
             </div>
@@ -558,9 +560,9 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
       )}
 
       {isIos && (
-        <p className="text-xs text-[#6E6E73] text-center">
-          On iPhone or iPad Safari, tap <span className="font-semibold text-[#1D1D1F]">Share</span>{' '}
-          then <span className="font-semibold text-[#1D1D1F]">Add to Home Screen</span>.
+        <p className="text-xs text-[var(--pf-muted)] text-center">
+          On iPhone or iPad Safari, tap <span className="font-semibold text-[var(--pf-ink)]">Share</span>{' '}
+          then <span className="font-semibold text-[var(--pf-ink)]">Add to Home Screen</span>.
         </p>
       )}
     </div>
@@ -591,10 +593,10 @@ export const PWAInstallButton: React.FC<{
       <button
         type="button"
         onClick={handleOpen}
-        className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-xl transition-all ease-apple whitespace-nowrap shrink-0 cursor-pointer ${
+        className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-xl transition-all duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer ${
           variant === 'plum'
-            ? 'bg-[#00FF85] text-[#240028] hover:bg-[#34ffa0]'
-            : 'bg-[#37003C]/8 text-[#37003C] hover:bg-[#37003C]/14'
+            ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] hover:bg-[var(--pf-accent-hover)]'
+            : 'bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] hover:opacity-90'
         }`}
       >
         <Download className="w-3.5 h-3.5" />
@@ -603,28 +605,28 @@ export const PWAInstallButton: React.FC<{
 
       {showModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Download Prowessify for Mobile or Windows"
         >
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-black/[0.08]">
+          <div className="bg-[var(--pf-surface)] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-[var(--pf-border-strong)]">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">
                 <img
                   src="/pwa-192x192.png"
                   alt="Prowessify App Icon"
-                  className="w-11 h-11 rounded-2xl border border-black/[0.08]"
+                  className="w-11 h-11 rounded-2xl border border-[var(--pf-border)]"
                 />
                 <div>
-                  <h3 className="text-base font-bold text-[#1D1D1F]">Download Prowessify</h3>
-                  <p className="text-xs text-[#6E6E73]">Mobile (.apk) or Windows (.exe)</p>
+                  <h3 className="text-base font-semibold text-[var(--pf-ink)]">Download Prowessify</h3>
+                  <p className="text-xs text-[var(--pf-muted)]">Mobile (.apk) or Windows (.exe)</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-2 rounded-full text-[#6E6E73] hover:bg-[#F5F5F7] cursor-pointer"
+                className="p-2 rounded-full text-[var(--pf-muted)] hover:bg-[var(--pf-surface-subtle)] cursor-pointer"
                 aria-label="Close download modal"
               >
                 <X className="w-4 h-4" />
@@ -636,7 +638,7 @@ export const PWAInstallButton: React.FC<{
             <button
               type="button"
               onClick={() => setShowModal(false)}
-              className="w-full py-3 rounded-xl bg-[#F5F5F7] text-[#1D1D1F] text-xs font-semibold hover:bg-black/[0.06] cursor-pointer"
+              className="w-full py-3 rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] text-xs font-semibold hover:opacity-90 cursor-pointer"
             >
               Close
             </button>
@@ -653,7 +655,7 @@ export const OfflineIndicator: React.FC<{ isOffline: boolean; message: string }>
 }) => {
   if (!isOffline) return null;
   return (
-    <div className="bg-[#E90052] text-white px-4 py-2 text-xs font-medium flex items-center justify-center gap-2 no-print">
+    <div className="bg-[var(--pf-danger)] text-white px-4 py-2 text-xs font-medium flex items-center justify-center gap-2 no-print">
       <WifiOff className="w-3.5 h-3.5 shrink-0" />
       <span>{message}</span>
     </div>

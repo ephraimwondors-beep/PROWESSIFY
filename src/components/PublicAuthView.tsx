@@ -93,6 +93,9 @@ interface PublicAuthViewProps {
   onNavigateDeveloper: () => void;
 }
 
+const INPUT_CLASS =
+  'w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pf-accent)]';
+
 function evaluatePasswordStrength(pw: string) {
   const checks = {
     minLength: pw.length >= 8,
@@ -209,6 +212,30 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
       );
     } finally {
       setResetBusy(false);
+    }
+  };
+
+  const handleActionLinkResetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setActionError(null);
+    if (actionNewPassword.length < 8) {
+      setActionError('New password must be at least 8 characters long.');
+      return;
+    }
+    if (actionNewPassword !== actionConfirmPassword) {
+      setActionError('New password and confirmation do not match.');
+      return;
+    }
+    setActionBusy(true);
+    try {
+      await firebaseConfirmResetCode(actionOobCode, actionNewPassword);
+      setActionSuccess('Password updated cleanly. You can now sign in with your new password.');
+    } catch (err: unknown) {
+      setActionError(
+        err instanceof Error ? err.message : 'Unable to complete password reset.'
+      );
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -498,9 +525,9 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
   const isDark = themeMode === 'dark';
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#0D0B10] text-[#1D1D1F] dark:text-[#F5F5F7] flex flex-col">
-      {/* Strict 3-Zone Top Navigation Bar */}
-      <header className="sticky top-0 z-30 w-full apple-glass border-b border-black/[0.07] dark:border-white/[0.1]">
+    <div className="min-h-screen bg-[var(--pf-canvas)] text-[var(--pf-ink)] flex flex-col">
+      {/* Strict 3-Zone Editorial Frosted Top Bar */}
+      <header className="sticky top-0 z-30 w-full pf-glass border-b border-[var(--pf-border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
@@ -509,20 +536,20 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               setMode('welcome');
               setCategory(null);
             }}
-            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#1D1D1F] dark:text-white font-display whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[var(--pf-ink)] font-display whitespace-nowrap shrink-0 cursor-pointer"
           >
             <img src="/icon.svg" alt="PROWESSIFY" className="w-7 h-7 rounded-xl shadow-sm" />
             <span>Prowessify</span>
           </button>
 
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#52525B] dark:text-[#A1A1AA]">
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[var(--pf-muted)]">
             <a
               href="#capabilities"
               onClick={(e) => {
                 e.preventDefault();
                 scrollToSection('capabilities');
               }}
-              className="hover:text-[#1D1D1F] dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[var(--pf-ink)] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Capabilities
             </a>
@@ -532,7 +559,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 e.preventDefault();
                 scrollToSection('comparison');
               }}
-              className="hover:text-[#1D1D1F] dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[var(--pf-ink)] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Beyond Grades
             </a>
@@ -542,7 +569,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 e.preventDefault();
                 scrollToSection('roles');
               }}
-              className="hover:text-[#1D1D1F] dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[var(--pf-ink)] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Roles
             </a>
@@ -552,7 +579,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 e.preventDefault();
                 scrollToSection('downloads');
               }}
-              className="hover:text-[#1D1D1F] dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[var(--pf-ink)] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Downloads
             </a>
@@ -562,7 +589,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 e.preventDefault();
                 scrollToSection('roadmap');
               }}
-              className="hover:text-[#1D1D1F] dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[var(--pf-ink)] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Roadmap
             </a>
@@ -573,16 +600,16 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               type="button"
               onClick={onToggleTheme}
               aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`}
-              className="p-2 min-h-[38px] rounded-xl bg-black/[0.05] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white hover:opacity-80 cursor-pointer"
+              className="p-2 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] hover:border-[var(--pf-border-strong)] cursor-pointer"
             >
-              {isDark ? <Sun className="w-4 h-4 text-[#00FF85]" /> : <Moon className="w-4 h-4" />}
+              {isDark ? <Sun className="w-4 h-4 text-[var(--pf-warning)]" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
               type="button"
-              onClick={handleOpenGuestExplore}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#1D1D1F] dark:text-white bg-black/[0.05] dark:bg-white/[0.08] rounded-xl hover:bg-black/[0.1] cursor-pointer whitespace-nowrap"
+              onClick={() => void handleOpenGuestExplore()}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[var(--pf-ink)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl hover:border-[var(--pf-border-strong)] cursor-pointer whitespace-nowrap"
             >
-              <Compass className="w-3.5 h-3.5 text-[#37003C] dark:text-[#00FF85]" />
+              <Compass className="w-3.5 h-3.5 text-[var(--pf-accent)]" />
               Guest Explore
             </button>
             <button
@@ -591,7 +618,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 hapticNav();
                 setMode('login');
               }}
-              className="px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[#37003C] dark:text-white border border-[#37003C]/25 dark:border-white/20 rounded-xl hover:bg-[#37003C]/[0.05] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[var(--pf-accent)] border border-[var(--pf-border-strong)] rounded-xl hover:bg-[var(--pf-accent-soft)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Sign In
             </button>
@@ -603,7 +630,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 setCategory(null);
                 void recordAuthFunnelStage('started', 'password');
               }}
-              className="px-4 py-2 min-h-[38px] text-xs font-semibold bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] rounded-xl hover:opacity-90 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2 min-h-[38px] text-xs font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl hover:bg-[var(--pf-accent-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Create Account
             </button>
@@ -613,7 +640,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 md:pb-16">
         {maintenanceMode && (
-          <div className="mb-8 p-4 rounded-2xl bg-[#B45309]/10 border border-[#B45309]/25 text-sm text-[#92400E] dark:text-amber-300 flex items-center gap-2.5">
+          <div className="mb-8 p-4 rounded-2xl bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/25 text-sm text-[var(--pf-warning)] flex items-center gap-2.5">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>
               Scheduled platform maintenance is active. Native downloads remain available while account services sync.
@@ -622,7 +649,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
         )}
 
         {authError && (
-          <div className="mb-8 p-4 rounded-2xl bg-[#E90052]/8 border border-[#E90052]/25 text-sm text-[#A6003A] dark:text-[#FF8FB6]">
+          <div className="mb-8 p-4 rounded-2xl bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 text-sm text-[var(--pf-danger)]">
             {authError}
           </div>
         )}
@@ -633,18 +660,18 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
             <section className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-stretch pt-2 sm:pt-4">
               <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
                 <div className="space-y-5">
-                  <p className="text-sm font-medium text-[#37003C] dark:text-[#00FF85]">
+                  <p className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[var(--pf-accent)]">
                     PROWESSIFY · Discover Potential · Learn Intelligently
                   </p>
 
                   <h1
-                    className="font-display font-bold text-[#1D1D1F] dark:text-white leading-[1.06] tracking-tight max-w-2xl"
+                    className="font-display font-bold text-[var(--pf-ink)] leading-[1.06] tracking-tight max-w-2xl"
                     style={{ fontSize: 'clamp(2.35rem, 4.3vw, 3.85rem)' }}
                   >
                     Understand the individual behind the grades.
                   </h1>
 
-                  <p className="text-base sm:text-lg text-[#52525B] dark:text-[#A1A1AA] leading-relaxed max-w-xl">
+                  <p className="text-base sm:text-lg text-[var(--pf-muted)] leading-relaxed max-w-xl">
                     Discover your strengths, master concepts with adaptive AI coaching, verify real-world portfolios, and navigate career pathways across CBC, 8-4-4, IGCSE, and IB.
                   </p>
 
@@ -657,7 +684,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         setCategory(null);
                         void recordAuthFunnelStage('started', 'password');
                       }}
-                      className="inline-flex items-center gap-2 px-6 py-3.5 min-h-[48px] bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] text-sm font-semibold rounded-xl hover:opacity-90 transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-2 px-6 py-3.5 min-h-[48px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-sm font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Create Account
                       <ArrowRight className="w-4 h-4" />
@@ -669,9 +696,9 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         hapticNav();
                         setMode('login');
                       }}
-                      className="inline-flex items-center gap-2 px-5 py-3.5 min-h-[48px] text-sm font-semibold text-[#1D1D1F] dark:text-white bg-white dark:bg-[#16141A] border border-black/[0.1] dark:border-white/15 rounded-xl hover:opacity-90 transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-2 px-5 py-3.5 min-h-[48px] text-sm font-semibold text-[var(--pf-ink)] bg-[var(--pf-surface)] border border-[var(--pf-border-strong)] rounded-xl hover:border-[var(--pf-accent)] transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      <LogIn className="w-4 h-4 text-[#37003C] dark:text-[#00FF85]" />
+                      <LogIn className="w-4 h-4 text-[var(--pf-accent)]" />
                       Sign In
                     </button>
 
@@ -682,20 +709,20 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         hapticSelection();
                         void onLoginWithGoogle(true, 'student');
                       }}
-                      className="inline-flex items-center gap-2 px-5 py-3.5 min-h-[48px] text-sm font-semibold text-[#1D1D1F] dark:text-white bg-white dark:bg-[#16141A] border border-black/[0.1] dark:border-white/15 rounded-xl hover:opacity-90 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-2 px-5 py-3.5 min-h-[48px] text-sm font-semibold text-[var(--pf-ink)] bg-[var(--pf-surface)] border border-[var(--pf-border-strong)] rounded-xl hover:border-[var(--pf-accent)] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      <span className="w-4 h-4 rounded-full bg-[#37003C] text-[#00FF85] text-[10px] font-bold flex items-center justify-center">
+                      <span className="w-4 h-4 rounded-full bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-[10px] font-bold flex items-center justify-center">
                         G
                       </span>
                       Continue with Google
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--pf-muted)]">
                     <button
                       type="button"
-                      onClick={handleOpenGuestExplore}
-                      className="inline-flex items-center gap-1.5 font-semibold text-[#37003C] dark:text-[#00FF85] hover:underline cursor-pointer"
+                      onClick={() => void handleOpenGuestExplore()}
+                      className="inline-flex items-center gap-1.5 font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
                     >
                       <Compass className="w-3.5 h-3.5" />
                       Explore PROWESSIFY as Guest
@@ -704,7 +731,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setLegalDoc('privacy')}
-                      className="hover:underline cursor-pointer"
+                      className="hover:text-[var(--pf-ink)] hover:underline cursor-pointer"
                     >
                       Privacy Policy
                     </button>
@@ -712,7 +739,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setLegalDoc('terms')}
-                      className="hover:underline cursor-pointer"
+                      className="hover:text-[var(--pf-ink)] hover:underline cursor-pointer"
                     >
                       Terms of Service
                     </button>
@@ -720,28 +747,28 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 </div>
 
                 {/* Quantitative Baseline Strip */}
-                <div className="grid grid-cols-3 gap-6 pt-6 border-t border-black/[0.08] dark:border-white/10 max-w-2xl">
+                <div className="grid grid-cols-3 gap-6 pt-6 border-t border-[var(--pf-border)] max-w-2xl">
                   <div>
-                    <p className="font-mono text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-white tabular-nums">
+                    <p className="font-mono text-lg sm:text-xl font-bold text-[var(--pf-ink)] tabular-nums">
                       4 Curricula
                     </p>
-                    <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
+                    <p className="text-xs text-[var(--pf-muted)] mt-0.5">
                       CBC, 8-4-4, IGCSE &amp; IB
                     </p>
                   </div>
                   <div>
-                    <p className="font-mono text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-white tabular-nums">
+                    <p className="font-mono text-lg sm:text-xl font-bold text-[var(--pf-ink)] tabular-nums">
                       5 Account Roles
                     </p>
-                    <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
+                    <p className="text-xs text-[var(--pf-muted)] mt-0.5">
                       Learner to Stakeholder
                     </p>
                   </div>
                   <div>
-                    <p className="font-mono text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-white tabular-nums">
+                    <p className="font-mono text-lg sm:text-xl font-bold text-[var(--pf-ink)] tabular-nums">
                       3 Platforms
                     </p>
-                    <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
+                    <p className="text-xs text-[var(--pf-muted)] mt-0.5">
                       Web, Android APK &amp; Windows
                     </p>
                   </div>
@@ -750,7 +777,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
               {/* Right Column: Editorial Studio Frame + Live Learner Record Overlay */}
               <div className="lg:col-span-5 flex">
-                <div className="relative w-full min-h-[340px] lg:min-h-[440px] rounded-2xl overflow-hidden border border-black/[0.08] bg-[#240028]">
+                <div className="relative w-full min-h-[340px] lg:min-h-[440px] rounded-2xl overflow-hidden border border-[var(--pf-border)] bg-[#1E1B4B]">
                   {!heroImgFailed ? (
                     <img
                       src={heroAtelierImg}
@@ -760,9 +787,9 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#37003C] to-[#19001C] text-white/80 p-8 text-center">
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#1E1B4B] to-[#312E81] text-white/90 p-8 text-center">
                       <div className="space-y-2">
-                        <GraduationCap className="w-8 h-8 mx-auto text-[#00FF85]" />
+                        <GraduationCap className="w-8 h-8 mx-auto text-indigo-200" />
                         <p className="text-sm font-semibold">Prowessify Learner Studio</p>
                       </div>
                     </div>
@@ -782,7 +809,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="font-mono text-lg font-bold text-[#00FF85] tabular-nums">
+                        <p className="font-mono text-lg font-bold text-emerald-300 tabular-nums">
                           85.4%
                         </p>
                         <p className="text-[11px] text-white/70">Term Mastery</p>
@@ -795,16 +822,16 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
             {/* Asymmetric Bento Grid: Capabilities & Beyond Grades */}
             <section id="capabilities" className="space-y-8">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-black/[0.08] pb-5">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--pf-border)] pb-5">
                 <div>
-                  <p className="text-xs font-semibold text-[#37003C]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--pf-accent)]">
                     01. Holistic Assessment Architecture
                   </p>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-[#1D1D1F] mt-1">
+                  <h2 className="text-2xl sm:text-3xl font-bold text-[var(--pf-ink)] mt-1">
                     One permanent record across exams, labs, and leadership
                   </h2>
                 </div>
-                <p className="text-sm text-[#6E6E73] max-w-md">
+                <p className="text-sm text-[var(--pf-muted)] max-w-md">
                   Compare students across five human-potential axes without flattening practical makers or quiet analysts into a single class rank.
                 </p>
               </div>
@@ -813,19 +840,19 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 {/* Tile 1 (7 Cols): Interactive Radar Comparison */}
                 <div
                   id="comparison"
-                  className="lg:col-span-7 bg-white border border-black/[0.07] rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6"
+                  className="lg:col-span-7 pf-card p-6 sm:p-7 flex flex-col justify-between gap-6"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                      <h3 className="text-lg font-bold text-[#1D1D1F]">
+                      <h3 className="text-lg font-bold text-[var(--pf-ink)]">
                         Multidimensional Student Comparison
                       </h3>
-                      <p className="text-xs text-[#6E6E73] mt-0.5">
+                      <p className="text-xs text-[var(--pf-muted)] mt-0.5">
                         Toggle between profiles to inspect academic vs. practical leadership balance.
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1 p-1 bg-[#F5F5F7] rounded-xl self-start overflow-x-auto max-w-full">
+                    <div className="flex items-center gap-1 p-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl self-start overflow-x-auto max-w-full">
                       <button
                         type="button"
                         onClick={() => {
@@ -834,8 +861,8 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         }}
                         className={`px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                           compareFocus === 'both'
-                            ? 'bg-white text-[#37003C] shadow-sm'
-                            : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                            ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-xs'
+                            : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                         }`}
                       >
                         Overlay Both
@@ -848,8 +875,8 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         }}
                         className={`px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                           compareFocus === 'studentA'
-                            ? 'bg-white text-[#37003C] shadow-sm'
-                            : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                            ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-xs'
+                            : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                         }`}
                       >
                         Student A (85%)
@@ -862,8 +889,8 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         }}
                         className={`px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                           compareFocus === 'studentB'
-                            ? 'bg-white text-[#37003C] shadow-sm'
-                            : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                            ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-xs'
+                            : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                         }`}
                       >
                         Student B (66%)
@@ -880,25 +907,25 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       />
                     </div>
                     <div className="sm:col-span-6 space-y-5">
-                      <div className="pb-4 border-b border-black/[0.06] space-y-1">
-                        <p className="text-xs font-semibold text-[#37003C]">
+                      <div className="pb-4 border-b border-[var(--pf-border)] space-y-1">
+                        <p className="text-xs font-semibold text-[var(--pf-accent)]">
                           Student A · Exam Specialist
                         </p>
-                        <p className="font-mono text-base font-bold text-[#1D1D1F] tabular-nums">
+                        <p className="font-mono text-base font-bold text-[var(--pf-ink)] tabular-nums">
                           85% Exam · 61% Practical
                         </p>
-                        <p className="text-xs text-[#6E6E73] leading-relaxed">
+                        <p className="text-xs text-[var(--pf-muted)] leading-relaxed">
                           Strong written mastery; Prowessify assigns open-ended engineering builds and collaborative synthesis.
                         </p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-xs font-semibold text-[#047857]">
+                        <p className="text-xs font-semibold text-[var(--pf-success)]">
                           Student B · Systems Leader
                         </p>
-                        <p className="font-mono text-base font-bold text-[#1D1D1F] tabular-nums">
+                        <p className="font-mono text-base font-bold text-[var(--pf-ink)] tabular-nums">
                           66% Exam · 92% Practical
                         </p>
-                        <p className="text-xs text-[#6E6E73] leading-relaxed">
+                        <p className="text-xs text-[var(--pf-muted)] leading-relaxed">
                           Leads robotics builds and hardware teams; surfaces timed-exam pacing alongside STEM pathways.
                         </p>
                       </div>
@@ -907,8 +934,8 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 </div>
 
                 {/* Tile 2 (5 Cols): Verified Practical Portfolios */}
-                <div className="lg:col-span-5 bg-white border border-black/[0.07] rounded-2xl overflow-hidden flex flex-col justify-between">
-                  <div className="aspect-[16/10] bg-[#E8E6E1] overflow-hidden">
+                <div className="lg:col-span-5 pf-card overflow-hidden flex flex-col justify-between">
+                  <div className="aspect-[16/10] bg-[var(--pf-surface-subtle)] overflow-hidden">
                     {!stemImgFailed ? (
                       <img
                         src={bentoStemImg}
@@ -918,46 +945,47 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-[#F5F5F7] text-[#37003C]">
+                      <div className="w-full h-full flex items-center justify-center bg-[var(--pf-surface-subtle)] text-[var(--pf-accent)]">
                         <Compass className="w-8 h-8" />
                       </div>
                     )}
                   </div>
                   <div className="p-6 space-y-3">
-                    <div className="flex items-center gap-2 text-xs text-[#6E6E73]">
-                      <span className="font-semibold text-[#047857]">Teacher-Verified Artifact</span>
+                    <div className="flex items-center gap-2 text-xs text-[var(--pf-muted)]">
+                      <span className="font-semibold text-[var(--pf-success)]">Teacher-Verified Artifact</span>
                       <span aria-hidden="true">·</span>
                       <span>CBC Exceeds Expectations</span>
                     </div>
-                    <h3 className="text-lg font-bold text-[#1D1D1F]">
+                    <h3 className="text-lg font-bold text-[var(--pf-ink)]">
                       Evidence-Backed Portfolios
                     </h3>
-                    <p className="text-sm text-[#6E6E73] leading-relaxed">
+                    <p className="text-sm text-[var(--pf-muted)] leading-relaxed">
                       Attach GitHub builds, lab notebooks, competition certificates, and fieldwork links—authenticated directly by Subject Teachers and Heads of Department.
                     </p>
                   </div>
                 </div>
 
                 {/* Tile 3 (5 Cols): Socratic AI Study Coach */}
-                <div className="lg:col-span-5 rounded-2xl bg-[#240028] text-white p-6 sm:p-7 flex flex-col justify-between gap-6">
+                <div className="lg:col-span-5 pf-hero-surface p-6 sm:p-7 flex flex-col justify-between gap-6">
                   <div className="space-y-3">
-                    <p className="text-xs font-medium text-[#00FF85]">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-indigo-200 inline-flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" />
                       02. Socratic AI Study Coach
                     </p>
-                    <h3 className="text-xl font-bold leading-snug">
+                    <h3 className="text-xl font-bold leading-snug text-white">
                       Guided reasoning that builds independence
                     </h3>
-                    <p className="text-sm text-white/75 leading-relaxed">
+                    <p className="text-sm text-white/80 leading-relaxed">
                       Trained on the learner’s actual strengths, weak strands, and learning style—prompting step-by-step discovery instead of handing out final answers.
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-white/12 space-y-2.5 text-xs">
-                    <p className="text-white/60">Sample Physics Coaching Prompt</p>
-                    <p className="text-white/95 leading-relaxed font-medium">
+                  <div className="pt-4 border-t border-white/15 space-y-2.5 text-xs">
+                    <p className="text-indigo-200/80">Sample Physics Coaching Prompt</p>
+                    <p className="text-white leading-relaxed font-medium">
                       “Before solving for total circuit efficiency, observe what happens to terminal voltage across the solar cell when shading doubles series resistance.”
                     </p>
-                    <div className="flex items-center gap-2 text-[11px] text-[#00FF85] pt-1">
+                    <div className="flex items-center gap-2 text-[11px] text-emerald-300 pt-1">
                       <span>CBC Grade 10 Physics</span>
                       <span aria-hidden="true">·</span>
                       <span>Career Match: Renewable Energy Engineering</span>
@@ -968,16 +996,18 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 {/* Tile 4 (7 Cols): Unified Role Ecosystem */}
                 <div
                   id="roles"
-                  className="lg:col-span-7 bg-white border border-black/[0.07] rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-5"
+                  className="lg:col-span-7 pf-card p-6 sm:p-7 flex flex-col justify-between gap-5"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                     <div>
-                      <p className="text-xs font-semibold text-[#37003C]">03. Unified Role Ecosystem</p>
-                      <h3 className="text-xl font-bold text-[#1D1D1F] mt-1">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[var(--pf-accent)]">
+                        03. Unified Role Ecosystem
+                      </p>
+                      <h3 className="text-xl font-bold text-[var(--pf-ink)] mt-1">
                         Select your role to launch your workspace
                       </h3>
                     </div>
-                    <span className="text-xs text-[#6E6E73]">
+                    <span className="text-xs text-[var(--pf-muted)]">
                       Click any role to register immediately
                     </span>
                   </div>
@@ -1023,21 +1053,21 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                             setMode('register');
                             setCategory(item.role);
                           }}
-                          className="group text-left rounded-xl bg-[#F5F5F7] border border-black/[0.06] p-4 hover:border-[#37003C]/40 hover:bg-white transition-all space-y-2 cursor-pointer"
+                          className="group text-left rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] p-4 hover:border-[var(--pf-accent)] hover:bg-[var(--pf-surface)] transition-all space-y-2 cursor-pointer"
                         >
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2.5">
-                              <div className="w-8 h-8 rounded-lg bg-[#37003C] text-[#00FF85] flex items-center justify-center shrink-0">
+                              <div className="w-8 h-8 rounded-lg bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] flex items-center justify-center shrink-0">
                                 <Icon className="w-4 h-4" />
                               </div>
-                              <span className="font-mono text-xs text-[#6E6E73] tabular-nums">
+                              <span className="font-mono text-xs text-[var(--pf-muted)] tabular-nums">
                                 {item.index}
                               </span>
                             </div>
-                            <ArrowUpRight className="w-4 h-4 text-[#6E6E73] group-hover:text-[#37003C] transition-colors" />
+                            <ArrowUpRight className="w-4 h-4 text-[var(--pf-muted)] group-hover:text-[var(--pf-accent)] transition-colors" />
                           </div>
-                          <h4 className="text-sm font-bold text-[#1D1D1F]">{item.title}</h4>
-                          <p className="text-xs text-[#6E6E73] leading-relaxed">{item.summary}</p>
+                          <h4 className="text-sm font-bold text-[var(--pf-ink)]">{item.title}</h4>
+                          <p className="text-xs text-[var(--pf-muted)] leading-relaxed">{item.summary}</p>
                         </button>
                       );
                     })}
@@ -1053,15 +1083,15 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
             {/* Community Product Roadmap */}
             <section id="roadmap" className="space-y-8">
-              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-black/[0.08] pb-5">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[var(--pf-border)] pb-5">
                 <div>
-                  <p className="text-xs font-semibold text-[#37003C]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--pf-accent)]">
                     02. Community Product Roadmap
                   </p>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-[#1D1D1F] mt-1">
+                  <h2 className="text-2xl sm:text-3xl font-bold text-[var(--pf-ink)] mt-1">
                     What ships today, and what comes next
                   </h2>
-                  <p className="text-sm text-[#6E6E73] mt-1 max-w-2xl">
+                  <p className="text-sm text-[var(--pf-muted)] mt-1 max-w-2xl">
                     Clear release expectations for standalone Windows desktop installers, signed Android APK sync, and upcoming school administration tools.
                   </p>
                 </div>
@@ -1069,7 +1099,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 <div
                   role="tablist"
                   aria-label="Filter roadmap milestones"
-                  className="flex items-center gap-1 p-1 bg-white border border-black/[0.07] rounded-xl self-start overflow-x-auto max-w-full"
+                  className="flex items-center gap-1 p-1 bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl self-start overflow-x-auto max-w-full"
                 >
                   {[
                     { id: 'all' as const, label: 'All Milestones' },
@@ -1088,8 +1118,8 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       }}
                       className={`px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         roadmapFilter === tab.id
-                          ? 'bg-[#37003C] text-white'
-                          : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                          ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)]'
+                          : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                       }`}
                     >
                       {tab.label}
@@ -1099,22 +1129,24 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               </div>
 
               {/* Community User Impact Counter */}
-              <div className="bg-[#240028] text-white rounded-2xl p-6 sm:p-7 grid sm:grid-cols-12 gap-6 items-center">
+              <div className="pf-hero-surface p-6 sm:p-7 grid sm:grid-cols-12 gap-6 items-center">
                 <div className="sm:col-span-6 space-y-1.5">
-                  <p className="text-xs font-medium text-[#00FF85]">User Impact</p>
-                  <h3 className="text-xl font-bold leading-snug">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-indigo-200">
+                    User Impact
+                  </p>
+                  <h3 className="text-xl font-bold leading-snug text-white">
                     Active learner community on Prowessify
                   </h3>
-                  <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
                     Live enrollment count tracked across verified student workspaces and partner institutions.
                   </p>
                 </div>
 
-                <div className="sm:col-span-6 grid grid-cols-3 gap-4 sm:gap-6 sm:border-l sm:border-white/12 sm:pl-6">
+                <div className="sm:col-span-6 grid grid-cols-3 gap-4 sm:gap-6 sm:border-l sm:border-white/15 sm:pl-6">
                   <div>
                     <p
                       data-testid="user-impact-active-students"
-                      className="font-mono text-2xl sm:text-3xl font-bold text-[#00FF85] tabular-nums"
+                      className="font-mono text-2xl sm:text-3xl font-bold text-emerald-300 tabular-nums"
                     >
                       {publicImpact ? publicImpact.activeStudents.toLocaleString() : '—'}
                     </p>
@@ -1138,7 +1170,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               </div>
 
               {/* Native Client Build Progress Tracks */}
-              <div className="bg-white border border-black/[0.07] rounded-2xl p-6 grid md:grid-cols-2 gap-8 divide-y md:divide-y-0 md:divide-x divide-black/[0.06]">
+              <div className="pf-card p-6 grid md:grid-cols-2 gap-8 divide-y md:divide-y-0 md:divide-x divide-[var(--pf-border)]">
                 {[
                   {
                     name: 'Native Windows EXE',
@@ -1148,7 +1180,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     detail: 'Desktop launcher v1.2.0 is live today; full offline Chromium + local database packaging is in alpha testing.',
                     icon: Monitor,
                     activeStep: 1,
-                    fillClass: 'bg-[#37003C]',
+                    fillClass: 'bg-[var(--pf-accent)]',
                   },
                   {
                     name: 'Android APK',
@@ -1158,7 +1190,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     detail: 'Signed Prowessify.apk v1.2.0 is live; background assessment queue and push alert channels are in beta.',
                     icon: Smartphone,
                     activeStep: 2,
-                    fillClass: 'bg-[#047857]',
+                    fillClass: 'bg-[var(--pf-success)]',
                   },
                 ].map((track, idx) => {
                   const Icon = track.icon;
@@ -1170,17 +1202,17 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-[#F5F5F7] text-[#37003C] flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-accent)] border border-[var(--pf-border)] flex items-center justify-center shrink-0">
                             <Icon className="w-5 h-5" />
                           </div>
                           <div>
-                            <h3 className="text-base font-bold text-[#1D1D1F]">{track.name}</h3>
-                            <p className="text-xs text-[#6E6E73]">{track.target}</p>
+                            <h3 className="text-base font-bold text-[var(--pf-ink)]">{track.name}</h3>
+                            <p className="text-xs text-[var(--pf-muted)]">{track.target}</p>
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <p className="text-xs font-semibold text-[#37003C]">{track.stage}</p>
-                          <p className="font-mono text-sm font-bold text-[#1D1D1F] tabular-nums">
+                          <p className="text-xs font-semibold text-[var(--pf-accent)]">{track.stage}</p>
+                          <p className="font-mono text-sm font-bold text-[var(--pf-ink)] tabular-nums">
                             {track.percent}%
                           </p>
                         </div>
@@ -1193,7 +1225,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                           aria-valuenow={track.percent}
                           aria-valuemin={0}
                           aria-valuemax={100}
-                          className="h-2.5 w-full rounded-full bg-[#F5F5F7] overflow-hidden"
+                          className="h-2.5 w-full rounded-full bg-[var(--pf-surface-subtle)] overflow-hidden"
                         >
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${track.fillClass}`}
@@ -1213,10 +1245,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                                     : 'text-center'
                               } ${
                                 sIdx === track.activeStep
-                                  ? 'font-bold text-[#1D1D1F]'
+                                  ? 'font-bold text-[var(--pf-ink)]'
                                   : sIdx < track.activeStep
-                                    ? 'font-medium text-[#047857]'
-                                    : 'text-[#6E6E73]'
+                                    ? 'font-medium text-[var(--pf-success)]'
+                                    : 'text-[var(--pf-muted)]'
                               }`}
                             >
                               {step}
@@ -1225,7 +1257,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         </div>
                       </div>
 
-                      <p className="text-xs text-[#6E6E73] leading-relaxed">{track.detail}</p>
+                      <p className="text-xs text-[var(--pf-muted)] leading-relaxed">{track.detail}</p>
                     </div>
                   );
                 })}
@@ -1315,7 +1347,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     return (
                       <div
                         key={item.key}
-                        className="bg-white border border-black/[0.07] rounded-2xl p-6 flex flex-col justify-between gap-5"
+                        className="pf-card p-6 flex flex-col justify-between gap-5"
                       >
                         <div className="space-y-3">
                           <div className="flex items-center justify-between gap-2 text-xs">
@@ -1323,10 +1355,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                               <span
                                 className={`inline-flex items-center gap-1 font-semibold shrink-0 ${
                                   item.status === 'shipped'
-                                    ? 'text-[#047857]'
+                                    ? 'text-[var(--pf-success)]'
                                     : item.status === 'in_progress'
-                                      ? 'text-[#37003C]'
-                                      : 'text-[#6E6E73]'
+                                      ? 'text-[var(--pf-accent)]'
+                                      : 'text-[var(--pf-muted)]'
                                 }`}
                               >
                                 {item.status === 'shipped' ? (
@@ -1336,10 +1368,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                                 )}
                                 {item.statusLabel}
                               </span>
-                              <span className="text-[#6E6E73]" aria-hidden="true">
+                              <span className="text-[var(--pf-muted)]" aria-hidden="true">
                                 ·
                               </span>
-                              <span className="font-mono text-[#6E6E73] tabular-nums truncate">
+                              <span className="font-mono text-[var(--pf-muted)] tabular-nums truncate">
                                 {item.window}
                               </span>
                             </div>
@@ -1351,8 +1383,8 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                               aria-pressed={hasVoted}
                               className={`inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[30px] rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 tabular-nums ${
                                 hasVoted
-                                  ? 'bg-[#37003C] text-white border-[#37003C]'
-                                  : 'bg-[#F5F5F7] text-[#1D1D1F] border-black/[0.08] hover:border-[#37003C]/40'
+                                  ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] border-[var(--pf-accent)]'
+                                  : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border-[var(--pf-border)] hover:border-[var(--pf-accent)]'
                               }`}
                             >
                               <ThumbsUp className="w-3 h-3" />
@@ -1361,11 +1393,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                             </button>
                           </div>
 
-                          <h3 className="text-base font-bold text-[#1D1D1F] leading-snug">
+                          <h3 className="text-base font-bold text-[var(--pf-ink)] leading-snug">
                             {item.title}
                           </h3>
 
-                          <p className="text-xs sm:text-sm text-[#6E6E73] leading-relaxed">
+                          <p className="text-xs sm:text-sm text-[var(--pf-muted)] leading-relaxed">
                             {item.summary}
                           </p>
                         </div>
@@ -1373,10 +1405,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         <div className="space-y-3 pt-2">
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between text-[11px]">
-                              <span className="font-medium text-[#1D1D1F]">
+                              <span className="font-medium text-[var(--pf-ink)]">
                                 Stage: {item.stage}
                               </span>
-                              <span className="font-mono text-[#6E6E73] tabular-nums">
+                              <span className="font-mono text-[var(--pf-muted)] tabular-nums">
                                 {item.progress}%
                               </span>
                             </div>
@@ -1386,28 +1418,28 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                               aria-valuenow={item.progress}
                               aria-valuemin={0}
                               aria-valuemax={100}
-                              className="h-1.5 w-full rounded-full bg-[#F5F5F7] overflow-hidden"
+                              className="h-1.5 w-full rounded-full bg-[var(--pf-surface-subtle)] overflow-hidden"
                             >
                               <div
                                 className={`h-full rounded-full ${
                                   item.status === 'shipped'
-                                    ? 'bg-[#047857]'
+                                    ? 'bg-[var(--pf-success)]'
                                     : item.status === 'in_progress'
-                                      ? 'bg-[#37003C]'
-                                      : 'bg-[#6E6E73]/50'
+                                      ? 'bg-[var(--pf-accent)]'
+                                      : 'bg-[var(--pf-muted)]/50'
                                 }`}
                                 style={{ width: `${item.progress}%` }}
                               />
                             </div>
                           </div>
 
-                          <div className="pt-3 border-t border-black/[0.06] flex items-center justify-between gap-3 text-xs">
-                            <span className="text-[#6E6E73] truncate">{item.platform}</span>
+                          <div className="pt-3 border-t border-[var(--pf-border)] flex items-center justify-between gap-3 text-xs">
+                            <span className="text-[var(--pf-muted)] truncate">{item.platform}</span>
                             {item.actionTarget && (
                               <button
                                 type="button"
-                                onClick={() => scrollToSection(item.actionTarget)}
-                                className="inline-flex items-center gap-1 font-semibold text-[#37003C] hover:underline shrink-0 cursor-pointer whitespace-nowrap"
+                                onClick={() => scrollToSection(item.actionTarget!)}
+                                className="inline-flex items-center gap-1 font-semibold text-[var(--pf-accent)] hover:underline shrink-0 cursor-pointer whitespace-nowrap"
                               >
                                 {item.actionLabel}
                                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1425,73 +1457,218 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
         {/* LOG IN VIEW */}
         {mode === 'login' && (
-          <div className="max-w-md mx-auto apple-card p-6 sm:p-8 space-y-6">
+          <div className="max-w-md mx-auto pf-card p-6 sm:p-8 space-y-6">
             <div>
-              <p className="text-xs font-semibold text-[#37003C]">Account Sign-In</p>
-              <h2 className="text-2xl font-bold text-[#1D1D1F] mt-1">Log In to Prowessify</h2>
-              <p className="text-sm text-[#6E6E73] mt-1">
-                Sign in with your email and password. Your role, hierarchy level, and workspace load automatically.
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--pf-accent)]">
+                Account Sign-In
+              </p>
+              <h2 className="text-2xl font-bold text-[var(--pf-ink)] mt-1">Log In to Prowessify</h2>
+              <p className="text-sm text-[var(--pf-muted)] mt-1">
+                Sign in securely. Your role, hierarchy level, and workspace load automatically.
               </p>
             </div>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void onLoginWithEmail(loginEmail, loginPassword, rememberMe);
-              }}
-              className="space-y-4"
-            >
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="name@school.edu"
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#37003C]"
-                />
+            {isFirebaseConfigured && (
+              <div
+                role="tablist"
+                aria-label="Sign-in method"
+                className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={loginMethod === 'email'}
+                  onClick={() => setLoginMethod('email')}
+                  className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    loginMethod === 'email'
+                      ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-xs'
+                      : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
+                  }`}
+                >
+                  Email &amp; Password
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={loginMethod === 'phone'}
+                  onClick={() => setLoginMethod('phone')}
+                  className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    loginMethod === 'phone'
+                      ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-xs'
+                      : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
+                  }`}
+                >
+                  Phone SMS OTP
+                </button>
               </div>
+            )}
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-semibold text-[#1D1D1F]">Password</label>
+            {loginMethod === 'email' ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void onLoginWithEmail(loginEmail, loginPassword, rememberMe);
+                }}
+                className="space-y-4"
+              >
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="name@school.edu"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)]">
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      onClick={openResetModal}
+                      className="text-xs font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type={showLoginPassword ? 'text' : 'password'}
+                      required
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      className={`${INPUT_CLASS} pr-10`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPassword((prev) => !prev)}
+                      aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2.5 top-2.5 p-1.5 text-[var(--pf-muted)] hover:text-[var(--pf-ink)] cursor-pointer"
+                    >
+                      {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 text-xs text-[var(--pf-muted)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="rounded border-[var(--pf-border-strong)]"
+                  />
+                  <span>Keep me signed in on this device</span>
+                </label>
+
+                {resetNotice && (
+                  <div className="p-3.5 rounded-xl bg-[var(--pf-success-soft)] border border-[var(--pf-success)]/25 text-xs text-[var(--pf-success)] leading-relaxed">
+                    {resetNotice}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full py-3 min-h-[48px] px-4 bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-sm font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 transition-colors cursor-pointer"
+                >
+                  {busy ? 'Signing in...' : 'Log In'}
+                </button>
+
+                {isFirebaseConfigured && (
                   <button
                     type="button"
-                    onClick={openResetModal}
-                    className="text-xs font-semibold text-[#37003C] hover:underline cursor-pointer"
+                    disabled={busy}
+                    onClick={() => void onLoginWithGoogle(rememberMe, category || 'student')}
+                    className="w-full py-2.5 min-h-[44px] px-4 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] text-xs font-semibold rounded-xl hover:border-[var(--pf-border-strong)] disabled:opacity-60 transition-colors cursor-pointer"
                   >
-                    Forgot password?
+                    Continue with Google
                   </button>
-                </div>
-                <input
-                  type="password"
-                  required
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#37003C]"
-                />
+                )}
+              </form>
+            ) : (
+              <div className="space-y-4">
+                <div id="prowessify-phone-recaptcha" />
+                {!phoneConfirmation ? (
+                  <form onSubmit={handleStartPhoneOtp} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
+                        Mobile Number (+E.164 format)
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        value={phoneNumberInput}
+                        onChange={(e) => setPhoneNumberInput(e.target.value)}
+                        placeholder="+254712345678"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    {phoneAuthError && (
+                      <div className="p-3 rounded-xl bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 text-xs text-[var(--pf-danger)]">
+                        {phoneAuthError}
+                      </div>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={phoneAuthBusy}
+                      className="w-full py-3 min-h-[48px] px-4 bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-sm font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 cursor-pointer"
+                    >
+                      {phoneAuthBusy ? 'Sending SMS...' : 'Send Verification Code'}
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleVerifyPhoneOtp} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
+                        Enter 6-Digit SMS Code sent to {phoneNumberInput}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={phoneOtpCode}
+                        onChange={(e) => setPhoneOtpCode(e.target.value)}
+                        placeholder="123456"
+                        className={`${INPUT_CLASS} font-mono tracking-widest`}
+                      />
+                    </div>
+                    {phoneAuthError && (
+                      <div className="p-3 rounded-xl bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 text-xs text-[var(--pf-danger)]">
+                        {phoneAuthError}
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <button
+                        type="button"
+                        disabled={phoneResendCooldown > 0 || phoneAuthBusy}
+                        onClick={() => setPhoneConfirmation(null)}
+                        className="text-[var(--pf-muted)] hover:text-[var(--pf-ink)] cursor-pointer disabled:opacity-50"
+                      >
+                        {phoneResendCooldown > 0
+                          ? `Resend available in ${phoneResendCooldown}s`
+                          : 'Change phone number'}
+                      </button>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={phoneAuthBusy}
+                      className="w-full py-3 min-h-[48px] px-4 bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-sm font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 cursor-pointer"
+                    >
+                      {phoneAuthBusy ? 'Verifying...' : 'Verify & Sign In'}
+                    </button>
+                  </form>
+                )}
               </div>
+            )}
 
-              {resetNotice && (
-                <div className="p-3.5 rounded-xl bg-[#047857]/10 border border-[#047857]/25 text-xs text-[#047857] leading-relaxed">
-                  {resetNotice}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full py-3 min-h-[48px] px-4 bg-[#37003C] text-white text-sm font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-60 transition-colors cursor-pointer"
-              >
-                {busy ? 'Signing in...' : 'Log In'}
-              </button>
-            </form>
-
-            <p className="text-xs text-center text-[#6E6E73]">
+            <p className="text-xs text-center text-[var(--pf-muted)]">
               New to Prowessify?{' '}
               <button
                 type="button"
@@ -1499,7 +1676,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                   setMode('register');
                   setCategory(null);
                 }}
-                className="text-[#37003C] font-semibold hover:underline cursor-pointer"
+                className="text-[var(--pf-accent)] font-semibold hover:underline cursor-pointer"
               >
                 Create an account
               </button>
@@ -1507,18 +1684,99 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
           </div>
         )}
 
+        {/* FIREBASE EMAIL / PASSWORD ACTION LINK HANDLER */}
+        {mode === 'action_link' && (
+          <div className="max-w-md mx-auto pf-card p-6 sm:p-8 space-y-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--pf-accent)]">
+                Account Verification &amp; Recovery
+              </p>
+              <h2 className="text-2xl font-bold text-[var(--pf-ink)] mt-1">
+                {actionMode === 'resetPassword' ? 'Choose a New Password' : 'Email Verification'}
+              </h2>
+              {actionEmail && (
+                <p className="text-xs text-[var(--pf-muted)] mt-1">Account: {actionEmail}</p>
+              )}
+            </div>
+
+            {actionError && (
+              <div className="p-3.5 rounded-xl bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 text-xs text-[var(--pf-danger)]">
+                {actionError}
+              </div>
+            )}
+
+            {actionSuccess && (
+              <div className="p-3.5 rounded-xl bg-[var(--pf-success-soft)] border border-[var(--pf-success)]/25 text-xs text-[var(--pf-success)] flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{actionSuccess}</span>
+              </div>
+            )}
+
+            {actionMode === 'resetPassword' && !actionSuccess && !actionError && (
+              <form onSubmit={handleActionLinkResetSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
+                    New Password (min 8 chars)
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={actionNewPassword}
+                    onChange={(e) => setActionNewPassword(e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
+                    Confirm New Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={actionConfirmPassword}
+                    onChange={(e) => setActionConfirmPassword(e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={actionBusy}
+                  className="w-full py-3 min-h-[46px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-sm font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 cursor-pointer"
+                >
+                  {actionBusy ? 'Updating Password...' : 'Save New Password'}
+                </button>
+              </form>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                if (typeof window !== 'undefined') {
+                  window.history.replaceState({}, '', window.location.pathname);
+                }
+              }}
+              className="w-full py-2.5 min-h-[42px] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] text-xs font-semibold rounded-xl cursor-pointer"
+            >
+              Return to Sign In
+            </button>
+          </div>
+        )}
+
         {/* CREATE ACCOUNT: STEP 1 "WHO ARE YOU?" -> STEP 2 ROLE FORM */}
         {mode === 'register' && (
-          <div className="max-w-3xl mx-auto apple-card p-6 sm:p-8 space-y-6">
-            <div className="flex items-start justify-between gap-4 pb-5 border-b border-black/[0.06]">
+          <div className="max-w-3xl mx-auto pf-card p-6 sm:p-8 space-y-6">
+            <div className="flex items-start justify-between gap-4 pb-5 border-b border-[var(--pf-border)]">
               <div>
-                <p className="text-xs font-semibold text-[#37003C]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--pf-accent)]">
                   {category ? 'Step 2 · Account Details' : 'Step 1 · Select Role'}
                 </p>
-                <h2 className="text-2xl font-bold text-[#1D1D1F] mt-1">
+                <h2 className="text-2xl font-bold text-[var(--pf-ink)] mt-1">
                   {category ? 'Complete Your Registration' : 'Who are you?'}
                 </h2>
-                <p className="text-sm text-[#6E6E73] mt-1">
+                <p className="text-sm text-[var(--pf-muted)] mt-1">
                   {category
                     ? 'Your selected role configures your Prowessify permissions and dashboard.'
                     : 'Choose your role to customize your workspace, verification flow, and tools.'}
@@ -1531,7 +1789,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     hapticSelection();
                     setCategory(null);
                   }}
-                  className="px-3 py-2 min-h-[40px] text-xs font-semibold text-[#37003C] bg-[#37003C]/8 rounded-xl hover:bg-[#37003C]/14 cursor-pointer shrink-0"
+                  className="px-3 py-2 min-h-[40px] text-xs font-semibold text-[var(--pf-accent)] bg-[var(--pf-accent-soft)] rounded-xl hover:opacity-90 cursor-pointer shrink-0"
                 >
                   Change Role
                 </button>
@@ -1565,6 +1823,12 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     desc: 'Manage institutional registrations, classes, departments, and staff approvals.',
                     icon: Compass,
                   },
+                  {
+                    id: 'stakeholder' as const,
+                    title: 'Educational Stakeholder',
+                    desc: 'Sponsor, ministry, or partner oversight with verified institutional cohort access.',
+                    icon: HeartHandshake,
+                  },
                 ].map((opt) => {
                   const Icon = opt.icon;
                   return (
@@ -1575,13 +1839,13 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         hapticSelection();
                         setCategory(opt.id);
                       }}
-                      className="text-left p-5 min-h-[120px] rounded-2xl bg-[#F5F5F7] border border-black/[0.06] hover:border-[#37003C] hover:bg-[#37003C]/[0.04] transition-all space-y-2 cursor-pointer"
+                      className="text-left p-5 min-h-[120px] rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] hover:border-[var(--pf-accent)] hover:bg-[var(--pf-surface)] transition-all space-y-2 cursor-pointer"
                     >
-                      <div className="w-9 h-9 rounded-xl bg-[#37003C] text-[#00FF85] flex items-center justify-center">
+                      <div className="w-9 h-9 rounded-xl bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] flex items-center justify-center">
                         <Icon className="w-4 h-4" />
                       </div>
-                      <h3 className="text-base font-bold text-[#1D1D1F]">{opt.title}</h3>
-                      <p className="text-xs text-[#6E6E73] leading-relaxed">{opt.desc}</p>
+                      <h3 className="text-base font-bold text-[var(--pf-ink)]">{opt.title}</h3>
+                      <p className="text-xs text-[var(--pf-muted)] leading-relaxed">{opt.desc}</p>
                     </button>
                   );
                 })}
@@ -1589,13 +1853,13 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
             ) : (
               <form onSubmit={handleRegisterSubmit} className="space-y-5">
                 {registerValidationError && (
-                  <div className="p-3.5 rounded-xl bg-[#E90052]/10 border border-[#E90052]/25 text-xs text-[#A6003A]">
+                  <div className="p-3.5 rounded-xl bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 text-xs text-[var(--pf-danger)]">
                     {registerValidationError}
                   </div>
                 )}
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       First Name
                     </label>
                     <input
@@ -1604,11 +1868,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                       placeholder="First name"
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className={INPUT_CLASS}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Last Name
                     </label>
                     <input
@@ -1617,11 +1881,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
                       placeholder="Last name"
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className={INPUT_CLASS}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Email Address
                     </label>
                     <input
@@ -1630,25 +1894,48 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@school.edu"
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className={INPUT_CLASS}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Password (min 8 characters · {passwordMetrics.label})
                     </label>
-                    <input
-                      type={showRegisterPassword ? 'text' : 'password'}
-                      required
-                      minLength={8}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Create a secure password (min 8 characters)"
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showRegisterPassword ? 'text' : 'password'}
+                        required
+                        minLength={8}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Create a secure password (min 8 characters)"
+                        className={`${INPUT_CLASS} pr-10`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowRegisterPassword((prev) => !prev)}
+                        aria-label={showRegisterPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-2.5 top-2.5 p-1.5 text-[var(--pf-muted)] hover:text-[var(--pf-ink)] cursor-pointer"
+                      >
+                        {showRegisterPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                    {password.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-1.5 text-[11px] text-[var(--pf-muted)]">
+                        <span className={`inline-flex items-center gap-1 ${passwordMetrics.checks.minLength ? 'text-[var(--pf-success)]' : ''}`}>
+                          <Check className="w-3 h-3" /> 8+ chars
+                        </span>
+                        <span className={`inline-flex items-center gap-1 ${passwordMetrics.checks.hasUpper && passwordMetrics.checks.hasLower ? 'text-[var(--pf-success)]' : ''}`}>
+                          <Check className="w-3 h-3" /> Mixed case
+                        </span>
+                        <span className={`inline-flex items-center gap-1 ${passwordMetrics.checks.hasNumber ? 'text-[var(--pf-success)]' : ''}`}>
+                          <Check className="w-3 h-3" /> Number
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Confirm Password
                     </label>
                     <input
@@ -1658,11 +1945,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter your password"
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className={INPUT_CLASS}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Country
                     </label>
                     <input
@@ -1670,17 +1957,17 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       required
                       value={country}
                       onChange={(e) => setCountry(e.target.value)}
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className={INPUT_CLASS}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Preferred Language
                     </label>
                     <select
                       value={language}
                       onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
-                      className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className={INPUT_CLASS}
                     >
                       <option value="en">English</option>
                       <option value="sw">Kiswahili</option>
@@ -1688,13 +1975,13 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                       Accessibility Mode
                     </label>
                     <select
                       value={accessibilityMode}
                       onChange={(e) => setAccessibilityMode(e.target.value as AccessibilityMode)}
-                      className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className={INPUT_CLASS}
                     >
                       <option value="standard">Standard</option>
                       <option value="dyslexia-friendly">Dyslexia Spacing</option>
@@ -1705,9 +1992,9 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
                 {/* STUDENT REGISTRATION FIELDS */}
                 {category === 'student' && (
-                  <div className="pt-4 border-t border-black/[0.06] grid sm:grid-cols-2 gap-4">
+                  <div className="pt-4 border-t border-[var(--pf-border)] grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Date of Birth
                       </label>
                       <input
@@ -1715,11 +2002,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         required
                         value={dateOfBirth}
                         onChange={(e) => setDateOfBirth(e.target.value)}
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className={INPUT_CLASS}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Educational Institution
                       </label>
                       {institutions.length > 0 ? (
@@ -1730,7 +2017,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                             setSelectedInstitutionId(e.target.value);
                             if (inst) setInstitutionName(inst.name);
                           }}
-                          className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className={INPUT_CLASS}
                         >
                           <option value="">Independent / Custom School</option>
                           {institutions.map((i) => (
@@ -1744,18 +2031,18 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                           type="text"
                           value={institutionName}
                           onChange={(e) => setInstitutionName(e.target.value)}
-                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className={INPUT_CLASS}
                         />
                       )}
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Current Educational Level
                       </label>
                       <select
                         value={educationalLevel}
                         onChange={(e) => setEducationalLevel(e.target.value)}
-                        className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className={INPUT_CLASS}
                       >
                         <option value="Primary">Primary</option>
                         <option value="Junior Secondary">Junior Secondary</option>
@@ -1764,7 +2051,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Class or Grade
                       </label>
                       <input
@@ -1772,11 +2059,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         required
                         value={classGrade}
                         onChange={(e) => setClassGrade(e.target.value)}
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className={INPUT_CLASS}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Student ID Number (Optional)
                       </label>
                       <input
@@ -1784,18 +2071,18 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         value={studentIdNumber}
                         onChange={(e) => setStudentIdNumber(e.target.value)}
                         placeholder="e.g., ADM-2026-041"
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className={INPUT_CLASS}
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                           Curriculum
                         </label>
                         <select
                           value={curriculum}
                           onChange={(e) => setCurriculum(e.target.value as CurriculumSystem)}
-                          className="w-full px-2.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className={INPUT_CLASS}
                         >
                           <option value="CBC">CBC</option>
                           <option value="8-4-4">8-4-4</option>
@@ -1805,13 +2092,13 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                           Learning Style
                         </label>
                         <select
                           value={learningStyle}
                           onChange={(e) => setLearningStyle(e.target.value as LearningStyleType)}
-                          className="w-full px-2.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className={INPUT_CLASS}
                         >
                           <option value="Visual-Spatial">Visual-Spatial</option>
                           <option value="Kinesthetic-Practical">Kinesthetic</option>
@@ -1825,9 +2112,9 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
                 {/* PARENT REGISTRATION FIELDS */}
                 {category === 'parent' && (
-                  <div className="pt-4 border-t border-black/[0.06] grid sm:grid-cols-2 gap-4">
+                  <div className="pt-4 border-t border-[var(--pf-border)] grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Phone Number
                       </label>
                       <input
@@ -1836,11 +2123,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+254 700 000 000"
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className={INPUT_CLASS}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Student Name / ID Details
                       </label>
                       <input
@@ -1849,11 +2136,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         value={linkedStudentHint}
                         onChange={(e) => setLinkedStudentHint(e.target.value)}
                         placeholder="Child's full name or school ID"
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className={INPUT_CLASS}
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                         Student Link Code (Optional — enter now or verify in Parent Portal)
                       </label>
                       <input
@@ -1861,7 +2148,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                         value={linkCode}
                         onChange={(e) => setLinkCode(e.target.value.toUpperCase())}
                         placeholder="PRW-XXXXXX"
-                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className={`${INPUT_CLASS} font-mono`}
                       />
                     </div>
                   </div>
@@ -1869,13 +2156,13 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
                 {/* TEACHER REGISTRATION FIELDS */}
                 {category === 'teacher' && (
-                  <div className="pt-4 border-t border-black/[0.06] space-y-4">
-                    <div className="p-3.5 bg-[#37003C]/[0.06] border border-[#37003C]/15 rounded-2xl text-xs text-[#37003C] leading-relaxed">
+                  <div className="pt-4 border-t border-[var(--pf-border)] space-y-4">
+                    <div className="p-3.5 bg-[var(--pf-accent-soft)] border border-[var(--pf-accent)]/20 rounded-2xl text-xs text-[var(--pf-accent)] leading-relaxed">
                       Institutional Verification Policy: Teacher accounts start in Pending Verification until approved by your School Principal, School Administrator, or Platform Owner.
                     </div>
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                           Phone Number
                         </label>
                         <input
@@ -1883,11 +2170,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                           required
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
-                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className={INPUT_CLASS}
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                           Educational Institution
                         </label>
                         {institutions.length > 0 ? (
@@ -1898,7 +2185,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                               setSelectedInstitutionId(e.target.value);
                               if (inst) setInstitutionName(inst.name);
                             }}
-                            className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                            className={INPUT_CLASS}
                           >
                             <option value="">Custom / Other Institution</option>
                             {institutions.map((i) => (
@@ -1913,12 +2200,12 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                             required
                             value={institutionName}
                             onChange={(e) => setInstitutionName(e.target.value)}
-                            className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                            className={INPUT_CLASS}
                           />
                         )}
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                           Teaching Subjects
                         </label>
                         <input
@@ -1926,11 +2213,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                           required
                           value={teachingSubjects}
                           onChange={(e) => setTeachingSubjects(e.target.value)}
-                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className={INPUT_CLASS}
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                           Teaching Qualifications
                         </label>
                         <input
@@ -1938,17 +2225,17 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                           required
                           value={qualifications}
                           onChange={(e) => setQualifications(e.target.value)}
-                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className={INPUT_CLASS}
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                           Institutional Position / Designation
                         </label>
                         <select
                           value={teacherLevel}
                           onChange={(e) => setTeacherLevel(Number(e.target.value) as TeacherLevel)}
-                          className="w-full px-3 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className={INPUT_CLASS}
                         >
                           <option value={1}>Level 1 · Subject Teacher</option>
                           <option value={2}>Level 2 · Class Teacher</option>
@@ -1963,13 +2250,13 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
                 {/* SCHOOL ADMINISTRATOR REGISTRATION FIELDS */}
                 {category === 'school_admin' && (
-                  <div className="pt-4 border-t border-black/[0.06] space-y-4">
-                    <div className="p-3.5 bg-[#37003C]/[0.06] border border-[#37003C]/15 rounded-2xl text-xs text-[#37003C] leading-relaxed">
+                  <div className="pt-4 border-t border-[var(--pf-border)] space-y-4">
+                    <div className="p-3.5 bg-[var(--pf-accent-soft)] border border-[var(--pf-accent)]/20 rounded-2xl text-xs text-[var(--pf-accent)] leading-relaxed">
                       Institutional Verification Policy: School Administrator accounts require verification in the Platform Owner Console before accessing institution-wide records.
                     </div>
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                           School Name
                         </label>
                         <input
@@ -1977,11 +2264,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                           required
                           value={institutionName}
                           onChange={(e) => setInstitutionName(e.target.value)}
-                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className={INPUT_CLASS}
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                           School Registration Code
                         </label>
                         <input
@@ -1990,11 +2277,11 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                           value={schoolRegistrationCode}
                           onChange={(e) => setSchoolRegistrationCode(e.target.value)}
                           placeholder="e.g., MOE-SCH-9482"
-                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className={INPUT_CLASS}
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
                           Administrative Position
                         </label>
                         <input
@@ -2003,37 +2290,92 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                           value={adminPosition}
                           onChange={(e) => setAdminPosition(e.target.value)}
                           placeholder="e.g., School Registrar / Academic Director"
-                          className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                          className={INPUT_CLASS}
                         />
                       </div>
                     </div>
                   </div>
                 )}
 
-                <div className="space-y-2.5 pt-2 text-xs text-[#52525B]">
+                {/* EDUCATIONAL STAKEHOLDER REGISTRATION FIELDS */}
+                {category === 'stakeholder' && (
+                  <div className="pt-4 border-t border-[var(--pf-border)] space-y-4">
+                    <div className="p-3.5 bg-[var(--pf-accent-soft)] border border-[var(--pf-accent)]/20 rounded-2xl text-xs text-[var(--pf-accent)] leading-relaxed">
+                      Oversight Policy: Stakeholder accounts receive read-only cohort analytics once approved by platform governance.
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
+                          Organization / Affiliation
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={stakeholderAffiliation}
+                          onChange={(e) => setStakeholderAffiliation(e.target.value)}
+                          placeholder="e.g., Ministry STEM Initiative / Scholarship Board"
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5">
+                          Partner Institution (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={institutionName}
+                          onChange={(e) => setInstitutionName(e.target.value)}
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2.5 pt-2 text-xs text-[var(--pf-muted)]">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={termsAccepted}
                       onChange={(e) => setTermsAccepted(e.target.checked)}
-                      className="rounded border-black/20"
+                      className="rounded border-[var(--pf-border-strong)]"
                     />
-                    <span>I accept the Prowessify Terms of Service.</span>
+                    <span>
+                      I accept the{' '}
+                      <button
+                        type="button"
+                        onClick={() => setLegalDoc('terms')}
+                        className="text-[var(--pf-accent)] font-semibold hover:underline cursor-pointer"
+                      >
+                        Prowessify Terms of Service
+                      </button>
+                      .
+                    </span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={privacyAccepted}
                       onChange={(e) => setPrivacyAccepted(e.target.checked)}
-                      className="rounded border-black/20"
+                      className="rounded border-[var(--pf-border-strong)]"
                     />
-                    <span>I acknowledge the Privacy &amp; Safeguarding Policy.</span>
+                    <span>
+                      I acknowledge the{' '}
+                      <button
+                        type="button"
+                        onClick={() => setLegalDoc('privacy')}
+                        className="text-[var(--pf-accent)] font-semibold hover:underline cursor-pointer"
+                      >
+                        Privacy &amp; Safeguarding Policy
+                      </button>
+                      .
+                    </span>
                   </label>
                 </div>
 
-                <div className="pt-4 border-t border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <span className="text-xs text-[#6E6E73] inline-flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-[#047857]" />
+                <div className="pt-4 border-t border-[var(--pf-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <span className="text-xs text-[var(--pf-muted)] inline-flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-[var(--pf-success)]" />
                     Credentials encrypted on our dedicated SQLite server
                   </span>
                   <button
@@ -2045,9 +2387,9 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       !email.trim() ||
                       password.length < 8
                     }
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[48px] bg-[#37003C] text-white text-sm font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[48px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-sm font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <ShieldCheck className="w-4 h-4 text-[#00FF85]" />
+                    <ShieldCheck className="w-4 h-4" />
                     {busy ? 'Creating Account...' : 'Create Account'}
                   </button>
                 </div>
@@ -2057,10 +2399,10 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
         )}
       </main>
 
-      <footer className="border-t border-black/[0.06] bg-white pb-20 md:pb-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#6E6E73]">
+      <footer className="border-t border-[var(--pf-border)] bg-[var(--pf-surface)] pb-20 md:pb-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--pf-muted)]">
           <div className="flex flex-wrap items-center gap-4">
-            <span className="font-semibold text-[#1D1D1F]">Prowessify</span>
+            <span className="font-semibold text-[var(--pf-ink)]">Prowessify</span>
             <span aria-hidden="true">·</span>
             <span>Holistic Academic &amp; Portfolio Platform</span>
           </div>
@@ -2070,7 +2412,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               hapticNav();
               onNavigateDeveloper();
             }}
-            className="inline-flex items-center gap-1.5 text-[#6E6E73] hover:text-[#37003C] font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-[var(--pf-muted)] hover:text-[var(--pf-accent)] font-medium cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" />
             Private Developer Console
@@ -2081,7 +2423,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
       {/* Mobile Bottom Thumb-Zone Navigation */}
       <nav
         aria-label="Mobile quick actions"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 apple-glass border-t border-black/[0.08] pb-safe"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 pf-glass border-t border-[var(--pf-border)] pb-safe"
       >
         <div className="grid grid-cols-3 gap-1 px-2 py-1.5">
           <button
@@ -2092,7 +2434,9 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               setCategory(null);
             }}
             className={`flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
-              mode === 'welcome' ? 'text-[#37003C] bg-[#37003C]/8' : 'text-[#6E6E73]'
+              mode === 'welcome'
+                ? 'text-[var(--pf-accent)] bg-[var(--pf-accent-soft)]'
+                : 'text-[var(--pf-muted)]'
             }`}
           >
             <Home className="w-4 h-4 mb-0.5" />
@@ -2106,7 +2450,9 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               setCategory(null);
             }}
             className={`flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
-              mode === 'register' ? 'text-[#37003C] bg-[#37003C]/8' : 'text-[#6E6E73]'
+              mode === 'register'
+                ? 'text-[var(--pf-accent)] bg-[var(--pf-accent-soft)]'
+                : 'text-[var(--pf-muted)]'
             }`}
           >
             <UserPlus className="w-4 h-4 mb-0.5" />
@@ -2119,7 +2465,9 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               setMode('login');
             }}
             className={`flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
-              mode === 'login' ? 'text-[#37003C] bg-[#37003C]/8' : 'text-[#6E6E73]'
+              mode === 'login'
+                ? 'text-[var(--pf-accent)] bg-[var(--pf-accent-soft)]'
+                : 'text-[var(--pf-muted)]'
             }`}
           >
             <LogIn className="w-4 h-4 mb-0.5" />
@@ -2127,6 +2475,199 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
           </button>
         </div>
       </nav>
+
+      {/* GUEST EXPLORE SHOWCASE MODAL */}
+      {showGuestModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="guest-explore-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowGuestModal(false);
+          }}
+        >
+          <div className="w-full max-w-2xl pf-card p-6 sm:p-7 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] flex items-center justify-center shrink-0">
+                  <Compass className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 id="guest-explore-title" className="text-lg font-bold text-[var(--pf-ink)]">
+                    Guest Workspace Preview
+                  </h3>
+                  <p className="text-xs text-[var(--pf-muted)]">
+                    Read-only sample holistic learner record and platform metrics
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close guest explore dialog"
+                onClick={() => setShowGuestModal(false)}
+                className="p-2 rounded-xl text-[var(--pf-muted)] hover:bg-[var(--pf-surface-subtle)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {guestLoading ? (
+              <div className="py-10 text-center text-sm text-[var(--pf-muted)]">
+                Loading live sample learner showcase...
+              </div>
+            ) : guestShowcase ? (
+              <div className="space-y-4">
+                <p className="text-xs text-[var(--pf-muted)] leading-relaxed">
+                  {guestShowcase.notice}
+                </p>
+                <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-[var(--pf-ink)]">
+                      {guestShowcase.sampleLearner.alias}
+                    </p>
+                    <p className="text-xs text-[var(--pf-muted)]">
+                      {guestShowcase.sampleLearner.gradeLevel} · {guestShowcase.sampleLearner.learningStyle}
+                    </p>
+                  </div>
+                  <div className="text-right font-mono">
+                    <p className="text-lg font-bold text-[var(--pf-success)] tabular-nums">
+                      {guestShowcase.stats.verifiedInstitutions} Schools
+                    </p>
+                    <p className="text-[11px] text-[var(--pf-muted)]">
+                      {guestShowcase.stats.supportedCurricula.join(', ')}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {guestShowcase.sampleLearner.holisticIndices.map((idxItem) => (
+                    <div
+                      key={idxItem.dimension}
+                      className="p-3.5 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] flex items-center justify-between"
+                    >
+                      <span className="text-xs font-medium text-[var(--pf-ink)]">
+                        {idxItem.dimension}
+                      </span>
+                      <span className="text-xs font-mono font-bold text-[var(--pf-accent)] tabular-nums">
+                        {idxItem.score}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-[var(--pf-ink)]">Platform Highlights</p>
+                  <ul className="space-y-1 text-xs text-[var(--pf-muted)]">
+                    {guestShowcase.highlights.map((h) => (
+                      <li key={h} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[var(--pf-success)] shrink-0 mt-0.5" />
+                        <span>{h}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-[var(--pf-muted)]">
+                Explore CBC, 8-4-4, IGCSE, and IB tracking, Socratic AI coaching, and verified teacher portfolios by creating a free learner or guardian account.
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[var(--pf-border)]">
+              <button
+                type="button"
+                onClick={() => setShowGuestModal(false)}
+                className="px-4 py-2.5 min-h-[42px] text-xs font-semibold text-[var(--pf-muted)] hover:text-[var(--pf-ink)] cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowGuestModal(false);
+                  setMode('register');
+                  setCategory(null);
+                }}
+                className="px-5 py-2.5 min-h-[42px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
+              >
+                Create Your Account
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* LEGAL POLICY MODAL */}
+      {legalDoc && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="legal-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLegalDoc(null);
+          }}
+        >
+          <div className="w-full max-w-lg pf-card p-6 sm:p-7 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] flex items-center justify-center shrink-0">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 id="legal-modal-title" className="text-lg font-bold text-[var(--pf-ink)]">
+                    {legalDoc === 'privacy'
+                      ? 'Privacy & Safeguarding Policy'
+                      : 'PROWESSIFY Terms of Service'}
+                  </h3>
+                  <p className="text-xs text-[var(--pf-muted)]">
+                    Non-clinical educational data protection standard
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close policy dialog"
+                onClick={() => setLegalDoc(null)}
+                className="p-2 rounded-xl text-[var(--pf-muted)] hover:bg-[var(--pf-surface-subtle)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {legalDoc === 'privacy' ? (
+              <div className="space-y-2.5 text-xs sm:text-sm text-[var(--pf-muted)] leading-relaxed">
+                <p>
+                  PROWESSIFY stores learner academic records, portfolio artifacts, and AI coaching outputs strictly for educational development. Records are scoped by role and verified guardian/institution links.
+                </p>
+                <p>
+                  Minor accounts require verified parental or guardian consent before institutional AI telemetry or external linking features activate. No learner data is sold or used for third-party advertising.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5 text-xs sm:text-sm text-[var(--pf-muted)] leading-relaxed">
+                <p>
+                  PROWESSIFY is a non-clinical educational assessment and study coaching platform. AI recommendations provide pedagogical support and must be reviewed alongside qualified educators and parents.
+                </p>
+                <p>
+                  Institutional teachers, school administrators, and stakeholders are bound by safeguarding and confidentiality rules for any learner record accessed through their verified portal.
+                </p>
+              </div>
+            )}
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setLegalDoc(null)}
+                className="px-5 py-2.5 min-h-[42px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* PASSWORD RESET MODAL */}
       {showResetModal && (
@@ -2146,20 +2687,20 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
             }
           }}
         >
-          <div className="w-full max-w-md apple-card p-6 sm:p-7 space-y-5 shadow-2xl">
+          <div className="w-full max-w-md pf-card p-6 sm:p-7 space-y-5 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#37003C] text-[#00FF85] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] flex items-center justify-center shrink-0">
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div>
                   <h3
                     id="password-reset-modal-title"
-                    className="text-lg font-bold text-[#1D1D1F]"
+                    className="text-lg font-bold text-[var(--pf-ink)]"
                   >
                     Reset Password
                   </h3>
-                  <p className="text-xs text-[#6E6E73]">
+                  <p className="text-xs text-[var(--pf-muted)]">
                     Secure email-based account recovery
                   </p>
                 </div>
@@ -2169,7 +2710,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 aria-label="Close password reset dialog"
                 disabled={resetBusy}
                 onClick={() => setShowResetModal(false)}
-                className="p-2 rounded-xl text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] cursor-pointer"
+                className="p-2 rounded-xl text-[var(--pf-muted)] hover:text-[var(--pf-ink)] hover:bg-[var(--pf-surface-subtle)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2177,7 +2718,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
 
             {resetModalSuccess ? (
               <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-[#047857]/10 border border-[#047857]/25 flex items-start gap-2.5 text-xs text-[#047857] leading-relaxed">
+                <div className="p-4 rounded-xl bg-[var(--pf-success-soft)] border border-[var(--pf-success)]/25 flex items-start gap-2.5 text-xs text-[var(--pf-success)] leading-relaxed">
                   <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{resetModalSuccess}</span>
                 </div>
@@ -2187,26 +2728,26 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     hapticNav();
                     setShowResetModal(false);
                   }}
-                  className="w-full py-2.5 min-h-[44px] px-4 bg-[#37003C] text-white text-sm font-semibold rounded-xl hover:bg-[#240028] transition-colors cursor-pointer"
+                  className="w-full py-2.5 min-h-[44px] px-4 bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-sm font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] transition-colors cursor-pointer"
                 >
                   Back to Log In
                 </button>
               </div>
             ) : (
               <form onSubmit={handlePasswordResetSubmit} className="space-y-4">
-                <p className="text-xs sm:text-sm text-[#6E6E73] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[var(--pf-muted)] leading-relaxed">
                   Enter the email address linked to your Prowessify account. We will submit a secure recovery request so your password can be reset safely.
                 </p>
 
                 <div>
                   <label
                     htmlFor="reset-account-email"
-                    className="block text-xs font-semibold text-[#1D1D1F] mb-1.5"
+                    className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5"
                   >
                     Account Email Address
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-[#6E6E73] absolute left-3.5 top-3.5" />
+                    <Mail className="w-4 h-4 text-[var(--pf-muted)] absolute left-3.5 top-3.5" />
                     <input
                       id="reset-account-email"
                       type="email"
@@ -2215,13 +2756,13 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
                       placeholder="name@school.edu"
-                      className="w-full pl-10 pr-3.5 py-2.5 min-h-[44px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#37003C]"
+                      className={`${INPUT_CLASS} pl-10`}
                     />
                   </div>
                 </div>
 
                 {resetModalError && (
-                  <div className="p-3 rounded-xl bg-[#E90052]/10 border border-[#E90052]/25 text-xs text-[#9E0037]">
+                  <div className="p-3 rounded-xl bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 text-xs text-[var(--pf-danger)]">
                     {resetModalError}
                   </div>
                 )}
@@ -2231,14 +2772,14 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                     type="button"
                     disabled={resetBusy}
                     onClick={() => setShowResetModal(false)}
-                    className="px-4 py-2.5 min-h-[44px] text-xs font-semibold text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
+                    className="px-4 py-2.5 min-h-[44px] text-xs font-semibold text-[var(--pf-muted)] hover:text-[var(--pf-ink)] cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={resetBusy}
-                    className="px-5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-60 transition-colors cursor-pointer"
+                    className="px-5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 transition-colors cursor-pointer"
                   >
                     {resetBusy ? 'Sending Request...' : 'Send Recovery Request'}
                   </button>

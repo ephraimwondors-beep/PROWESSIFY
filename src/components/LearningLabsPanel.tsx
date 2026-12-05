@@ -69,11 +69,11 @@ interface LearningLabsPanelProps {
 }
 
 const CLASSIFICATION_STYLES: Record<TopicMasteryClassification, string> = {
-  Strong: 'bg-[#047857]/12 text-[#047857] border-[#047857]/25',
-  'Needs Practice': 'bg-amber-100/80 text-amber-900 border-amber-300',
-  'Confirmed Prerequisite Gap': 'bg-[#E90052]/10 text-[#A6003A] border-[#E90052]/25',
-  'Possible Gap': 'bg-purple-100 text-[#37003C] border-purple-300',
-  'Insufficient Evidence': 'bg-black/[0.06] text-[#52525B] border-black/10',
+  Strong: 'bg-[var(--pf-success-soft)] text-[var(--pf-success)] border-[var(--pf-success)]/25',
+  'Needs Practice': 'bg-[var(--pf-warning-soft)] text-[var(--pf-warning)] border-[var(--pf-warning)]/25',
+  'Confirmed Prerequisite Gap': 'bg-[var(--pf-danger-soft)] text-[var(--pf-danger)] border-[var(--pf-danger)]/25',
+  'Possible Gap': 'bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] border-[var(--pf-accent)]/25',
+  'Insufficient Evidence': 'bg-[var(--pf-surface-subtle)] text-[var(--pf-muted)] border-[var(--pf-border)]',
 };
 
 const ERROR_CATEGORY_LABELS: Record<ErrorCategory, string> = {
@@ -174,7 +174,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
 
   if (loading && !bundle) {
     return (
-      <div className="apple-card p-10 text-center text-sm text-[#6E6E73]">
+      <div className="pf-card p-10 text-center text-sm text-[var(--pf-muted)]">
         Loading Adaptive Path, SM-2 Flashcards, Knowledge Library &amp; Diagnostics...
       </div>
     );
@@ -182,12 +182,12 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
 
   if (!bundle) {
     return (
-      <div className="apple-card p-10 text-center space-y-3">
-        <p className="text-sm text-[#6E6E73]">Unable to load Learning Labs.</p>
+      <div className="pf-card p-10 text-center space-y-3">
+        <p className="text-sm text-[var(--pf-muted)]">Unable to load Learning Labs.</p>
         <button
           type="button"
           onClick={() => void loadBundle()}
-          className="px-4 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+          className="px-4 py-2 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer"
         >
           Retry
         </button>
@@ -443,19 +443,19 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
   return (
     <div className="space-y-6">
       {/* Sub-navigation bar */}
-      <div className="apple-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="pf-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#37003C]">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--pf-accent)]">
             Phase 1 · Learning Intelligence
           </p>
-          <h2 className="text-lg font-bold text-[#1D1D1F]">
+          <h2 className="text-lg font-bold text-[var(--pf-ink)]">
             Adaptive Learning Labs &amp; Personal Knowledge System
           </h2>
-          <p className="text-xs text-[#6E6E73]">
+          <p className="text-xs text-[var(--pf-muted)]">
             Understand what you know, surface prerequisite gaps early, retain concepts with SM-2 spacing, and turn errors into durable mastery.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-black/[0.05] rounded-2xl">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-2xl">
           {[
             { id: 'path' as SubLab, label: 'Adaptive Path & Gaps', icon: Compass },
             {
@@ -487,8 +487,8 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-semibold rounded-xl transition-all cursor-pointer ${
                   subLab === item.id
-                    ? 'bg-white text-[#37003C] shadow-sm'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                    : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -531,46 +531,46 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
       {subLab === 'path' && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <div className="apple-card p-4">
-              <p className="text-[11px] font-medium text-[#6E6E73]">Strong Mastery</p>
-              <p className="text-xl font-bold font-mono tabular-nums text-[#047857] mt-1">
+            <div className="pf-card p-4">
+              <p className="text-[11px] font-medium text-[var(--pf-muted)]">Strong Mastery</p>
+              <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-success)] mt-1">
                 {learningPath.summary.strongCount}
               </p>
             </div>
-            <div className="apple-card p-4">
-              <p className="text-[11px] font-medium text-[#6E6E73]">Needs Practice</p>
-              <p className="text-xl font-bold font-mono tabular-nums text-amber-800 mt-1">
+            <div className="pf-card p-4">
+              <p className="text-[11px] font-medium text-[var(--pf-muted)]">Needs Practice</p>
+              <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-warning)] mt-1">
                 {learningPath.summary.needsPracticeCount}
               </p>
             </div>
-            <div className="apple-card p-4">
-              <p className="text-[11px] font-medium text-[#6E6E73]">Confirmed Gaps</p>
-              <p className="text-xl font-bold font-mono tabular-nums text-[#A6003A] mt-1">
+            <div className="pf-card p-4">
+              <p className="text-[11px] font-medium text-[var(--pf-muted)]">Confirmed Gaps</p>
+              <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-danger)] mt-1">
                 {learningPath.summary.confirmedGapCount}
               </p>
             </div>
-            <div className="apple-card p-4">
-              <p className="text-[11px] font-medium text-[#6E6E73]">Possible Gaps</p>
-              <p className="text-xl font-bold font-mono tabular-nums text-[#37003C] mt-1">
+            <div className="pf-card p-4">
+              <p className="text-[11px] font-medium text-[var(--pf-muted)]">Possible Gaps</p>
+              <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-accent)] mt-1">
                 {learningPath.summary.possibleGapCount}
               </p>
             </div>
-            <div className="apple-card p-4 col-span-2 md:col-span-1">
-              <p className="text-[11px] font-medium text-[#6E6E73]">Unverified Topics</p>
-              <p className="text-xl font-bold font-mono tabular-nums text-[#52525B] mt-1">
+            <div className="pf-card p-4 col-span-2 md:col-span-1">
+              <p className="text-[11px] font-medium text-[var(--pf-muted)]">Unverified Topics</p>
+              <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-muted)] mt-1">
                 {learningPath.summary.insufficientEvidenceCount}
               </p>
             </div>
           </div>
 
           {learningPath.recommendedNext.length > 0 && (
-            <div className="apple-card p-6 space-y-4">
+            <div className="pf-card p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-base font-bold text-[#1D1D1F]">
+                  <h3 className="text-base font-bold text-[var(--pf-ink)]">
                     Recommended Next Focus (Explained)
                   </h3>
-                  <p className="text-xs text-[#6E6E73]">
+                  <p className="text-xs text-[var(--pf-muted)]">
                     Ordered by confirmed foundational prerequisites first, then learner-pinned goals.
                   </p>
                 </div>
@@ -579,14 +579,14 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                 {learningPath.recommendedNext.map((topic) => (
                   <div
                     key={topic.topicKey}
-                    className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.07] space-y-2.5"
+                    className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-2.5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-[11px] font-semibold text-[#6E6E73]">
+                        <p className="text-[11px] font-semibold text-[var(--pf-muted)]">
                           {topic.subject} · {topic.gradeBand} · ~{topic.estimatedMinutes} min
                         </p>
-                        <h4 className="text-sm font-bold text-[#1D1D1F] mt-0.5">{topic.title}</h4>
+                        <h4 className="text-sm font-bold text-[var(--pf-ink)] mt-0.5">{topic.title}</h4>
                       </div>
                       <span
                         className={`px-2.5 py-0.5 text-[11px] font-semibold rounded-md border shrink-0 ${CLASSIFICATION_STYLES[topic.classification]}`}
@@ -594,8 +594,8 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                         {topic.classification}
                       </span>
                     </div>
-                    <p className="text-xs text-[#1D1D1F]/85 leading-relaxed">
-                      <span className="font-semibold text-[#37003C]">Why next: </span>
+                    <p className="text-xs text-[var(--pf-ink)]/85 leading-relaxed">
+                      <span className="font-semibold text-[var(--pf-accent)]">Why next: </span>
                       {topic.recommendationReason}
                     </p>
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -608,10 +608,10 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                           setSubLab('diagnostics');
                           hapticNav();
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                       >
                         Run 1-Min Diagnostic
-                        <ArrowRight className="w-3.5 h-3.5 text-[#00FF85]" />
+                        <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                       {canEdit && (
                         <button
@@ -620,8 +620,8 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                           onClick={() => void handleTogglePinTopic(topic)}
                           className={`inline-flex items-center gap-1 px-3 py-2 min-h-[40px] text-xs font-semibold rounded-xl border cursor-pointer ${
                             topic.studentPinned
-                              ? 'bg-[#00FF85]/20 border-[#047857]/30 text-[#047857]'
-                              : 'bg-white border-black/10 text-[#1D1D1F]'
+                              ? 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/30 text-[var(--pf-success)]'
+                              : 'bg-[var(--pf-surface)] border-[var(--pf-border)] text-[var(--pf-ink)] hover:bg-[var(--pf-surface-subtle)]'
                           }`}
                         >
                           <Pin className="w-3.5 h-3.5" />
@@ -636,20 +636,20 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
           )}
 
           {/* Full Prerequisite Concept Map */}
-          <div className="apple-card p-6 space-y-4">
-            <h3 className="text-base font-bold text-[#1D1D1F]">
+          <div className="pf-card p-6 space-y-4">
+            <h3 className="text-base font-bold text-[var(--pf-ink)]">
               Full Curriculum Dependency &amp; Mastery Sequence
             </h3>
             <div className="space-y-3">
               {learningPath.topics.map((topic) => (
                 <div
                   key={topic.topicKey}
-                  className="p-4 rounded-2xl border border-black/[0.08] bg-white space-y-3"
+                  className="p-4 rounded-2xl border border-[var(--pf-border)] bg-[var(--pf-surface)] space-y-3"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E6E73]">
-                        <span className="font-mono font-semibold text-[#37003C]">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--pf-muted)]">
+                        <span className="font-mono font-semibold text-[var(--pf-accent)]">
                           Stage {topic.orderIndex}
                         </span>
                         <span>·</span>
@@ -661,7 +661,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                             : 'No direct evidence yet'}
                         </span>
                       </div>
-                      <h4 className="text-sm font-bold text-[#1D1D1F] mt-0.5">{topic.title}</h4>
+                      <h4 className="text-sm font-bold text-[var(--pf-ink)] mt-0.5">{topic.title}</h4>
                     </div>
                     <span
                       className={`px-2.5 py-1 text-[11px] font-semibold rounded-md border self-start sm:self-center ${CLASSIFICATION_STYLES[topic.classification]}`}
@@ -670,18 +670,18 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                     </span>
                   </div>
 
-                  <p className="text-xs text-[#6E6E73]">{topic.summary}</p>
+                  <p className="text-xs text-[var(--pf-muted)]">{topic.summary}</p>
 
                   {topic.prerequisiteKeys.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-semibold text-[#1D1D1F]">Prerequisites:</span>
+                      <span className="font-semibold text-[var(--pf-ink)]">Prerequisites:</span>
                       {topic.prerequisiteKeys.map((pk) => {
                         const match = learningPath.topics.find((x) => x.topicKey === pk);
                         if (!match) return null;
                         return (
                           <span
                             key={pk}
-                            className="px-2 py-0.5 rounded-md bg-[#F5F5F7] border border-black/[0.08] text-[11px] font-medium text-[#1D1D1F]"
+                            className="px-2 py-0.5 rounded-md bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[11px] font-medium text-[var(--pf-ink)]"
                           >
                             {match.title} ({match.classification})
                           </span>
@@ -691,8 +691,8 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                   )}
 
                   {topic.educatorNote && !isVerifiedEducator && (
-                    <div className="p-3 rounded-xl bg-[#37003C]/[0.05] border border-[#37003C]/15 text-xs text-[#1D1D1F]">
-                      <span className="font-bold text-[#37003C]">Educator Guidance: </span>
+                    <div className="p-3 rounded-xl bg-[var(--pf-accent-soft)] border border-[var(--pf-accent)]/20 text-xs text-[var(--pf-ink)]">
+                      <span className="font-bold text-[var(--pf-accent)]">Educator Guidance: </span>
                       {topic.educatorNote}
                     </div>
                   )}
@@ -709,13 +709,13 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                           }))
                         }
                         placeholder="Add verified educator recommendation or adjustment note..."
-                        className="flex-1 px-3 py-2 min-h-[40px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="flex-1 px-3 py-2 min-h-[40px] text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                       />
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => void handleSaveEducatorNote(topic.topicKey)}
-                        className="px-4 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] cursor-pointer shrink-0"
+                        className="px-4 py-2 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer shrink-0"
                       >
                         Save Educator Note
                       </button>
@@ -732,27 +732,27 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
       {subLab === 'flashcards' && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="apple-card p-5">
-              <p className="text-xs text-[#6E6E73]">Due Now</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#A6003A] mt-1">
+            <div className="pf-card p-5">
+              <p className="text-xs text-[var(--pf-muted)]">Due Now</p>
+              <p className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-danger)] mt-1">
                 {retentionAnalytics.dueNowCount}
               </p>
             </div>
-            <div className="apple-card p-5">
-              <p className="text-xs text-[#6E6E73]">Long-Term Retention</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#047857] mt-1">
+            <div className="pf-card p-5">
+              <p className="text-xs text-[var(--pf-muted)]">Long-Term Retention</p>
+              <p className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-success)] mt-1">
                 {retentionAnalytics.totalReviews > 0 ? `${retentionAnalytics.retentionRatePct}%` : '—'}
               </p>
             </div>
-            <div className="apple-card p-5">
-              <p className="text-xs text-[#6E6E73]">Mastered Cards (14d+)</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#37003C] mt-1">
+            <div className="pf-card p-5">
+              <p className="text-xs text-[var(--pf-muted)]">Mastered Cards (14d+)</p>
+              <p className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-accent)] mt-1">
                 {retentionAnalytics.masteredCount}/{retentionAnalytics.totalCards}
               </p>
             </div>
-            <div className="apple-card p-5">
-              <p className="text-xs text-[#6E6E73]">Average SM-2 Ease</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#1D1D1F] mt-1">
+            <div className="pf-card p-5">
+              <p className="text-xs text-[var(--pf-muted)]">Average SM-2 Ease</p>
+              <p className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-ink)] mt-1">
                 {retentionAnalytics.averageEaseFactor.toFixed(2)}
               </p>
             </div>
@@ -760,14 +760,14 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
 
           <div className="grid lg:grid-cols-12 gap-6">
             {/* Active Recall Session */}
-            <div className="lg:col-span-7 apple-card p-6 space-y-4">
+            <div className="lg:col-span-7 pf-card p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-bold text-[#1D1D1F]">Active Recall Review Session</h3>
+                <h3 className="text-base font-bold text-[var(--pf-ink)]">Active Recall Review Session</h3>
                 {cards.length > 0 && dueCards.length === 0 && (
                   <button
                     type="button"
                     onClick={() => setStudyAllCards((v) => !v)}
-                    className="text-xs font-semibold text-[#37003C] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
                   >
                     {studyAllCards ? 'Show Due Only' : 'Practice Deck Ahead of Schedule'}
                   </button>
@@ -775,34 +775,34 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
               </div>
 
               {!activeReviewCard ? (
-                <div className="p-8 rounded-2xl bg-[#F5F5F7] text-center space-y-2">
-                  <CheckCircle2 className="w-8 h-8 text-[#047857] mx-auto" />
-                  <p className="text-sm font-bold text-[#1D1D1F]">
+                <div className="p-8 rounded-2xl bg-[var(--pf-surface-subtle)] text-center space-y-2">
+                  <CheckCircle2 className="w-8 h-8 text-[var(--pf-success)] mx-auto" />
+                  <p className="text-sm font-bold text-[var(--pf-ink)]">
                     {cards.length === 0
                       ? 'No revision cards created yet.'
                       : 'All due SM-2 reviews caught up!'}
                   </p>
-                  <p className="text-xs text-[#6E6E73]">
+                  <p className="text-xs text-[var(--pf-muted)]">
                     Create a flashcard on the right or convert any note in your Knowledge Library with 1 click.
                   </p>
                 </div>
               ) : (
-                <div className="p-6 rounded-2xl bg-[#F5F5F7] border border-black/[0.08] space-y-4">
-                  <div className="flex items-center justify-between text-xs text-[#6E6E73]">
-                    <span className="font-semibold text-[#37003C]">{activeReviewCard.subject}</span>
+                <div className="p-6 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-4">
+                  <div className="flex items-center justify-between text-xs text-[var(--pf-muted)]">
+                    <span className="font-semibold text-[var(--pf-accent)]">{activeReviewCard.subject}</span>
                     <span className="font-mono tabular-nums">
                       Interval {activeReviewCard.intervalDays}d · Ease {activeReviewCard.easeFactor.toFixed(2)} · Reps {activeReviewCard.repetitions}
                     </span>
                   </div>
                   <div className="space-y-2">
-                    <p className="text-[11px] uppercase tracking-wider font-semibold text-[#6E6E73]">
+                    <p className="text-[11px] uppercase tracking-wider font-semibold text-[var(--pf-muted)]">
                       Prompt
                     </p>
-                    <p className="text-base font-bold text-[#1D1D1F] whitespace-pre-wrap">
+                    <p className="text-base font-bold text-[var(--pf-ink)] whitespace-pre-wrap">
                       {activeReviewCard.front}
                     </p>
                     {activeReviewCard.hint && !showBack && (
-                      <p className="text-xs text-[#6E6E73]">Hint: {activeReviewCard.hint}</p>
+                      <p className="text-xs text-[var(--pf-muted)]">Hint: {activeReviewCard.hint}</p>
                     )}
                   </div>
 
@@ -813,17 +813,17 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                         hapticSelection();
                         setShowBack(true);
                       }}
-                      className="w-full py-3 min-h-[44px] bg-[#37003C] text-white text-xs font-bold rounded-xl hover:bg-[#240028] cursor-pointer"
+                      className="w-full py-3 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-bold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                     >
                       Reveal Answer &amp; Rate Recall
                     </button>
                   ) : (
-                    <div className="space-y-4 pt-3 border-t border-black/[0.08]">
+                    <div className="space-y-4 pt-3 border-t border-[var(--pf-border)]">
                       <div>
-                        <p className="text-[11px] uppercase tracking-wider font-semibold text-[#047857]">
+                        <p className="text-[11px] uppercase tracking-wider font-semibold text-[var(--pf-success)]">
                           Answer
                         </p>
-                        <p className="text-sm text-[#1D1D1F] mt-1 whitespace-pre-wrap">
+                        <p className="text-sm text-[var(--pf-ink)] mt-1 whitespace-pre-wrap">
                           {activeReviewCard.back}
                         </p>
                       </div>
@@ -833,7 +833,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleRateCard('impossible')}
-                            className="px-3 py-2.5 min-h-[44px] text-xs font-bold rounded-xl bg-[#E90052]/12 text-[#A6003A] hover:bg-[#E90052]/20 cursor-pointer"
+                            className="px-3 py-2.5 min-h-[44px] text-xs font-bold rounded-xl bg-[var(--pf-danger-soft)] text-[var(--pf-danger)] hover:opacity-90 cursor-pointer"
                           >
                             Impossible (Reset)
                           </button>
@@ -841,7 +841,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleRateCard('difficult')}
-                            className="px-3 py-2.5 min-h-[44px] text-xs font-bold rounded-xl bg-amber-100 text-amber-900 hover:bg-amber-200 cursor-pointer"
+                            className="px-3 py-2.5 min-h-[44px] text-xs font-bold rounded-xl bg-[var(--pf-warning-soft)] text-[var(--pf-warning)] hover:opacity-90 cursor-pointer"
                           >
                             Difficult
                           </button>
@@ -849,7 +849,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleRateCard('good')}
-                            className="px-3 py-2.5 min-h-[44px] text-xs font-bold rounded-xl bg-[#047857]/12 text-[#047857] hover:bg-[#047857]/20 cursor-pointer"
+                            className="px-3 py-2.5 min-h-[44px] text-xs font-bold rounded-xl bg-[var(--pf-success-soft)] text-[var(--pf-success)] hover:opacity-90 cursor-pointer"
                           >
                             Good
                           </button>
@@ -857,7 +857,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleRateCard('easy')}
-                            className="px-3 py-2.5 min-h-[44px] text-xs font-bold rounded-xl bg-[#37003C] text-white hover:bg-[#240028] cursor-pointer"
+                            className="px-3 py-2.5 min-h-[44px] text-xs font-bold rounded-xl bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                           >
                             Easy
                           </button>
@@ -870,18 +870,18 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
 
               {cards.length > 0 && (
                 <div className="space-y-2 pt-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#6E6E73]">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--pf-muted)]">
                     Deck Schedule ({cards.length})
                   </h4>
                   <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                     {cards.map((card) => (
                       <div
                         key={card.id}
-                        className="p-3 rounded-xl bg-[#F5F5F7] flex items-center justify-between gap-3 text-xs"
+                        className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] flex items-center justify-between gap-3 text-xs"
                       >
                         <div className="min-w-0">
-                          <p className="font-semibold text-[#1D1D1F] truncate">{card.front}</p>
-                          <p className="text-[11px] text-[#6E6E73] font-mono tabular-nums">
+                          <p className="font-semibold text-[var(--pf-ink)] truncate">{card.front}</p>
+                          <p className="text-[11px] text-[var(--pf-muted)] font-mono tabular-nums">
                             {card.subject} · Next:{' '}
                             {card.nextReviewAt <= nowIsoStr
                               ? 'Due Now'
@@ -901,7 +901,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                               }
                             }}
                             aria-label="Delete flashcard"
-                            className="p-2 text-[#6E6E73] hover:text-[#A6003A] cursor-pointer shrink-0"
+                            className="p-2 text-[var(--pf-muted)] hover:text-[var(--pf-danger)] cursor-pointer shrink-0"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -915,20 +915,20 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
 
             {/* New Flashcard Composer */}
             {canEdit && (
-              <form onSubmit={handleCreateCard} className="lg:col-span-5 apple-card p-6 space-y-3 h-fit">
-                <h3 className="text-base font-bold text-[#1D1D1F]">Add Revision Card</h3>
+              <form onSubmit={handleCreateCard} className="lg:col-span-5 pf-card p-6 space-y-3 h-fit">
+                <h3 className="text-base font-bold text-[var(--pf-ink)]">Add Revision Card</h3>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">Subject</label>
+                  <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">Subject</label>
                   <input
                     type="text"
                     required
                     value={cardSubject}
                     onChange={(e) => setCardSubject(e.target.value)}
-                    className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                     Question / Prompt (Front)
                   </label>
                   <textarea
@@ -937,11 +937,11 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                     value={cardFront}
                     onChange={(e) => setCardFront(e.target.value)}
                     placeholder="e.g., State the formula for work done and its SI unit."
-                    className="w-full px-3 py-2 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className="w-full px-3 py-2 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                     Answer / Explanation (Back)
                   </label>
                   <textarea
@@ -950,26 +950,26 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                     value={cardBack}
                     onChange={(e) => setCardBack(e.target.value)}
                     placeholder="Work = Force × displacement (cos θ), measured in Joules (N·m)."
-                    className="w-full px-3 py-2 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className="w-full px-3 py-2 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                     Optional Memory Cue
                   </label>
                   <input
                     type="text"
                     value={cardHint}
                     onChange={(e) => setCardHint(e.target.value)}
-                    className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-bold rounded-xl hover:bg-[#240028] cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-bold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                 >
-                  <Plus className="w-4 h-4 text-[#00FF85]" />
+                  <Plus className="w-4 h-4" />
                   Add Flashcard
                 </button>
               </form>
@@ -981,22 +981,22 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
       {/* SUB-LAB 3: PERSONAL KNOWLEDGE LIBRARY */}
       {subLab === 'library' && (
         <div className="space-y-6">
-          <div className="apple-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="pf-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex flex-1 flex-wrap items-center gap-2.5">
               <div className="relative flex-1 min-w-[200px]">
-                <Search className="w-4 h-4 text-[#6E6E73] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[var(--pf-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   value={noteSearch}
                   onChange={(e) => setNoteSearch(e.target.value)}
                   placeholder="Search notes, formulas, concepts, or tags..."
-                  className="w-full pl-9 pr-3 py-2 min-h-[42px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className="w-full pl-9 pr-3 py-2 min-h-[42px] text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                 />
               </div>
               <select
                 value={noteTagFilter}
                 onChange={(e) => setNoteTagFilter(e.target.value)}
-                className="px-3 py-2 min-h-[42px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="px-3 py-2 min-h-[42px] text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
               >
                 <option value="ALL">All Tags</option>
                 {allNoteTags.map((tag) => (
@@ -1010,17 +1010,17 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
               <button
                 type="button"
                 onClick={() => void handleExportLibrary('markdown')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-semibold bg-white border border-black/10 rounded-xl hover:bg-[#F5F5F7] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-semibold bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl hover:bg-[var(--pf-surface-subtle)] cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-[#37003C]" />
+                <Download className="w-3.5 h-3.5 text-[var(--pf-accent)]" />
                 Export Markdown
               </button>
               <button
                 type="button"
                 onClick={() => void handleExportLibrary('json')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-semibold bg-white border border-black/10 rounded-xl hover:bg-[#F5F5F7] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-semibold bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl hover:bg-[var(--pf-surface-subtle)] cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-[#047857]" />
+                <Download className="w-3.5 h-3.5 text-[var(--pf-success)]" />
                 Export JSON
               </button>
             </div>
@@ -1029,12 +1029,12 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
           <div className="grid lg:grid-cols-12 gap-6">
             {/* Note List + Connected Relationship View */}
             <div className="lg:col-span-7 space-y-4">
-              <div className="apple-card p-5 space-y-3">
-                <h3 className="text-sm font-bold text-[#1D1D1F]">
+              <div className="pf-card p-5 space-y-3">
+                <h3 className="text-sm font-bold text-[var(--pf-ink)]">
                   Saved Concept Notes ({filteredNotes.length})
                 </h3>
                 {filteredNotes.length === 0 ? (
-                  <p className="text-xs text-[#6E6E73] py-6 text-center">
+                  <p className="text-xs text-[var(--pf-muted)] py-6 text-center">
                     No matching knowledge notes yet. Add explanations, formulas, or research summaries on the right.
                   </p>
                 ) : (
@@ -1049,14 +1049,14 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                         }}
                         className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
                           selectedNote?.id === n.id
-                            ? 'bg-[#37003C] text-white border-[#37003C]'
-                            : 'bg-[#F5F5F7] text-[#1D1D1F] border-black/[0.06] hover:bg-black/[0.06]'
+                            ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] border-[var(--pf-accent)]'
+                            : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border-[var(--pf-border)] hover:opacity-90'
                         }`}
                       >
                         <p className="text-xs font-bold truncate">{n.title}</p>
                         <p
                           className={`text-[11px] mt-0.5 truncate ${
-                            selectedNote?.id === n.id ? 'text-white/75' : 'text-[#6E6E73]'
+                            selectedNote?.id === n.id ? 'opacity-80' : 'text-[var(--pf-muted)]'
                           }`}
                         >
                           {n.subject} · {n.linkedNoteIds.length} link(s)
@@ -1068,13 +1068,13 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
               </div>
 
               {selectedNote && (
-                <div className="apple-card p-6 space-y-4">
+                <div className="pf-card p-6 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs font-semibold text-[#37003C]">
+                      <p className="text-xs font-semibold text-[var(--pf-accent)]">
                         {selectedNote.subject} · {selectedNote.curriculum}
                       </p>
-                      <h3 className="text-lg font-bold text-[#1D1D1F]">{selectedNote.title}</h3>
+                      <h3 className="text-lg font-bold text-[var(--pf-ink)]">{selectedNote.title}</h3>
                     </div>
                     <div className="flex items-center gap-2">
                       {canEdit && (
@@ -1082,9 +1082,9 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                           type="button"
                           disabled={busy}
                           onClick={() => void handleNoteToFlashcard(selectedNote)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] bg-[#047857] text-white text-xs font-semibold rounded-xl hover:bg-[#065F46] cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] bg-[var(--pf-success)] text-white text-xs font-semibold rounded-xl hover:opacity-90 cursor-pointer"
                         >
-                          <Sparkles className="w-3.5 h-3.5 text-[#00FF85]" />
+                          <Sparkles className="w-3.5 h-3.5" />
                           1-Click Flashcard
                         </button>
                       )}
@@ -1100,7 +1100,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                               onError(err, 'Unable to delete note.');
                             }
                           }}
-                          className="p-2 min-h-[40px] text-[#6E6E73] hover:text-[#A6003A] cursor-pointer"
+                          className="p-2 min-h-[40px] text-[var(--pf-muted)] hover:text-[var(--pf-danger)] cursor-pointer"
                           aria-label="Delete knowledge note"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1110,21 +1110,21 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                   </div>
 
                   {selectedNote.summary && (
-                    <p className="text-xs font-medium text-[#52525B] p-3 rounded-xl bg-[#F5F5F7]">
+                    <p className="text-xs font-medium text-[var(--pf-muted)] p-3 rounded-xl bg-[var(--pf-surface-subtle)]">
                       {selectedNote.summary}
                     </p>
                   )}
 
-                  <div className="text-sm text-[#1D1D1F] whitespace-pre-wrap leading-relaxed">
+                  <div className="text-sm text-[var(--pf-ink)] whitespace-pre-wrap leading-relaxed">
                     {selectedNote.contentMarkdown}
                   </div>
 
                   {selectedNote.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6E73]">
+                    <div className="flex flex-wrap gap-1.5 text-[11px] text-[var(--pf-muted)]">
                       {selectedNote.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="px-2 py-0.5 rounded-md bg-[#F5F5F7] border border-black/[0.06]"
+                          className="px-2 py-0.5 rounded-md bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]"
                         >
                           #{tag}
                         </span>
@@ -1133,13 +1133,13 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                   )}
 
                   {/* Bidirectional Concept Connections */}
-                  <div className="pt-3 border-t border-black/[0.06] space-y-2">
-                    <p className="text-xs font-bold text-[#1D1D1F] inline-flex items-center gap-1.5">
-                      <Link2 className="w-3.5 h-3.5 text-[#37003C]" />
+                  <div className="pt-3 border-t border-[var(--pf-border)] space-y-2">
+                    <p className="text-xs font-bold text-[var(--pf-ink)] inline-flex items-center gap-1.5">
+                      <Link2 className="w-3.5 h-3.5 text-[var(--pf-accent)]" />
                       Connected Concepts ({selectedNote.linkedNoteIds.length})
                     </p>
                     {selectedNote.linkedNoteIds.length === 0 ? (
-                      <p className="text-xs text-[#6E6E73]">
+                      <p className="text-xs text-[var(--pf-muted)]">
                         No concept links attached yet. Connect related topics when creating notes.
                       </p>
                     ) : (
@@ -1152,7 +1152,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                               key={linkedId}
                               type="button"
                               onClick={() => setSelectedNoteId(target.id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl bg-[#37003C]/[0.06] text-[#37003C] hover:bg-[#37003C]/12 cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] hover:opacity-90 cursor-pointer"
                             >
                               <Link2 className="w-3 h-3" />
                               {target.title}
@@ -1168,33 +1168,33 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
 
             {/* New Knowledge Note Composer */}
             {canEdit && (
-              <form onSubmit={handleCreateNote} className="lg:col-span-5 apple-card p-6 space-y-3 h-fit">
-                <h3 className="text-base font-bold text-[#1D1D1F]">Save New Knowledge Entry</h3>
+              <form onSubmit={handleCreateNote} className="lg:col-span-5 pf-card p-6 space-y-3 h-fit">
+                <h3 className="text-base font-bold text-[var(--pf-ink)]">Save New Knowledge Entry</h3>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">Title</label>
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">Title</label>
                     <input
                       type="text"
                       required
                       value={noteTitle}
                       onChange={(e) => setNoteTitle(e.target.value)}
                       placeholder="e.g., Osmosis vs Active Transport"
-                      className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">Subject</label>
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">Subject</label>
                     <input
                       type="text"
                       required
                       value={noteSubject}
                       onChange={(e) => setNoteSubject(e.target.value)}
-                      className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                     One-Line Takeaway (used for 1-click Flashcards)
                   </label>
                   <input
@@ -1202,11 +1202,11 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                     value={noteSummary}
                     onChange={(e) => setNoteSummary(e.target.value)}
                     placeholder="Concise formula, definition, or core mechanism"
-                    className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                     Detailed Notes / Markdown
                   </label>
                   <textarea
@@ -1215,11 +1215,11 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                     value={noteContent}
                     onChange={(e) => setNoteContent(e.target.value)}
                     placeholder="Write explanations, worked steps, diagrams notes, or source URLs..."
-                    className="w-full px-3 py-2 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className="w-full px-3 py-2 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                     Tags (comma-separated)
                   </label>
                   <input
@@ -1227,15 +1227,15 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                     value={noteTags}
                     onChange={(e) => setNoteTags(e.target.value)}
                     placeholder="cells, membranes, term-2"
-                    className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                   />
                 </div>
                 {notes.length > 0 && (
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold text-[#1D1D1F]">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)]">
                       Link to Existing Concepts
                     </label>
-                    <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 rounded-xl bg-[#F5F5F7]">
+                    <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 rounded-xl bg-[var(--pf-surface-subtle)]">
                       {notes.map((n) => {
                         const checked = noteLinks.includes(n.id);
                         return (
@@ -1249,8 +1249,8 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                             }
                             className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg border cursor-pointer ${
                               checked
-                                ? 'bg-[#37003C] text-white border-[#37003C]'
-                                : 'bg-white text-[#1D1D1F] border-black/10'
+                                ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] border-[var(--pf-accent)]'
+                                : 'bg-[var(--pf-surface)] text-[var(--pf-ink)] border-[var(--pf-border)]'
                             }`}
                           >
                             {checked ? 'Linked: ' : '+ '}
@@ -1264,9 +1264,9 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-bold rounded-xl hover:bg-[#240028] cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-bold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                 >
-                  <Plus className="w-4 h-4 text-[#00FF85]" />
+                  <Plus className="w-4 h-4" />
                   Save Note to Library
                 </button>
               </form>
@@ -1278,11 +1278,11 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
       {/* SUB-LAB 4: DIAGNOSTICS, CALIBRATION, CRITICAL THINKING, PROBLEM-SOLVING & ERROR JOURNAL */}
       {subLab === 'diagnostics' && (
         <div className="space-y-6">
-          <div className="apple-card p-3 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs font-semibold text-[#6E6E73] px-2">
+          <div className="pf-card p-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs font-semibold text-[var(--pf-muted)] px-2">
               Assessment &amp; Reasoning Studios
             </p>
-            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F5F5F7] rounded-xl">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[var(--pf-surface-subtle)] rounded-xl">
               {[
                 {
                   id: 'calibration' as DiagnosticsMode,
@@ -1311,8 +1311,8 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                     }}
                     className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                       diagMode === m.id
-                        ? 'bg-white text-[#37003C] shadow-sm'
-                        : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                        ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                        : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -1353,29 +1353,29 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
             <>
               {/* Calibration KPI Strip */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="apple-card p-5">
-                  <p className="text-xs text-[#6E6E73]">Diagnostic Checks</p>
-                  <p className="text-2xl font-bold font-mono tabular-nums text-[#1D1D1F] mt-1">
+                <div className="pf-card p-5">
+                  <p className="text-xs text-[var(--pf-muted)]">Diagnostic Checks</p>
+                  <p className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-ink)] mt-1">
                     {calibrationSummary.totalAttempts}
                   </p>
                 </div>
-            <div className="apple-card p-5">
-              <p className="text-xs text-[#6E6E73]">Calibration Accuracy</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#047857] mt-1">
+            <div className="pf-card p-5">
+              <p className="text-xs text-[var(--pf-muted)]">Calibration Accuracy</p>
+              <p className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-success)] mt-1">
                 {calibrationSummary.totalAttempts > 0
                   ? `${calibrationSummary.calibrationScorePct}%`
                   : '—'}
               </p>
             </div>
-            <div className="apple-card p-5">
-              <p className="text-xs text-[#6E6E73]">Overconfident Misses</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#A6003A] mt-1">
+            <div className="pf-card p-5">
+              <p className="text-xs text-[var(--pf-muted)]">Overconfident Misses</p>
+              <p className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-danger)] mt-1">
                 {calibrationSummary.overconfidentCount}
               </p>
             </div>
-            <div className="apple-card p-5">
-              <p className="text-xs text-[#6E6E73]">Underconfident Wins</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#37003C] mt-1">
+            <div className="pf-card p-5">
+              <p className="text-xs text-[var(--pf-muted)]">Underconfident Wins</p>
+              <p className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-accent)] mt-1">
                 {calibrationSummary.underconfidentCount}
               </p>
             </div>
@@ -1385,10 +1385,10 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
             {/* Diagnostic + Confidence Calibration Card */}
             <form
               onSubmit={handleSubmitDiagnostic}
-              className="lg:col-span-6 apple-card p-6 space-y-4 h-fit"
+              className="lg:col-span-6 pf-card p-6 space-y-4 h-fit"
             >
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-bold text-[#1D1D1F]">
+                <h3 className="text-base font-bold text-[var(--pf-ink)]">
                   Topic Diagnostic &amp; Confidence Calibration
                 </h3>
                 <button
@@ -1397,18 +1397,18 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                     setLastAttemptFeedback(null);
                     setDiagChoice(null);
                   }}
-                  className="text-xs text-[#6E6E73] hover:text-[#1D1D1F] inline-flex items-center gap-1 cursor-pointer"
+                  className="text-xs text-[var(--pf-muted)] hover:text-[var(--pf-ink)] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
                   Clear
                 </button>
               </div>
-              <p className="text-xs text-[#6E6E73]">
+              <p className="text-xs text-[var(--pf-muted)]">
                 Diagnostics check existing understanding and help calibrate how accurately you judge your readiness. They are never a judgment of potential.
               </p>
 
               <div>
-                <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                   Select Curriculum Topic
                 </label>
                 <select
@@ -1418,7 +1418,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                     setDiagChoice(null);
                     setLastAttemptFeedback(null);
                   }}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                 >
                   {learningPath.topics.map((t) => (
                     <option key={t.topicKey} value={t.topicKey}>
@@ -1429,8 +1429,8 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
               </div>
 
               {activeDiagTopic && (
-                <div className="p-4 rounded-2xl bg-[#F5F5F7] space-y-3">
-                  <p className="text-sm font-bold text-[#1D1D1F]">
+                <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] space-y-3">
+                  <p className="text-sm font-bold text-[var(--pf-ink)]">
                     {activeDiagTopic.diagnosticPrompt}
                   </p>
                   <div className="space-y-2">
@@ -1439,8 +1439,8 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                         key={idx}
                         className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs cursor-pointer ${
                           diagChoice === idx
-                            ? 'bg-[#37003C]/8 border-[#37003C] font-semibold text-[#1D1D1F]'
-                            : 'bg-white border-black/[0.08] text-[#1D1D1F]'
+                            ? 'bg-[var(--pf-accent-soft)] border-[var(--pf-accent)] font-semibold text-[var(--pf-ink)]'
+                            : 'bg-[var(--pf-surface)] border-[var(--pf-border)] text-[var(--pf-ink)]'
                         }`}
                       >
                         <input
@@ -1455,7 +1455,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                   </div>
 
                   <div className="pt-2 space-y-1.5">
-                    <p className="text-xs font-semibold text-[#1D1D1F]">
+                    <p className="text-xs font-semibold text-[var(--pf-ink)]">
                       Before submitting: How confident are you in this answer?
                     </p>
                     <div className="grid grid-cols-3 gap-2">
@@ -1466,8 +1466,8 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                           onClick={() => setDiagConfidence(lvl)}
                           className={`py-2 min-h-[40px] text-xs font-semibold rounded-xl border capitalize cursor-pointer ${
                             diagConfidence === lvl
-                              ? 'bg-[#37003C] text-white border-[#37003C]'
-                              : 'bg-white text-[#1D1D1F] border-black/10'
+                              ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] border-[var(--pf-accent)]'
+                              : 'bg-[var(--pf-surface)] text-[var(--pf-ink)] border-[var(--pf-border)]'
                           }`}
                         >
                           {lvl} Confidence
@@ -1482,7 +1482,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                 <button
                   type="submit"
                   disabled={busy || diagChoice === null}
-                  className="w-full py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-bold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer"
+                  className="w-full py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-bold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer"
                 >
                   Check Understanding &amp; Record Calibration
                 </button>
@@ -1492,8 +1492,8 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                 <div
                   className={`p-4 rounded-2xl border text-xs space-y-1.5 ${
                     lastAttemptFeedback.isCorrect
-                      ? 'bg-[#047857]/10 border-[#047857]/25 text-[#1D1D1F]'
-                      : 'bg-[#E90052]/8 border-[#E90052]/25 text-[#1D1D1F]'
+                      ? 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/25 text-[var(--pf-ink)]'
+                      : 'bg-[var(--pf-danger-soft)] border-[var(--pf-danger)]/25 text-[var(--pf-ink)]'
                   }`}
                 >
                   <p className="font-bold">
@@ -1512,7 +1512,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                         );
                         setErrStrategy(lastAttemptFeedback.explanation);
                       }}
-                      className="mt-1 inline-flex items-center gap-1 text-[#37003C] font-bold hover:underline cursor-pointer"
+                      className="mt-1 inline-flex items-center gap-1 text-[var(--pf-accent)] font-bold hover:underline cursor-pointer"
                     >
                       Pre-fill Error Journal Entry <ArrowRight className="w-3 h-3" />
                     </button>
@@ -1522,19 +1522,19 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
 
               {diagnosticAttempts.length > 0 && (
                 <div className="pt-2 space-y-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#6E6E73]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--pf-muted)]">
                     Recent Diagnostic Checks
                   </p>
                   <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
                     {diagnosticAttempts.slice(0, 8).map((att) => (
                       <div
                         key={att.id}
-                        className="p-2.5 rounded-xl bg-[#F5F5F7] flex items-center justify-between gap-2 text-xs"
+                        className="p-2.5 rounded-xl bg-[var(--pf-surface-subtle)] flex items-center justify-between gap-2 text-xs"
                       >
-                        <span className="font-medium text-[#1D1D1F] truncate">
+                        <span className="font-medium text-[var(--pf-ink)] truncate">
                           {att.topicTitle}
                         </span>
-                        <span className="font-mono text-[11px] shrink-0 text-[#6E6E73]">
+                        <span className="font-mono text-[11px] shrink-0 text-[var(--pf-muted)]">
                           {att.isCorrect ? 'Pass' : 'Review'} · {att.calibrationBucket}
                         </span>
                       </div>
@@ -1547,21 +1547,21 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
             {/* Error Analysis & Learning Journal */}
             <div className="lg:col-span-6 space-y-4">
               {errorPatterns.length > 0 && (
-                <div className="apple-card p-5 space-y-2.5">
-                  <h3 className="text-sm font-bold text-[#1D1D1F] inline-flex items-center gap-1.5">
-                    <AlertTriangle className="w-4 h-4 text-amber-600" />
+                <div className="pf-card p-5 space-y-2.5">
+                  <h3 className="text-sm font-bold text-[var(--pf-ink)] inline-flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 text-[var(--pf-warning)]" />
                     Recurring Error Patterns Detected
                   </h3>
                   <div className="grid sm:grid-cols-2 gap-2.5">
                     {errorPatterns.map((pat) => (
                       <div
                         key={pat.category}
-                        className="p-3 rounded-xl bg-[#F5F5F7] border border-black/[0.06] text-xs"
+                        className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs"
                       >
-                        <p className="font-bold text-[#1D1D1F]">
+                        <p className="font-bold text-[var(--pf-ink)]">
                           {ERROR_CATEGORY_LABELS[pat.category]}
                         </p>
-                        <p className="text-[#6E6E73] font-mono tabular-nums mt-0.5">
+                        <p className="text-[var(--pf-muted)] font-mono tabular-nums mt-0.5">
                           {pat.count} logged ({pat.unresolvedCount} open) ·{' '}
                           {pat.topSubjects.join(', ')}
                         </p>
@@ -1572,13 +1572,13 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
               )}
 
               {canEdit && (
-                <form onSubmit={handleCreateErrorEntry} className="apple-card p-6 space-y-3">
-                  <h3 className="text-base font-bold text-[#1D1D1F]">
+                <form onSubmit={handleCreateErrorEntry} className="pf-card p-6 space-y-3">
+                  <h3 className="text-base font-bold text-[var(--pf-ink)]">
                     Error Analysis &amp; Learning Journal
                   </h3>
                   <div className="grid sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                         Subject
                       </label>
                       <input
@@ -1586,17 +1586,17 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                         required
                         value={errSubject}
                         onChange={(e) => setErrSubject(e.target.value)}
-                        className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                         Error Category
                       </label>
                       <select
                         value={errCategory}
                         onChange={(e) => setErrCategory(e.target.value as ErrorCategory)}
-                        className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                        className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                       >
                         <option value="conceptual">Conceptual Misunderstanding</option>
                         <option value="calculation">Calculation Slip</option>
@@ -1606,7 +1606,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                       Problem / Concept Title
                     </label>
                     <input
@@ -1615,11 +1615,11 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                       value={errTitle}
                       onChange={(e) => setErrTitle(e.target.value)}
                       placeholder="e.g., Sign reversal when distributing negative bracket"
-                      className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                       What Happened?
                     </label>
                     <textarea
@@ -1627,11 +1627,11 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                       required
                       value={errWhatHappened}
                       onChange={(e) => setErrWhatHappened(e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className="w-full px-3 py-2 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                       Root Cause (Optional)
                     </label>
                     <input
@@ -1639,11 +1639,11 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                       value={errRootCause}
                       onChange={(e) => setErrRootCause(e.target.value)}
                       placeholder="e.g., Rushed step 2 without substituting value back"
-                      className="w-full px-3 py-2 min-h-[42px] text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className="w-full px-3 py-2 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
+                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
                       Correction &amp; Prevention Rule
                     </label>
                     <textarea
@@ -1652,35 +1652,35 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                       value={errStrategy}
                       onChange={(e) => setErrStrategy(e.target.value)}
                       placeholder="Always check sign distribution and plug final x back into original equation."
-                      className="w-full px-3 py-2 text-sm bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className="w-full px-3 py-2 text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={busy}
-                    className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-bold rounded-xl hover:bg-[#240028] cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-bold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
                   >
-                    <FileWarning className="w-4 h-4 text-[#00FF85]" />
+                    <FileWarning className="w-4 h-4" />
                     Record Error Reflection
                   </button>
                 </form>
               )}
 
-              <div className="apple-card p-5 space-y-3">
+              <div className="pf-card p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-bold text-[#1D1D1F]">
+                  <h4 className="text-sm font-bold text-[var(--pf-ink)]">
                     Journal Entries ({errorJournal.length})
                   </h4>
                   <button
                     type="button"
                     onClick={() => void loadBundle()}
-                    className="text-xs text-[#6E6E73] hover:text-[#1D1D1F] inline-flex items-center gap-1 cursor-pointer"
+                    className="text-xs text-[var(--pf-muted)] hover:text-[var(--pf-ink)] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <RefreshCw className="w-3 h-3" /> Refresh
                   </button>
                 </div>
                 {errorJournal.length === 0 ? (
-                  <p className="text-xs text-[#6E6E73] py-4 text-center">
+                  <p className="text-xs text-[var(--pf-muted)] py-4 text-center">
                     No errors logged yet. Reflecting on mistakes turns stumbling blocks into mastery signals.
                   </p>
                 ) : (
@@ -1688,27 +1688,27 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                     {errorJournal.map((entry) => (
                       <div
                         key={entry.id}
-                        className="p-3.5 rounded-xl bg-[#F5F5F7] border border-black/[0.06] space-y-1.5 text-xs"
+                        className="p-3.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-1.5 text-xs"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <p className="font-bold text-[#1D1D1F]">{entry.title}</p>
-                            <p className="text-[11px] text-[#6E6E73]">
+                            <p className="font-bold text-[var(--pf-ink)]">{entry.title}</p>
+                            <p className="text-[11px] text-[var(--pf-muted)]">
                               {entry.subject} · {ERROR_CATEGORY_LABELS[entry.category]}
                             </p>
                           </div>
                           <span
                             className={`px-2 py-0.5 text-[10px] font-bold rounded-md ${
                               entry.resolved
-                                ? 'bg-[#047857]/12 text-[#047857]'
-                                : 'bg-amber-100 text-amber-900'
+                                ? 'bg-[var(--pf-success-soft)] text-[var(--pf-success)]'
+                                : 'bg-[var(--pf-warning-soft)] text-[var(--pf-warning)]'
                             }`}
                           >
                             {entry.resolved ? 'Resolved' : 'Active'}
                           </span>
                         </div>
-                        <p className="text-[#52525B]">{entry.whatHappened}</p>
-                        <p className="text-[#1D1D1F]">
+                        <p className="text-[var(--pf-muted)]">{entry.whatHappened}</p>
+                        <p className="text-[var(--pf-ink)]">
                           <span className="font-semibold">Fix: </span>
                           {entry.correctionStrategy}
                         </p>
@@ -1726,7 +1726,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                                   onError(err, 'Unable to update error entry.');
                                 }
                               }}
-                              className="font-semibold text-[#37003C] hover:underline cursor-pointer"
+                              className="font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
                             >
                               {entry.resolved ? 'Reopen' : 'Mark Resolved'}
                             </button>
@@ -1740,7 +1740,7 @@ export const LearningLabsPanel: React.FC<LearningLabsPanelProps> = ({
                                   onError(err, 'Unable to delete error entry.');
                                 }
                               }}
-                              className="text-[#A6003A] hover:underline cursor-pointer"
+                              className="text-[var(--pf-danger)] hover:underline cursor-pointer"
                             >
                               Delete
                             </button>

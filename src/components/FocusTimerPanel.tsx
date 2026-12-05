@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -96,35 +96,48 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
 
   // Keep selected subject valid when student changes
   useEffect(() => {
-    if (!subjectOptions.includes(subject)) {
-      setSubject(subjectOptions[0] || 'Mathematics');
-    }
+    setSubject((prev) =>
+      subjectOptions.includes(prev) ? prev : subjectOptions[0] || 'Mathematics'
+    );
   }, [studentId, subjectOptions]);
 
-  const persistSession = async (durationMinutes: number, mode: FocusSession['sessionMode']) => {
-    if (!canEdit) return;
-    setSaving(true);
-    setStatusMessage(null);
-    try {
-      const created = await logFocusSession(studentId, {
-        subject: subject.trim() || 'General Study',
-        sessionLabel: sessionLabel.trim() || `${subject.trim() || 'Study'} Pomodoro Session`,
-        durationMinutes,
-        sessionMode: mode,
-        completedAt: new Date().toISOString(),
-      });
-      onSessionsChanged([created, ...sessions]);
-      setSessionLabel('');
-      hapticSuccess();
-      setStatusMessage(
-        `Logged ${created.durationMinutes} min ${created.subject} session to your Deep Work profile.`
-      );
-    } catch (err) {
-      onError(err, 'Unable to log focus session.');
-    } finally {
-      setSaving(false);
-    }
-  };
+  const onSessionsChangedRef = useRef(onSessionsChanged);
+  onSessionsChangedRef.current = onSessionsChanged;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+  const sessionsRef = useRef(sessions);
+  sessionsRef.current = sessions;
+
+  const persistSession = useCallback(
+    async (durationMinutes: number, mode: FocusSession['sessionMode']) => {
+      if (!canEdit) return;
+      setSaving(true);
+      setStatusMessage(null);
+      try {
+        const created = await logFocusSession(studentId, {
+          subject: subject.trim() || 'General Study',
+          sessionLabel: sessionLabel.trim() || `${subject.trim() || 'Study'} Pomodoro Session`,
+          durationMinutes,
+          sessionMode: mode,
+          completedAt: new Date().toISOString(),
+        });
+        onSessionsChangedRef.current([created, ...sessionsRef.current]);
+        setSessionLabel('');
+        hapticSuccess();
+        setStatusMessage(
+          `Logged ${created.durationMinutes} min ${created.subject} session to your Deep Work profile.`
+        );
+      } catch (err) {
+        onErrorRef.current(err, 'Unable to log focus session.');
+      } finally {
+        setSaving(false);
+      }
+    },
+    [canEdit, sessionLabel, studentId, subject]
+  );
+
+  const persistSessionRef = useRef(persistSession);
+  persistSessionRef.current = persistSession;
 
   useEffect(() => {
     if (!isRunning) return;
@@ -137,7 +150,7 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
             completedRef.current = true;
             playGentleChime();
             if (!activePreset.isBreak && canEdit) {
-              void persistSession(activePreset.minutes, activePreset.sessionMode);
+              void persistSessionRef.current(activePreset.minutes, activePreset.sessionMode);
             } else if (activePreset.isBreak) {
               setStatusMessage('5-minute recharge break complete. Ready for your next focus sprint.');
             }
@@ -148,7 +161,7 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [isRunning, activePreset.key, canEdit]);
+  }, [isRunning, activePreset.isBreak, activePreset.minutes, activePreset.sessionMode, canEdit]);
 
   const handleSelectPreset = (preset: TimerPreset) => {
     hapticSelection();
@@ -240,17 +253,17 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
   }, [sessions]);
 
   return (
-    <div className="apple-card p-6 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-black/[0.06]">
+    <div className="pf-card p-6 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--pf-border)]">
         <div>
-          <p className="text-xs font-semibold text-[#37003C]">Personal Development · Deep Work</p>
-          <h3 className="text-lg font-bold text-[#1D1D1F] mt-0.5">Focus Timer (Pomodoro)</h3>
-          <p className="text-xs text-[#6E6E73] mt-0.5">
+          <p className="text-xs font-semibold text-[var(--pf-accent)]">Personal Development · Deep Work</p>
+          <h3 className="text-lg font-bold text-[var(--pf-ink)] mt-0.5">Focus Timer (Pomodoro)</h3>
+          <p className="text-xs text-[var(--pf-muted)] mt-0.5">
             Run a 25-minute focused study block and accumulate verified Deep Work hours in your learner profile.
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-[#F5F5F7] rounded-xl self-start sm:self-auto">
+        <div className="flex items-center gap-1 p-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl self-start sm:self-auto">
           {TIMER_PRESETS.map((preset) => (
             <button
               key={preset.key}
@@ -258,8 +271,8 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
               onClick={() => handleSelectPreset(preset)}
               className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                 presetKey === preset.key
-                  ? 'bg-white text-[#37003C] shadow-sm'
-                  : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                  ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                  : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
               }`}
             >
               {preset.label}
@@ -269,13 +282,13 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
       </div>
 
       {!canEdit && (
-        <div className="p-3 rounded-xl bg-[#F5F5F7] border border-black/[0.06] text-xs text-[#6E6E73]">
+        <div className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs text-[var(--pf-muted)]">
           Viewing Deep Work history in read-only mode. Students and linked educators can log new focus sessions.
         </div>
       )}
 
       {statusMessage && (
-        <div className="p-3.5 rounded-xl bg-[#047857]/10 border border-[#047857]/25 text-xs font-medium text-[#047857] flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-[var(--pf-success-soft)] border border-[var(--pf-success)]/25 text-xs font-medium text-[var(--pf-success)] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{statusMessage}</span>
         </div>
@@ -283,7 +296,7 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         {/* Left: Countdown Dial & Controls */}
-        <div className="lg:col-span-6 p-5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-4">
+        <div className="lg:col-span-6 p-5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-4">
           <div className="flex flex-col sm:flex-row items-center gap-5">
             <div className="relative w-32 h-32 flex items-center justify-center shrink-0">
               <svg className="w-32 h-32 -rotate-90" viewBox="0 0 128 128" aria-hidden="true">
@@ -292,7 +305,7 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
                   cy="64"
                   r={ringRadius}
                   fill="none"
-                  stroke="rgba(29,29,31,0.08)"
+                  stroke="var(--pf-border-strong)"
                   strokeWidth="8"
                 />
                 <circle
@@ -300,7 +313,7 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
                   cy="64"
                   r={ringRadius}
                   fill="none"
-                  stroke={activePreset.isBreak ? '#047857' : '#37003C'}
+                  stroke={activePreset.isBreak ? 'var(--pf-success)' : 'var(--pf-accent)'}
                   strokeWidth="8"
                   strokeLinecap="round"
                   strokeDasharray={ringCircumference}
@@ -311,11 +324,11 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span
                   aria-live="off"
-                  className="text-2xl font-bold font-mono tabular-nums text-[#1D1D1F] tracking-tight"
+                  className="text-2xl font-bold font-mono tabular-nums text-[var(--pf-ink)] tracking-tight"
                 >
                   {mm}:{ss}
                 </span>
-                <span className="text-[11px] font-medium text-[#6E6E73] mt-0.5">
+                <span className="text-[11px] font-medium text-[var(--pf-muted)] mt-0.5">
                   {activePreset.label}
                 </span>
               </div>
@@ -323,14 +336,14 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
 
             <div className="flex-1 w-full space-y-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#1D1D1F] mb-1">
+                <label className="block text-[11px] font-semibold text-[var(--pf-ink)] mb-1">
                   Subject Focus
                 </label>
                 <select
                   value={subject}
                   disabled={!canEdit}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="w-full px-3 py-2 min-h-[38px] text-xs bg-white border border-black/[0.08] rounded-xl disabled:opacity-60"
+                  className="w-full px-3 py-2 min-h-[38px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl disabled:opacity-60"
                 >
                   {subjectOptions.map((s) => (
                     <option key={s} value={s}>
@@ -340,7 +353,7 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#1D1D1F] mb-1">
+                <label className="block text-[11px] font-semibold text-[var(--pf-ink)] mb-1">
                   Session Target (Optional)
                 </label>
                 <input
@@ -349,26 +362,26 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
                   value={sessionLabel}
                   onChange={(e) => setSessionLabel(e.target.value)}
                   placeholder="e.g., Solve 10 quadratic past-paper problems"
-                  className="w-full px-3 py-2 min-h-[38px] text-xs bg-white border border-black/[0.08] rounded-xl disabled:opacity-60"
+                  className="w-full px-3 py-2 min-h-[38px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl disabled:opacity-60"
                 />
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-black/[0.06]">
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--pf-border)]">
             <button
               type="button"
               onClick={handleToggleStart}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] transition-colors cursor-pointer"
             >
               {isRunning ? (
                 <>
-                  <Pause className="w-3.5 h-3.5 text-[#00FF85]" />
+                  <Pause className="w-3.5 h-3.5" />
                   Pause Timer
                 </>
               ) : (
                 <>
-                  <Play className="w-3.5 h-3.5 text-[#00FF85]" />
+                  <Play className="w-3.5 h-3.5" />
                   {elapsedSeconds > 0 && secondsLeft > 0 ? 'Resume Focus' : 'Start Focus'}
                 </>
               )}
@@ -377,9 +390,9 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[40px] bg-white border border-black/[0.08] text-xs font-semibold text-[#1D1D1F] rounded-xl hover:bg-black/[0.03] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[40px] bg-[var(--pf-surface)] border border-[var(--pf-border)] text-xs font-semibold text-[var(--pf-ink)] rounded-xl hover:opacity-85 cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-[#6E6E73]" />
+              <RotateCcw className="w-3.5 h-3.5 text-[var(--pf-muted)]" />
               Reset
             </button>
 
@@ -388,7 +401,7 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
                 type="button"
                 disabled={saving}
                 onClick={handleManualLog}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[40px] bg-[#047857] text-white text-xs font-semibold rounded-xl hover:bg-[#036045] disabled:opacity-60 cursor-pointer ml-auto"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[40px] bg-[var(--pf-success)] text-white text-xs font-semibold rounded-xl hover:opacity-90 disabled:opacity-60 cursor-pointer ml-auto"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {saving
@@ -404,21 +417,21 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
         {/* Right: Deep Work Profile Stats & Session History */}
         <div className="lg:col-span-6 space-y-4">
           <div className="grid grid-cols-3 gap-3">
-            <div className="p-3.5 rounded-2xl bg-[#37003C]/[0.04] border border-[#37003C]/15">
-              <p className="text-[11px] font-medium text-[#6E6E73]">Deep Work Total</p>
-              <p className="text-xl font-bold font-mono tabular-nums text-[#37003C] mt-0.5">
+            <div className="p-3.5 rounded-2xl bg-[var(--pf-accent-soft)] border border-[var(--pf-accent)]/20">
+              <p className="text-[11px] font-medium text-[var(--pf-muted)]">Deep Work Total</p>
+              <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-accent)] mt-0.5">
                 {deepWorkStats.totalHoursLabel} hrs
               </p>
             </div>
-            <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-              <p className="text-[11px] font-medium text-[#6E6E73]">Focused Today</p>
-              <p className="text-xl font-bold font-mono tabular-nums text-[#047857] mt-0.5">
+            <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+              <p className="text-[11px] font-medium text-[var(--pf-muted)]">Focused Today</p>
+              <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-success)] mt-0.5">
                 {deepWorkStats.todayMinutes}m
               </p>
             </div>
-            <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-              <p className="text-[11px] font-medium text-[#6E6E73]">Sessions</p>
-              <p className="text-xl font-bold font-mono tabular-nums text-[#1D1D1F] mt-0.5">
+            <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+              <p className="text-[11px] font-medium text-[var(--pf-muted)]">Sessions</p>
+              <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)] mt-0.5">
                 {deepWorkStats.sessionCount}
               </p>
             </div>
@@ -426,17 +439,17 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#1D1D1F]">Recent Focus Sessions</span>
-              <span className="text-[11px] text-[#6E6E73]">
-                Top subject: <strong className="text-[#37003C]">{deepWorkStats.topSubject}</strong>
+              <span className="font-semibold text-[var(--pf-ink)]">Recent Focus Sessions</span>
+              <span className="text-[11px] text-[var(--pf-muted)]">
+                Top subject: <strong className="text-[var(--pf-accent)]">{deepWorkStats.topSubject}</strong>
               </span>
             </div>
 
             {sessions.length === 0 ? (
-              <div className="p-5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] text-center space-y-1">
-                <Clock className="w-5 h-5 text-[#37003C] mx-auto opacity-75" />
-                <p className="text-xs font-medium text-[#1D1D1F]">No Deep Work sessions logged yet</p>
-                <p className="text-[11px] text-[#6E6E73]">
+              <div className="p-5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-center space-y-1">
+                <Clock className="w-5 h-5 text-[var(--pf-accent)] mx-auto opacity-75" />
+                <p className="text-xs font-medium text-[var(--pf-ink)]">No Deep Work sessions logged yet</p>
+                <p className="text-[11px] text-[var(--pf-muted)]">
                   Start a 25-minute timer block to record your first focused session.
                 </p>
               </div>
@@ -445,13 +458,13 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
                 {sessions.slice(0, 8).map((s) => (
                   <div
                     key={s.id}
-                    className="px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/[0.06] flex items-center justify-between gap-3"
+                    className="px-3.5 py-2.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#1D1D1F] truncate">
+                      <p className="text-xs font-semibold text-[var(--pf-ink)] truncate">
                         {s.subject} · {s.sessionLabel}
                       </p>
-                      <p className="text-[11px] text-[#6E6E73] font-mono tabular-nums">
+                      <p className="text-[11px] text-[var(--pf-muted)] font-mono tabular-nums">
                         {s.durationMinutes} min · {s.sessionMode} · {s.completedAt.slice(0, 10)}
                       </p>
                     </div>
@@ -461,7 +474,7 @@ export const FocusTimerPanel: React.FC<FocusTimerPanelProps> = ({
                         disabled={deletingId === s.id}
                         onClick={() => handleDeleteSession(s.id)}
                         aria-label={`Remove focus session ${s.sessionLabel}`}
-                        className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#E90052] hover:bg-black/[0.04] cursor-pointer shrink-0 disabled:opacity-50"
+                        className="p-1.5 rounded-lg text-[var(--pf-muted)] hover:text-[var(--pf-danger)] hover:bg-[var(--pf-surface)] cursor-pointer shrink-0 disabled:opacity-50"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

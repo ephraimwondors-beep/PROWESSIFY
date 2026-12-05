@@ -35,8 +35,9 @@ db-backups/
 *-journal
 *.bak
 
-# Explicitly block accidental bare/numeric SQLite root files
+# Explicitly block accidental bare/numeric SQLite root files or directories
 676767
+676767/
 676767-*
 
 # Logs
@@ -51,6 +52,9 @@ bun-debug.log*
 .env
 .env.*
 !.env.example
+.runtime-secrets.json
+**/.runtime-secrets.json
+*.secrets.json
 *service-account*.json
 *firebase-adminsdk*.json
 *.pem
@@ -76,4 +80,5 @@ android/local.properties
 # Reassembled/downloaded runtime release binaries (keep chunked/source manifest only if tracked)
 server/downloads/*.apk
 server/downloads/*.exe
+server/downloads/*.tmp
 !server/downloads/.gitkeep

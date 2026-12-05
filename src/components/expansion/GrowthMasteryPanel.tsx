@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Award,
   Bookmark,
@@ -153,27 +153,36 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
   const [repTimeline, setRepTimeline] = useState(true);
   const [repCustomTitle, setRepCustomTitle] = useState('');
 
-  const loadBundle = async () => {
+  const onErrorRef = useRef(onError);
+  const selectedPuzzleKeyRef = useRef(selectedPuzzleKey);
+  const selectedCitizenKeyRef = useRef(selectedCitizenKey);
+  useEffect(() => {
+    onErrorRef.current = onError;
+    selectedPuzzleKeyRef.current = selectedPuzzleKey;
+    selectedCitizenKeyRef.current = selectedCitizenKey;
+  }, [onError, selectedPuzzleKey, selectedCitizenKey]);
+
+  const loadBundle = useCallback(async () => {
     setLoading(true);
     try {
       const data = await fetchGrowthMasteryBundle(student.id);
       setBundle(data);
-      if (data.cognitivePuzzleBank.length > 0 && !selectedPuzzleKey) {
+      if (data.cognitivePuzzleBank.length > 0 && !selectedPuzzleKeyRef.current) {
         setSelectedPuzzleKey(data.cognitivePuzzleBank[0].key);
       }
-      if (data.citizenshipScenarioBank.length > 0 && !selectedCitizenKey) {
+      if (data.citizenshipScenarioBank.length > 0 && !selectedCitizenKeyRef.current) {
         setSelectedCitizenKey(data.citizenshipScenarioBank[0].scenarioKey);
       }
     } catch (err) {
-      onError(err, 'Unable to load longitudinal growth and mastery bundle.');
+      onErrorRef.current(err, 'Unable to load longitudinal growth and mastery bundle.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [student.id]);
 
   useEffect(() => {
     void loadBundle();
-  }, [student.id]);
+  }, [loadBundle]);
 
   const runAction = async (key: string, fn: () => Promise<GrowthMasteryResponse>, msg: string) => {
     if (busyKey === key) return;
@@ -194,11 +203,16 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
 
   if (loading && !bundle) {
     return (
-      <div className="apple-card p-10 text-center text-sm text-[#6E6E73]">
+      <div className="pf-card p-10 text-center text-sm text-[var(--pf-muted)]">
         Synthesizing unified timeline, exam readiness, and personal agency workspace...
       </div>
     );
   }
+
+  const subtleFieldClass =
+    'px-3 py-2 text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)]';
+  const surfaceFieldClass =
+    'px-3 py-2 text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)]';
 
   const activePuzzle = bundle?.cognitivePuzzleBank.find((p) => p.key === selectedPuzzleKey) || null;
   const activeCitizen =
@@ -206,16 +220,16 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="apple-card p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="pf-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#37003C]">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--pf-accent)]">
             Measurement &amp; Personal Mastery
           </p>
-          <p className="text-xs text-[#6E6E73]">
+          <p className="text-xs text-[var(--pf-muted)]">
             Unified development evidence, calibrated readiness, cognitive thinking labs, and student agency.
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5 bg-[#F5F5F7] p-1 rounded-xl">
+        <div className="flex flex-wrap gap-1.5 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] p-1 rounded-xl">
           {(
             [
               { id: 'timeline_readiness', label: 'Timeline, Readiness & PDF Builder' },
@@ -231,7 +245,9 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                 setSubTab(item.id);
               }}
               className={`px-3.5 py-2 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
-                subTab === item.id ? 'bg-white text-[#37003C] shadow-sm' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                subTab === item.id
+                  ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                  : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
               }`}
             >
               {item.label}
@@ -244,26 +260,29 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
       {subTab === 'timeline_readiness' && bundle && (
         <div className="space-y-6">
           {/* F18 Exam & Topic Readiness Matrix */}
-          <div className="apple-card p-6 space-y-4">
+          <div className="pf-card p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#047857]" />
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[var(--pf-success)]" />
                 Exam &amp; Topic Readiness Estimates (Evidence-Backed)
               </h3>
-              <span className="text-[11px] text-[#6E6E73]">
+              <span className="text-[11px] text-[var(--pf-muted)]">
                 Missing data indicates limited tested evidence — never low innate ability.
               </span>
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {bundle.examReadiness.map((topic) => (
-                <div key={topic.topicKey} className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-1.5">
+                <div
+                  key={topic.topicKey}
+                  className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-1.5"
+                >
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-[#37003C]">{topic.subject}</span>
-                    <span className="font-mono font-bold text-[#1D1D1F]">{topic.readinessPct}%</span>
+                    <span className="font-bold text-[var(--pf-accent)]">{topic.subject}</span>
+                    <span className="font-mono font-bold text-[var(--pf-ink)]">{topic.readinessPct}%</span>
                   </div>
-                  <p className="text-sm font-bold text-[#1D1D1F]">{topic.topicTitle}</p>
-                  <p className="text-[11px] font-semibold text-[#047857]">{topic.uncertaintyLabel}</p>
-                  <p className="text-xs text-[#6E6E73]">{topic.recommendedAction}</p>
+                  <p className="text-sm font-bold text-[var(--pf-ink)]">{topic.topicTitle}</p>
+                  <p className="text-[11px] font-semibold text-[var(--pf-success)]">{topic.uncertaintyLabel}</p>
+                  <p className="text-xs text-[var(--pf-muted)]">{topic.recommendedAction}</p>
                 </div>
               ))}
             </div>
@@ -271,27 +290,32 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
 
           <div className="grid lg:grid-cols-12 gap-6">
             {/* F71 Unified Longitudinal Timeline */}
-            <div className="lg:col-span-7 apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <GitBranch className="w-4 h-4 text-[#37003C]" />
+            <div className="lg:col-span-7 pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <GitBranch className="w-4 h-4 text-[var(--pf-accent)]" />
                 Longitudinal Development Timeline ({bundle.timeline.length})
               </h3>
               <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
                 {bundle.timeline.length === 0 ? (
-                  <p className="text-xs text-[#6E6E73] py-6 text-center">
+                  <p className="text-xs text-[var(--pf-muted)] py-6 text-center">
                     Log assessments, extracurriculars, diagnostics, or projects to populate your timeline.
                   </p>
                 ) : (
                   bundle.timeline.map((ev) => (
-                    <div key={ev.id} className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] flex items-start justify-between gap-3">
+                    <div
+                      key={ev.id}
+                      className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex items-start justify-between gap-3"
+                    >
                       <div className="text-xs">
-                        <span className="uppercase font-bold text-[#37003C]">{ev.kind.replace('_', ' ')}</span>
-                        <p className="font-bold text-[#1D1D1F] mt-0.5">{ev.title}</p>
-                        <p className="text-[#6E6E73]">{ev.subtitle}</p>
+                        <span className="uppercase font-bold text-[var(--pf-accent)]">
+                          {ev.kind.replace('_', ' ')}
+                        </span>
+                        <p className="font-bold text-[var(--pf-ink)] mt-0.5">{ev.title}</p>
+                        <p className="text-[var(--pf-muted)]">{ev.subtitle}</p>
                       </div>
                       <div className="text-right text-[11px] shrink-0">
-                        <span className="font-mono text-[#6E6E73] block">{ev.occurredAt.slice(0, 10)}</span>
-                        <span className={ev.verified ? 'text-[#047857] font-semibold' : 'text-[#6E6E73]'}>
+                        <span className="font-mono text-[var(--pf-muted)] block">{ev.occurredAt.slice(0, 10)}</span>
+                        <span className={ev.verified ? 'text-[var(--pf-success)] font-semibold' : 'text-[var(--pf-muted)]'}>
                           {ev.verified ? 'Verified' : 'Logged'}
                         </span>
                       </div>
@@ -303,9 +327,9 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
 
             {/* F80 Custom Report Builder & F79 Recommendation Transparency */}
             <div className="lg:col-span-5 space-y-6">
-              <div className="apple-card p-6 space-y-3.5">
-                <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                  <Download className="w-4 h-4 text-[#047857]" />
+              <div className="pf-card p-6 space-y-3.5">
+                <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                  <Download className="w-4 h-4 text-[var(--pf-success)]" />
                   Custom Personal Development Report Builder
                 </h3>
                 <input
@@ -313,46 +337,51 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                   placeholder="Optional custom title (e.g., Term 2 STEM Application Pack)"
                   value={repCustomTitle}
                   onChange={(e) => setRepCustomTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F5F5F7]">
+                <div className="grid grid-cols-2 gap-2 text-xs text-[var(--pf-ink)]">
+                  <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
                     <input
                       type="checkbox"
                       checked={repVerifiedOnly}
                       onChange={(e) => setRepVerifiedOnly(e.target.checked)}
+                      className="accent-[var(--pf-accent)]"
                     />
                     Verified Only
                   </label>
-                  <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F5F5F7]">
+                  <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
                     <input
                       type="checkbox"
                       checked={repAcademics}
                       onChange={(e) => setRepAcademics(e.target.checked)}
+                      className="accent-[var(--pf-accent)]"
                     />
                     Academics
                   </label>
-                  <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F5F5F7]">
+                  <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
                     <input
                       type="checkbox"
                       checked={repSkills}
                       onChange={(e) => setRepSkills(e.target.checked)}
+                      className="accent-[var(--pf-accent)]"
                     />
                     Skills &amp; Portfolio
                   </label>
-                  <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F5F5F7]">
+                  <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
                     <input
                       type="checkbox"
                       checked={repGoals}
                       onChange={(e) => setRepGoals(e.target.checked)}
+                      className="accent-[var(--pf-accent)]"
                     />
                     Goals &amp; Roadmap
                   </label>
-                  <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F5F5F7] col-span-2">
+                  <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] col-span-2">
                     <input
                       type="checkbox"
                       checked={repTimeline}
                       onChange={(e) => setRepTimeline(e.target.checked)}
+                      className="accent-[var(--pf-accent)]"
                     />
                     Include Unified Growth Timeline
                   </label>
@@ -392,24 +421,25 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                       onError(err, 'Unable to build custom report.');
                     }
                   }}
-                  className="w-full py-2.5 min-h-[42px] bg-[#047857] text-white text-xs font-bold rounded-xl hover:bg-[#065f46] cursor-pointer"
+                  className="w-full py-2.5 min-h-[42px] bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-xs font-bold rounded-xl cursor-pointer"
                 >
                   Generate Custom Evidence PDF
                 </button>
               </div>
 
               {/* F79 Recommendation Transparency & Feedback */}
-              <div className="apple-card p-6 space-y-3">
-                <h3 className="text-sm font-bold text-[#1D1D1F]">Recommendation Transparency Feedback</h3>
-                <p className="text-xs text-[#6E6E73]">
-                  Top Evidence Driver: {bundle.examReadiness[0]?.subject || 'General Study'} readiness ({bundle.examReadiness[0]?.readinessPct ?? 0}%) based on recorded diagnostics and academic logs.
+              <div className="pf-card p-6 space-y-3">
+                <h3 className="text-sm font-semibold text-[var(--pf-ink)]">Recommendation Transparency Feedback</h3>
+                <p className="text-xs text-[var(--pf-muted)]">
+                  Top Evidence Driver: {bundle.examReadiness[0]?.subject || 'General Study'} readiness (
+                  {bundle.examReadiness[0]?.readinessPct ?? 0}%) based on recorded diagnostics and academic logs.
                 </p>
                 <input
                   type="text"
                   placeholder="Optional comment on why this recommendation helped or missed..."
                   value={fbComment}
                   onChange={(e) => setFbComment(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <div className="flex gap-2">
                   <button
@@ -428,7 +458,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                         'Thank you — logged helpful feedback.'
                       ).then(() => setFbComment(''))
                     }
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 bg-[#047857]/12 text-[#047857] text-xs font-semibold rounded-xl cursor-pointer"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 bg-[var(--pf-success-soft)] text-[var(--pf-success)] text-xs font-semibold rounded-xl cursor-pointer"
                   >
                     <ThumbsUp className="w-3.5 h-3.5" />
                     Useful
@@ -449,7 +479,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                         'Logged recommendation improvement note.'
                       ).then(() => setFbComment(''))
                     }
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 bg-[#E90052]/10 text-[#A6003A] text-xs font-semibold rounded-xl cursor-pointer"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 bg-[var(--pf-danger-soft)] text-[var(--pf-danger)] text-xs font-semibold rounded-xl cursor-pointer"
                   >
                     <ThumbsDown className="w-3.5 h-3.5" />
                     Not Useful
@@ -461,22 +491,27 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
 
           {/* F73 / F76 / F77 Skill Reliability & Competency Evidence Graph */}
           <div className="grid lg:grid-cols-2 gap-6">
-            <div className="apple-card p-6 space-y-3">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Award className="w-4 h-4 text-[#37003C]" />
+            <div className="pf-card p-6 space-y-3">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Award className="w-4 h-4 text-[var(--pf-accent)]" />
                 Skill Reliability Index ({bundle.skillReliability.length})
               </h3>
               {bundle.skillReliability.length === 0 ? (
-                <p className="text-xs text-[#6E6E73]">Document skills in your Portfolio tab to calculate multi-source reliability.</p>
+                <p className="text-xs text-[var(--pf-muted)]">
+                  Document skills in your Portfolio tab to calculate multi-source reliability.
+                </p>
               ) : (
                 <div className="space-y-2.5">
                   {bundle.skillReliability.map((sr) => (
-                    <div key={sr.skillName} className="p-3 rounded-xl bg-[#F5F5F7] border border-black/[0.06] text-xs space-y-1">
-                      <div className="flex justify-between font-bold text-[#1D1D1F]">
+                    <div
+                      key={sr.skillName}
+                      className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-1"
+                    >
+                      <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                         <span>{sr.skillName} ({sr.proficiency})</span>
-                        <span className="font-mono text-[#047857]">{sr.reliabilityIndexPct}% reliable</span>
+                        <span className="font-mono text-[var(--pf-success)]">{sr.reliabilityIndexPct}% reliable</span>
                       </div>
-                      <p className="text-[#6E6E73]">
+                      <p className="text-[var(--pf-muted)]">
                         Supporting sources: {sr.evidenceSources.join(', ') || 'Self-documented'}
                       </p>
                     </div>
@@ -485,21 +520,24 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
               )}
             </div>
 
-            <div className="apple-card p-6 space-y-3">
-              <h3 className="text-base font-bold text-[#1D1D1F]">
+            <div className="pf-card p-6 space-y-3">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)]">
                 Verified Evidence &amp; Competency Graph ({bundle.evidenceGraph.length} nodes)
               </h3>
               <div className="grid sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto">
                 {bundle.evidenceGraph.slice(0, 12).map((node) => (
-                  <div key={node.id} className="p-3 rounded-xl bg-[#F5F5F7] border border-black/[0.06] text-xs">
+                  <div
+                    key={node.id}
+                    className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs"
+                  >
                     <div className="flex justify-between">
-                      <span className="uppercase font-bold text-[10px] text-[#37003C]">{node.nodeType}</span>
-                      <span className={node.verified ? 'text-[#047857] font-semibold' : 'text-[#6E6E73]'}>
+                      <span className="uppercase font-bold text-[10px] text-[var(--pf-accent)]">{node.nodeType}</span>
+                      <span className={node.verified ? 'text-[var(--pf-success)] font-semibold' : 'text-[var(--pf-muted)]'}>
                         {node.verified ? 'Verified' : 'Draft'}
                       </span>
                     </div>
-                    <p className="font-semibold text-[#1D1D1F] mt-0.5 truncate">{node.label}</p>
-                    <p className="text-[11px] text-[#6E6E73]">{node.linkedIds.length} evidence link(s)</p>
+                    <p className="font-semibold text-[var(--pf-ink)] mt-0.5 truncate">{node.label}</p>
+                    <p className="text-[11px] text-[var(--pf-muted)]">{node.linkedIds.length} evidence link(s)</p>
                   </div>
                 ))}
               </div>
@@ -512,17 +550,17 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
       {subTab === 'cognitive_transfer' && bundle && (
         <div className="space-y-6">
           {puzzleBanner && (
-            <div className="p-4 rounded-2xl bg-[#37003C]/8 border border-[#37003C]/20 text-xs text-[#1D1D1F]">
-              <strong className="text-[#37003C]">Reasoning Feedback: </strong>
+            <div className="p-4 rounded-2xl bg-[var(--pf-accent-soft)] border border-[var(--pf-accent)]/25 text-xs text-[var(--pf-ink)]">
+              <strong className="text-[var(--pf-accent)]">Reasoning Feedback: </strong>
               {puzzleBanner}
             </div>
           )}
 
           <div className="grid lg:grid-cols-2 gap-6">
             {/* F16 Cognitive Reasoning Puzzles */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Puzzle className="w-4 h-4 text-[#37003C]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Puzzle className="w-4 h-4 text-[var(--pf-accent)]" />
                 Cognitive Reasoning Exercises ({bundle.cognitiveRuns.length} completed)
               </h3>
               <select
@@ -531,7 +569,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                   hapticSelection();
                   setSelectedPuzzleKey(e.target.value);
                 }}
-                className="w-full px-3.5 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full px-3.5 ${subtleFieldClass}`}
               >
                 {bundle.cognitivePuzzleBank.map((p) => (
                   <option key={p.key} value={p.key}>
@@ -540,7 +578,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                 ))}
               </select>
               {activePuzzle && (
-                <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] text-sm text-[#1D1D1F]">
+                <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-sm text-[var(--pf-ink)]">
                   {activePuzzle.prompt}
                 </div>
               )}
@@ -569,18 +607,18 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                   placeholder="Your final answer"
                   value={puzzleAnswer}
                   onChange={(e) => setPuzzleAnswer(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <input
                   type="text"
                   placeholder="Briefly describe the reasoning pattern you noticed..."
                   value={puzzleStrategy}
                   onChange={(e) => setPuzzleStrategy(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <button
                   type="submit"
-                  className="w-full py-2.5 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="w-full py-2.5 min-h-[40px] bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                 >
                   Check Reasoning
                 </button>
@@ -588,9 +626,9 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
             </div>
 
             {/* F15 Knowledge Transfer Evaluation */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Brain className="w-4 h-4 text-[#047857]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Brain className="w-4 h-4 text-[var(--pf-success)]" />
                 Cross-Context Knowledge Transfer ({bundle.transferAssessments.length})
               </h3>
               <form
@@ -615,7 +653,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                   value={transferConcept}
                   onChange={(e) => setTransferConcept(e.target.value)}
                   placeholder="Source academic concept"
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <input
                   type="text"
@@ -623,7 +661,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                   value={transferContext}
                   onChange={(e) => setTransferContext(e.target.value)}
                   placeholder="Unfamiliar applied scenario"
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <textarea
                   rows={3}
@@ -631,23 +669,26 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                   placeholder="Explain how the principle transfers step-by-step..."
                   value={transferResponse}
                   onChange={(e) => setTransferResponse(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <button
                   type="submit"
-                  className="w-full py-2.5 min-h-[40px] bg-[#047857] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="w-full py-2.5 min-h-[40px] bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-xs font-semibold rounded-xl cursor-pointer"
                 >
                   Evaluate Transfer Strength
                 </button>
               </form>
               <div className="space-y-2 max-h-36 overflow-y-auto">
                 {bundle.transferAssessments.map((t) => (
-                  <div key={t.id} className="p-3 rounded-xl bg-[#F5F5F7] text-xs">
-                    <div className="flex justify-between font-bold text-[#1D1D1F]">
+                  <div
+                    key={t.id}
+                    className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs"
+                  >
+                    <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                       <span>{t.sourceConcept}</span>
-                      <span className="text-[#047857]">{t.transferScorePct}%</span>
+                      <span className="text-[var(--pf-success)]">{t.transferScorePct}%</span>
                     </div>
-                    <p className="text-[#6E6E73]">{t.feedback}</p>
+                    <p className="text-[var(--pf-muted)]">{t.feedback}</p>
                   </div>
                 ))}
               </div>
@@ -656,9 +697,9 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
 
           <div className="grid lg:grid-cols-2 gap-6">
             {/* F20 Personal Study Strategy A/B Lab */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <FlaskConical className="w-4 h-4 text-[#37003C]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <FlaskConical className="w-4 h-4 text-[var(--pf-accent)]" />
                 Personal Study Strategy A/B Lab ({bundle.learningExperiments.length})
               </h3>
               <form
@@ -676,7 +717,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                     'Started personal learning experiment.'
                   ).then(() => setExpTitle(''));
                 }}
-                className="space-y-2 pb-3 border-b border-black/[0.06]"
+                className="space-y-2 pb-3 border-b border-[var(--pf-border)]"
               >
                 <input
                   type="text"
@@ -684,7 +725,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                   placeholder="Experiment question (e.g., Biology terminology recall)"
                   value={expTitle}
                   onChange={(e) => setExpTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -692,14 +733,14 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                     required
                     value={expMethodA}
                     onChange={(e) => setExpMethodA(e.target.value)}
-                    className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={subtleFieldClass}
                   />
                   <input
                     type="text"
                     required
                     value={expMethodB}
                     onChange={(e) => setExpMethodB(e.target.value)}
-                    className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={subtleFieldClass}
                   />
                 </div>
                 <div className="flex gap-2">
@@ -708,11 +749,11 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                     required
                     value={expMetric}
                     onChange={(e) => setExpMetric(e.target.value)}
-                    className="flex-1 px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={`flex-1 ${subtleFieldClass}`}
                   />
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                    className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                   >
                     Start Trial
                   </button>
@@ -721,12 +762,15 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
 
               <div className="space-y-2.5 max-h-48 overflow-y-auto">
                 {bundle.learningExperiments.map((exp) => (
-                  <div key={exp.id} className="p-3 rounded-xl bg-[#F5F5F7] text-xs space-y-1.5">
-                    <div className="flex justify-between font-bold text-[#1D1D1F]">
+                  <div
+                    key={exp.id}
+                    className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-1.5"
+                  >
+                    <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                       <span>{exp.title}</span>
-                      <span className="uppercase text-[#37003C]">{exp.status}</span>
+                      <span className="uppercase text-[var(--pf-accent)]">{exp.status}</span>
                     </div>
-                    <p className="text-[#6E6E73]">
+                    <p className="text-[var(--pf-muted)]">
                       A: {exp.methodA} vs B: {exp.methodB} · Metric: {exp.metricTracked}
                     </p>
                     {exp.status === 'active' ? (
@@ -738,7 +782,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                           onChange={(e) =>
                             setExpConclusions((prev) => ({ ...prev, [exp.id]: e.target.value }))
                           }
-                          className="flex-1 px-2.5 py-1.5 bg-white border border-black/[0.08] rounded-lg"
+                          className={`flex-1 px-2.5 py-1.5 rounded-lg ${surfaceFieldClass}`}
                         />
                         <button
                           type="button"
@@ -754,13 +798,13 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                               'Concluded personal learning experiment.'
                             )
                           }
-                          className="px-3 py-1.5 bg-[#047857] text-white font-semibold rounded-lg cursor-pointer"
+                          className="px-3 py-1.5 bg-[var(--pf-success)] text-white dark:text-[#0F1117] font-semibold rounded-lg cursor-pointer"
                         >
                           Conclude
                         </button>
                       </div>
                     ) : (
-                      <p className="text-[#047857] font-medium">Outcome: {exp.resultSummary}</p>
+                      <p className="text-[var(--pf-success)] font-medium">Outcome: {exp.resultSummary}</p>
                     )}
                   </div>
                 ))}
@@ -768,20 +812,23 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
             </div>
 
             {/* F90 Evidence-Based Study Strategy Library */}
-            <div className="apple-card p-6 space-y-3">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Lightbulb className="w-4 h-4 text-[#047857]" />
+            <div className="pf-card p-6 space-y-3">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Lightbulb className="w-4 h-4 text-[var(--pf-success)]" />
                 Evidence-Based Study Strategy Library
               </h3>
               <div className="space-y-2.5">
                 {bundle.strategyLibrary.map((guide) => (
-                  <div key={guide.id} className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] text-xs space-y-1">
-                    <div className="flex justify-between font-bold text-[#1D1D1F]">
+                  <div
+                    key={guide.id}
+                    className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-1"
+                  >
+                    <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                       <span>{guide.name}</span>
-                      <span className="text-[#047857]">{guide.evidenceRating}</span>
+                      <span className="text-[var(--pf-success)]">{guide.evidenceRating}</span>
                     </div>
-                    <p className="text-[#37003C] font-medium">Best for: {guide.bestFor}</p>
-                    <p className="text-[#6E6E73]">{guide.howToApply}</p>
+                    <p className="text-[var(--pf-accent)] font-medium">Best for: {guide.bestFor}</p>
+                    <p className="text-[var(--pf-muted)]">{guide.howToApply}</p>
                   </div>
                 ))}
               </div>
@@ -795,9 +842,9 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
         <div className="space-y-6">
           <div className="grid lg:grid-cols-2 gap-6">
             {/* F81 Personal Challenges */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Flame className="w-4 h-4 text-[#E90052]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                <Flame className="w-4 h-4 text-[var(--pf-danger)]" />
                 Personal Mastery Challenges ({bundle.personalChallenges.length})
               </h3>
               <form
@@ -814,7 +861,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                     'Created personal challenge.'
                   ).then(() => setChalTitle(''));
                 }}
-                className="grid grid-cols-3 gap-2 pb-3 border-b border-black/[0.06]"
+                className="grid grid-cols-3 gap-2 pb-3 border-b border-[var(--pf-border)]"
               >
                 <input
                   type="text"
@@ -822,7 +869,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                   placeholder="Challenge title"
                   value={chalTitle}
                   onChange={(e) => setChalTitle(e.target.value)}
-                  className="col-span-2 px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`col-span-2 ${subtleFieldClass}`}
                 />
                 <input
                   type="number"
@@ -830,18 +877,18 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                   max={90}
                   value={chalDays}
                   onChange={(e) => setChalDays(e.target.value)}
-                  className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={subtleFieldClass}
                 />
                 <input
                   type="text"
                   placeholder="Daily reflection prompt"
                   value={chalPrompt}
                   onChange={(e) => setChalPrompt(e.target.value)}
-                  className="col-span-2 px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`col-span-2 ${subtleFieldClass}`}
                 />
                 <button
                   type="submit"
-                  className="py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                 >
                   Start
                 </button>
@@ -849,10 +896,13 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
 
               <div className="space-y-2.5 max-h-56 overflow-y-auto">
                 {bundle.personalChallenges.map((ch) => (
-                  <div key={ch.id} className="p-3.5 rounded-xl bg-[#F5F5F7] text-xs space-y-2">
-                    <div className="flex justify-between font-bold text-[#1D1D1F]">
+                  <div
+                    key={ch.id}
+                    className="p-3.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-2"
+                  >
+                    <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                       <span>{ch.title}</span>
-                      <span className="font-mono text-[#047857]">
+                      <span className="font-mono text-[var(--pf-success)]">
                         {ch.completedDays}/{ch.targetDays} days · {ch.status}
                       </span>
                     </div>
@@ -865,7 +915,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                           onChange={(e) =>
                             setCheckinNotes((prev) => ({ ...prev, [ch.id]: e.target.value }))
                           }
-                          className="flex-1 px-2.5 py-1.5 bg-white border border-black/[0.08] rounded-lg"
+                          className={`flex-1 px-2.5 py-1.5 rounded-lg ${surfaceFieldClass}`}
                         />
                         <button
                           type="button"
@@ -881,7 +931,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                               'Logged daily challenge check-in!'
                             ).then(() => setCheckinNotes((prev) => ({ ...prev, [ch.id]: '' })))
                           }
-                          className="px-3 py-1.5 bg-[#047857] text-white font-semibold rounded-lg cursor-pointer"
+                          className="px-3 py-1.5 bg-[var(--pf-success)] text-white dark:text-[#0F1117] font-semibold rounded-lg cursor-pointer"
                         >
                           Check In
                         </button>
@@ -894,20 +944,23 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
 
             {/* F82 Curiosity Explorer + F84 Celebration Privacy */}
             <div className="space-y-6">
-              <div className="apple-card p-6 space-y-3">
-                <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                  <Compass className="w-4 h-4 text-[#37003C]" />
+              <div className="pf-card p-6 space-y-3">
+                <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                  <Compass className="w-4 h-4 text-[var(--pf-accent)]" />
                   Cross-Disciplinary Curiosity Explorer
                 </h3>
                 <div className="space-y-2.5">
                   {bundle.curiosityBriefs.map((brief) => (
-                    <div key={brief.id} className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] text-xs space-y-1.5">
+                    <div
+                      key={brief.id}
+                      className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-1.5"
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span className="text-[11px] font-bold text-[#37003C]">
+                          <span className="text-[11px] font-bold text-[var(--pf-accent)]">
                             {brief.fieldsConnected.join(' × ')}
                           </span>
-                          <p className="font-bold text-[#1D1D1F]">{brief.title}</p>
+                          <p className="font-bold text-[var(--pf-ink)]">{brief.title}</p>
                         </div>
                         <button
                           type="button"
@@ -918,30 +971,34 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                               'Saved curiosity brief directly to your Personal Knowledge Library!'
                             )
                           }
-                          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-semibold cursor-pointer shrink-0 ${
+                          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-semibold cursor-pointer shrink-0 transition-colors ${
                             brief.savedToLibrary
-                              ? 'bg-[#047857]/12 text-[#047857]'
-                              : 'bg-[#37003C] text-white'
+                              ? 'bg-[var(--pf-success-soft)] text-[var(--pf-success)]'
+                              : 'bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)]'
                           }`}
                         >
                           <Bookmark className="w-3 h-3" />
                           {brief.savedToLibrary ? 'Saved to Library' : 'Save Note'}
                         </button>
                       </div>
-                      <p className="font-medium text-[#1D1D1F]">{brief.hookQuestion}</p>
-                      <p className="text-[#6E6E73]">{brief.explorationSummary}</p>
+                      <p className="font-medium text-[var(--pf-ink)]">{brief.hookQuestion}</p>
+                      <p className="text-[var(--pf-muted)]">{brief.explorationSummary}</p>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="apple-card p-5 flex items-center justify-between gap-4">
+              <div className="pf-card p-5 flex items-center justify-between gap-4">
                 <div className="text-xs">
-                  <p className="font-bold text-[#1D1D1F] flex items-center gap-1.5">
-                    {bundle.celebrationPrivacyPublic ? <Eye className="w-4 h-4 text-[#047857]" /> : <EyeOff className="w-4 h-4 text-[#6E6E73]" />}
+                  <p className="font-bold text-[var(--pf-ink)] flex items-center gap-1.5">
+                    {bundle.celebrationPrivacyPublic ? (
+                      <Eye className="w-4 h-4 text-[var(--pf-success)]" />
+                    ) : (
+                      <EyeOff className="w-4 h-4 text-[var(--pf-muted)]" />
+                    )}
                     Milestone Celebration Visibility
                   </p>
-                  <p className="text-[#6E6E73]">
+                  <p className="text-[var(--pf-muted)]">
                     {bundle.celebrationPrivacyPublic
                       ? 'Opted in: Verified portfolio celebrations may appear in school spotlight feeds.'
                       : 'Private (Default): Your milestone celebrations are visible only to you, your guardians, and teachers.'}
@@ -956,7 +1013,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                       'Updated celebration visibility preference.'
                     )
                   }
-                  className="px-3.5 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer shrink-0"
+                  className="px-3.5 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer shrink-0 transition-colors"
                 >
                   {bundle.celebrationPrivacyPublic ? 'Make Private' : 'Opt In'}
                 </button>
@@ -966,8 +1023,8 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
 
           <div className="grid lg:grid-cols-2 gap-6">
             {/* F83 Decision Journal & F86 Core Values Reflection */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#1D1D1F]">Private Decision &amp; Hindsight Journal</h3>
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[var(--pf-ink)]">Private Decision &amp; Hindsight Journal</h3>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -986,7 +1043,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                     setDecExpected('');
                   });
                 }}
-                className="space-y-2 pb-3 border-b border-black/[0.06]"
+                className="space-y-2 pb-3 border-b border-[var(--pf-border)]"
               >
                 <input
                   type="text"
@@ -994,7 +1051,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                   placeholder="Major academic or activity choice"
                   value={decTitle}
                   onChange={(e) => setDecTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <input
                   type="text"
@@ -1002,7 +1059,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                   placeholder="Options & trade-offs weighed"
                   value={decOptions}
                   onChange={(e) => setDecOptions(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <div className="flex gap-2">
                   <input
@@ -1011,11 +1068,11 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                     placeholder="Expected outcome"
                     value={decExpected}
                     onChange={(e) => setDecExpected(e.target.value)}
-                    className="flex-1 px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={`flex-1 ${subtleFieldClass}`}
                   />
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                    className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                   >
                     Log Choice
                   </button>
@@ -1023,11 +1080,14 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
               </form>
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {bundle.decisionJournal.map((d) => (
-                  <div key={d.id} className="p-3 rounded-xl bg-[#F5F5F7] text-xs space-y-1.5">
-                    <p className="font-bold text-[#1D1D1F]">{d.decisionTitle}</p>
-                    <p className="text-[#6E6E73]">Expected: {d.expectedOutcome}</p>
+                  <div
+                    key={d.id}
+                    className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-1.5"
+                  >
+                    <p className="font-bold text-[var(--pf-ink)]">{d.decisionTitle}</p>
+                    <p className="text-[var(--pf-muted)]">Expected: {d.expectedOutcome}</p>
                     {d.hindsightReflection ? (
-                      <p className="text-[#047857] font-medium">Hindsight: {d.hindsightReflection}</p>
+                      <p className="text-[var(--pf-success)] font-medium">Hindsight: {d.hindsightReflection}</p>
                     ) : (
                       <div className="flex gap-2">
                         <input
@@ -1037,7 +1097,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                           onChange={(e) =>
                             setHindsightDrafts((prev) => ({ ...prev, [d.id]: e.target.value }))
                           }
-                          className="flex-1 px-2.5 py-1 bg-white border border-black/[0.08] rounded-lg"
+                          className={`flex-1 px-2.5 py-1 rounded-lg ${surfaceFieldClass}`}
                         />
                         <button
                           type="button"
@@ -1053,7 +1113,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                               'Saved hindsight reflection.'
                             )
                           }
-                          className="px-3 py-1 bg-[#047857] text-white font-semibold rounded-lg cursor-pointer"
+                          className="px-3 py-1 bg-[var(--pf-success)] text-white dark:text-[#0F1117] font-semibold rounded-lg cursor-pointer"
                         >
                           Save
                         </button>
@@ -1066,9 +1126,9 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
 
             {/* F86 Values & F89 Independent Passion Projects */}
             <div className="space-y-6">
-              <div className="apple-card p-6 space-y-3">
-                <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                  <HeartHandshake className="w-4 h-4 text-[#047857]" />
+              <div className="pf-card p-6 space-y-3">
+                <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                  <HeartHandshake className="w-4 h-4 text-[var(--pf-success)]" />
                   Core Values &amp; Purpose Reflection ({bundle.valuesReflections.length})
                 </h3>
                 <form
@@ -1099,7 +1159,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                     value={valuesCsv}
                     onChange={(e) => setValuesCsv(e.target.value)}
                     placeholder="Core values (comma separated)"
-                    className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={`w-full ${subtleFieldClass}`}
                   />
                   <input
                     type="text"
@@ -1107,7 +1167,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                     value={motivationText}
                     onChange={(e) => setMotivationText(e.target.value)}
                     placeholder="What inspires your deepest curiosity?"
-                    className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={`w-full ${subtleFieldClass}`}
                   />
                   <div className="flex gap-2">
                     <input
@@ -1116,11 +1176,11 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                       value={impactGoal}
                       onChange={(e) => setImpactGoal(e.target.value)}
                       placeholder="Community impact aspiration"
-                      className="flex-1 px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className={`flex-1 ${subtleFieldClass}`}
                     />
                     <button
                       type="submit"
-                      className="px-4 py-2 bg-[#047857] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                      className="px-4 py-2 bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-xs font-semibold rounded-xl cursor-pointer"
                     >
                       Save Values
                     </button>
@@ -1128,9 +1188,9 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                 </form>
               </div>
 
-              <div className="apple-card p-6 space-y-3">
-                <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-                  <Rocket className="w-4 h-4 text-[#37003C]" />
+              <div className="pf-card p-6 space-y-3">
+                <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+                  <Rocket className="w-4 h-4 text-[var(--pf-accent)]" />
                   Independent Passion Projects ({bundle.independentProjects.length})
                 </h3>
                 <form
@@ -1155,7 +1215,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                       setIndNotes('');
                     });
                   }}
-                  className="space-y-2 pb-2 border-b border-black/[0.06]"
+                  className="space-y-2 pb-2 border-b border-[var(--pf-border)]"
                 >
                   <div className="grid grid-cols-2 gap-2">
                     <input
@@ -1164,7 +1224,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                       placeholder="Project title"
                       value={indTitle}
                       onChange={(e) => setIndTitle(e.target.value)}
-                      className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className={subtleFieldClass}
                     />
                     <input
                       type="text"
@@ -1172,7 +1232,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                       placeholder="Passion theme"
                       value={indTopic}
                       onChange={(e) => setIndTopic(e.target.value)}
-                      className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className={subtleFieldClass}
                     />
                   </div>
                   <div className="flex gap-2">
@@ -1180,11 +1240,11 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                       type="text"
                       value={indMilestonesCsv}
                       onChange={(e) => setIndMilestonesCsv(e.target.value)}
-                      className="flex-1 px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                      className={`flex-1 ${subtleFieldClass}`}
                     />
                     <button
                       type="submit"
-                      className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                      className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                     >
                       Launch
                     </button>
@@ -1193,8 +1253,11 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
 
                 <div className="space-y-2 max-h-40 overflow-y-auto">
                   {bundle.independentProjects.map((proj) => (
-                    <div key={proj.id} className="p-3 rounded-xl bg-[#F5F5F7] text-xs space-y-1.5">
-                      <p className="font-bold text-[#1D1D1F]">
+                    <div
+                      key={proj.id}
+                      className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-1.5"
+                    >
+                      <p className="font-bold text-[var(--pf-ink)]">
                         {proj.title} ({proj.passionTopic})
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -1209,10 +1272,10 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                                 'Updated milestone progress.'
                               )
                             }
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border cursor-pointer ${
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border cursor-pointer transition-colors ${
                               m.done
-                                ? 'bg-[#047857]/12 border-[#047857]/30 text-[#047857]'
-                                : 'bg-white border-black/[0.08] text-[#1D1D1F]'
+                                ? 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/30 text-[var(--pf-success)]'
+                                : 'bg-[var(--pf-surface)] border-[var(--pf-border)] text-[var(--pf-ink)]'
                             }`}
                           >
                             <CheckCircle2 className="w-3 h-3" />
@@ -1228,9 +1291,9 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
           </div>
 
           {/* F87-F88 Digital Citizenship & Media Literacy Scenarios */}
-          <div className="apple-card p-6 space-y-4">
-            <h3 className="text-base font-bold text-[#1D1D1F] flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#37003C]" />
+          <div className="pf-card p-6 space-y-4">
+            <h3 className="text-base font-semibold text-[var(--pf-ink)] flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[var(--pf-accent)]" />
               Digital Citizenship &amp; Media Literacy Lab ({bundle.citizenshipMediaRuns.length} completed)
             </h3>
             <div className="grid lg:grid-cols-2 gap-4">
@@ -1238,7 +1301,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                 <select
                   value={selectedCitizenKey}
                   onChange={(e) => setSelectedCitizenKey(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full px-3.5 ${subtleFieldClass}`}
                 >
                   {bundle.citizenshipScenarioBank.map((sc) => (
                     <option key={sc.scenarioKey} value={sc.scenarioKey}>
@@ -1247,7 +1310,7 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                   ))}
                 </select>
                 {activeCitizen && (
-                  <div className="p-3.5 rounded-xl bg-[#F5F5F7] text-xs text-[#1D1D1F]">
+                  <div className="p-3.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs text-[var(--pf-ink)]">
                     {activeCitizen.prompt}
                   </div>
                 )}
@@ -1272,11 +1335,11 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
                     placeholder="Analyze verification checks, privacy risks, and ethical action..."
                     value={citizenAnalysis}
                     onChange={(e) => setCitizenAnalysis(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                    className={`w-full ${subtleFieldClass}`}
                   />
                   <button
                     type="submit"
-                    className="px-4 py-2.5 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                    className="px-4 py-2.5 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                   >
                     Evaluate Reasoning
                   </button>
@@ -1284,12 +1347,15 @@ export const GrowthMasteryPanel: React.FC<GrowthMasteryPanelProps> = ({
               </div>
               <div className="space-y-2 max-h-56 overflow-y-auto">
                 {bundle.citizenshipMediaRuns.map((run) => (
-                  <div key={run.id} className="p-3.5 rounded-xl bg-[#F5F5F7] border border-black/[0.06] text-xs space-y-1">
-                    <div className="flex justify-between font-bold text-[#1D1D1F]">
+                  <div
+                    key={run.id}
+                    className="p-3.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs space-y-1"
+                  >
+                    <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                       <span>{run.scenarioTitle}</span>
-                      <span className="text-[#047857]">{run.scorePct}%</span>
+                      <span className="text-[var(--pf-success)]">{run.scorePct}%</span>
                     </div>
-                    <p className="text-[#6E6E73]">{run.keyTakeaway}</p>
+                    <p className="text-[var(--pf-muted)]">{run.keyTakeaway}</p>
                   </div>
                 ))}
               </div>

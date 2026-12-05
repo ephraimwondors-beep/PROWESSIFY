@@ -1121,10 +1121,7 @@ export function verifySecret(secretValue: string, storedHash: string | undefined
   return crypto.timingSafeEqual(derived, storedBuf);
 }
 
-export function getOrCreateSessionSecret(): string {
-  if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 16) {
-    return process.env.SESSION_SECRET.trim();
-  }
+export function getLegacyDbSessionSecret(): string | null {
   const existing = db
     .prepare("SELECT value_json FROM system_config WHERE key = ?")
     .get("internalSessionSecret") as { value_json?: string } | undefined;
@@ -1133,14 +1130,10 @@ export function getOrCreateSessionSecret(): string {
       const parsed = JSON.parse(existing.value_json) as { secret?: string };
       if (parsed.secret) return parsed.secret;
     } catch {
-      // regenerate
+      return null;
     }
   }
-  const secret = crypto.randomBytes(32).toString("hex");
-  db.prepare(
-    "INSERT OR REPLACE INTO system_config (key, value_json, updated_at) VALUES (?, ?, ?)"
-  ).run("internalSessionSecret", JSON.stringify({ secret }), nowIso());
-  return secret;
+  return null;
 }
 
 function parseJsonArray(raw: unknown): string[] {

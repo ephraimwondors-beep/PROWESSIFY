@@ -1,10 +1,10 @@
+import "dotenv/config";
 import crypto from "crypto";
 import express from "express";
 import type { NextFunction, Request, Response } from "express";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import dotenv from "dotenv";
 import { Type } from "@google/genai";
 import {
   checkpointDatabaseWal,
@@ -74,6 +74,7 @@ import {
   loadActiveUserForPayload,
   recordAuthEvent,
   recordAuthSession,
+  reencryptSensitiveValueIfNeeded,
   requireAuth,
   requireCsrfOrBearer,
   requireDeveloperAuth,
@@ -87,6 +88,7 @@ import {
   verifyTotpCode,
   type AuthedRequest,
 } from "./server/security.ts";
+import { getEncryptionKeyMetadata, resolveSecretsState } from "./server/secrets.ts";
 import { verifyFirebaseIdToken } from "./server/firebaseAuth.ts";
 import { registerIdentityRoutes } from "./server/identityRoutes.ts";
 import {
@@ -143,14 +145,13 @@ import {
   type VerificationStatus,
 } from "./src/types/prowessify.ts";
 
-dotenv.config();
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT =
+  Number(process.env.PORT) ||
   Number(process.env.DEFAULT_APP_PORT) ||
-  (process.env.NGINX_PORT ? 3000 : Number(process.env.PORT) || 3000);
+  3000;
 
 // Live in-memory AI telemetry for Developer Console AI Management
 const aiTelemetry = {
@@ -473,7 +474,39 @@ function seedCohortInDb(params: {
   return { profileA, profileB };
 }
 
+export function migrateStoredTotpSecrets(): { migratedFields: string[] } {
+  const cfg = getDeveloperConfig();
+  const patch: Record<string, unknown> = {};
+  const migratedFields: string[] = [];
+
+  if (cfg.mfaTotpSecretEncrypted) {
+    const res = reencryptSensitiveValueIfNeeded(cfg.mfaTotpSecretEncrypted);
+    if (res.migratedCiphertext) {
+      patch.mfaTotpSecretEncrypted = res.migratedCiphertext;
+      migratedFields.push("mfaTotpSecretEncrypted");
+    }
+  }
+  if (cfg.mfaTotpPendingSecretEncrypted) {
+    const res = reencryptSensitiveValueIfNeeded(cfg.mfaTotpPendingSecretEncrypted);
+    if (res.migratedCiphertext) {
+      patch.mfaTotpPendingSecretEncrypted = res.migratedCiphertext;
+      migratedFields.push("mfaTotpPendingSecretEncrypted");
+    }
+  }
+
+  if (migratedFields.length > 0) {
+    saveDeveloperConfig(patch);
+    console.log(
+      `[security] Migrated encrypted TOTP configuration (${migratedFields.join(", ")}) to active TOTP_ENCRYPTION_KEY.`
+    );
+  }
+  return { migratedFields };
+}
+
 export async function createApp(options: { enableVite?: boolean } = {}) {
+  resolveSecretsState();
+  migrateStoredTotpSecrets();
+
   const app = express();
   app.set("trust proxy", 1);
 
@@ -4442,10 +4475,14 @@ export async function createApp(options: { enableVite?: boolean } = {}) {
 
     const cfg = getDeveloperConfig();
     const envTotpSecret = process.env.DEVELOPER_TOTP_SECRET?.trim() || "";
-    const storedTotpSecret =
+    const storedMigration =
       cfg.mfaTotpEnabled && cfg.mfaTotpSecretEncrypted
-        ? decryptSensitiveValue(cfg.mfaTotpSecretEncrypted) || ""
-        : "";
+        ? reencryptSensitiveValueIfNeeded(cfg.mfaTotpSecretEncrypted)
+        : { plaintext: null, migratedCiphertext: null };
+    if (storedMigration.migratedCiphertext) {
+      saveDeveloperConfig({ mfaTotpSecretEncrypted: storedMigration.migratedCiphertext });
+    }
+    const storedTotpSecret = storedMigration.plaintext || "";
     const activeTotpSecret = envTotpSecret || storedTotpSecret;
     const totpDecryptFailed =
       !envTotpSecret &&
@@ -4642,6 +4679,7 @@ export async function createApp(options: { enableVite?: boolean } = {}) {
         mfaTotpEnabled:
           Boolean(cfg.mfaTotpEnabled && cfg.mfaTotpSecretEncrypted) ||
           Boolean(process.env.DEVELOPER_TOTP_SECRET?.trim()),
+        encryptionHealth: getEncryptionKeyMetadata(),
       },
     });
   });

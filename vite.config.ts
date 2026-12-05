@@ -19,8 +19,8 @@ export default defineConfig(() => {
           short_name: 'Prowessify',
           description:
             'Understand the individual behind the grades with holistic academics, extracurricular portfolios, and AI-assisted coaching.',
-          theme_color: '#37003C',
-          background_color: '#F5F5F7',
+          theme_color: '#3730A3',
+          background_color: '#F6F5F1',
           display: 'standalone',
           orientation: 'portrait-primary',
           scope: '/',

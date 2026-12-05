@@ -42,7 +42,9 @@ jobs:
             exit 1
           fi
 
-      - name: Verify SQLite schema integrity & release packaging
+      - name: Verify SQLite schema integrity, backup & release packaging
         run: |
           npm run backup:db -- --verify
+          npm run backup:db -- --checkpoint
           npm run release:check
+          npm run hygiene:check

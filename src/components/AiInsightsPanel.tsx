@@ -130,16 +130,16 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
   };
 
   return (
-    <section className="apple-card p-6 space-y-5" aria-label="AI Insights">
+    <section className="pf-card p-6 space-y-5" aria-label="AI Insights">
       {/* Header & Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-black/[0.06]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--pf-border)]">
         <div>
-          <p className="text-xs font-semibold text-[#37003C]">Personalized Academic Coach</p>
-          <h3 className="text-lg font-bold text-[#1D1D1F] mt-0.5 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#37003C]" />
+          <p className="text-xs font-semibold text-[var(--pf-accent)]">Personalized Academic Coach</p>
+          <h3 className="text-lg font-semibold text-[var(--pf-ink)] mt-0.5 flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[var(--pf-accent)]" />
             AI Insights
           </h3>
-          <p className="text-xs text-[#6E6E73] mt-0.5">
+          <p className="text-xs text-[var(--pf-muted)] mt-0.5">
             Analyzes your academic trends, assessment formats, and study habits to recommend concrete improvements.
           </p>
         </div>
@@ -148,7 +148,7 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
           <div
             role="tablist"
             aria-label="AI Insights analysis focus"
-            className="flex items-center gap-1 p-1 bg-[#F5F5F7] rounded-xl overflow-x-auto max-w-full"
+            className="flex items-center gap-1 p-1 bg-[var(--pf-surface-subtle)] rounded-xl overflow-x-auto max-w-full"
           >
             {LENS_OPTIONS.map((opt) => (
               <button
@@ -165,8 +165,8 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
                 }}
                 className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   focusLens === opt.id
-                    ? 'bg-white text-[#37003C] shadow-sm'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                    : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                 }`}
               >
                 {opt.label}
@@ -181,12 +181,12 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
               hapticNav();
               void handleAnalyze(focusLens);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-55 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-55 cursor-pointer whitespace-nowrap shrink-0"
           >
             {loading ? (
-              <RefreshCw className="w-3.5 h-3.5 text-[#00FF85] animate-spin" />
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
             ) : (
-              <Sparkles className="w-3.5 h-3.5 text-[#00FF85]" />
+              <Sparkles className="w-3.5 h-3.5" />
             )}
             {loading
               ? 'Analyzing Trends...'
@@ -201,10 +201,10 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
       {academics.length === 0 ? (
         <div className="py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-sm font-semibold text-[#1D1D1F]">
+            <p className="text-sm font-semibold text-[var(--pf-ink)]">
               No academic assessments recorded yet
             </p>
-            <p className="text-xs text-[#6E6E73] max-w-xl">
+            <p className="text-xs text-[var(--pf-muted)] max-w-xl">
               Log your first exam, assignment, or lab score so AI Insights can evaluate your subject trajectory and build tailored study recommendations.
             </p>
           </div>
@@ -214,7 +214,7 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
               hapticNav();
               onOpenAcademicsTab();
             }}
-            className="px-4 py-2.5 min-h-[40px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2.5 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] whitespace-nowrap shrink-0 cursor-pointer"
           >
             Log First Assessment
           </button>
@@ -222,28 +222,28 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
       ) : loading ? (
         /* Loading Skeleton */
         <div className="space-y-4 animate-pulse" aria-busy="true">
-          <div className="h-16 rounded-xl bg-[#F5F5F7]" />
+          <div className="h-16 rounded-xl bg-[var(--pf-surface-subtle)]" />
           <div className="grid md:grid-cols-3 gap-3">
-            <div className="h-24 rounded-xl bg-[#F5F5F7]" />
-            <div className="h-24 rounded-xl bg-[#F5F5F7]" />
-            <div className="h-24 rounded-xl bg-[#F5F5F7]" />
+            <div className="h-24 rounded-xl bg-[var(--pf-surface-subtle)]" />
+            <div className="h-24 rounded-xl bg-[var(--pf-surface-subtle)]" />
+            <div className="h-24 rounded-xl bg-[var(--pf-surface-subtle)]" />
           </div>
-          <div className="h-28 rounded-xl bg-[#F5F5F7]" />
+          <div className="h-28 rounded-xl bg-[var(--pf-surface-subtle)]" />
         </div>
       ) : error ? (
         /* Error State */
-        <div className="p-4 rounded-2xl bg-[#E90052]/8 border border-[#E90052]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-[#E90052] shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-[var(--pf-danger)] shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs font-bold text-[#A6003A]">AI Insights Request Failed</p>
-              <p className="text-xs text-[#1D1D1F] mt-0.5">{error}</p>
+              <p className="text-xs font-semibold text-[var(--pf-danger)]">AI Insights Request Failed</p>
+              <p className="text-xs text-[var(--pf-ink)] mt-0.5">{error}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => void handleAnalyze(focusLens)}
-            className="px-3.5 py-2 min-h-[38px] text-xs font-semibold bg-white border border-black/[0.08] rounded-xl text-[#1D1D1F] hover:bg-[#F5F5F7] whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3.5 py-2 min-h-[38px] text-xs font-semibold bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] hover:border-[var(--pf-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
           >
             Retry Analysis
           </button>
@@ -252,16 +252,16 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
         /* Deterministic Baseline Snapshot before AI Synthesis */
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-              <p className="text-[11px] text-[#6E6E73]">
+            <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+              <p className="text-xs text-[var(--pf-muted)]">
                 {baselineSnapshot.latestTermLabel} Average
               </p>
-              <p className="text-lg font-bold font-mono tabular-nums text-[#1D1D1F] mt-0.5">
+              <p className="text-lg font-semibold font-mono tabular-nums text-[var(--pf-ink)] mt-0.5">
                 {baselineSnapshot.latestTermAvg}%
                 {baselineSnapshot.termDelta !== 0 && (
                   <span
                     className={`ml-2 text-xs ${
-                      baselineSnapshot.termDelta > 0 ? 'text-[#047857]' : 'text-[#E90052]'
+                      baselineSnapshot.termDelta > 0 ? 'text-[var(--pf-success)]' : 'text-[var(--pf-danger)]'
                     }`}
                   >
                     {baselineSnapshot.termDelta > 0 ? '+' : ''}
@@ -271,33 +271,33 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
               </p>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-              <p className="text-[11px] text-[#6E6E73]">Strongest Subject</p>
-              <p className="text-sm font-bold text-[#047857] mt-1 truncate">
+            <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+              <p className="text-xs text-[var(--pf-muted)]">Strongest Subject</p>
+              <p className="text-sm font-semibold text-[var(--pf-success)] mt-1 truncate">
                 {baselineSnapshot.topSubject
                   ? `${baselineSnapshot.topSubject.subject} (${baselineSnapshot.topSubject.average}%)`
                   : 'Evaluating'}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-              <p className="text-[11px] text-[#6E6E73]">Priority Growth Area</p>
-              <p className="text-sm font-bold text-[#37003C] mt-1 truncate">
+            <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+              <p className="text-xs text-[var(--pf-muted)]">Priority Growth Area</p>
+              <p className="text-sm font-semibold text-[var(--pf-accent)] mt-1 truncate">
                 {baselineSnapshot.prioritySubject
                   ? `${baselineSnapshot.prioritySubject.subject} (${baselineSnapshot.prioritySubject.average}%)`
                   : 'Balanced'}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06]">
-              <p className="text-[11px] text-[#6E6E73]">Study &amp; Habit Signals</p>
-              <p className="text-sm font-bold font-mono tabular-nums text-[#1D1D1F] mt-1">
+            <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
+              <p className="text-xs text-[var(--pf-muted)]">Study &amp; Habit Signals</p>
+              <p className="text-sm font-semibold font-mono tabular-nums text-[var(--pf-ink)] mt-1">
                 {baselineSnapshot.deepWorkHours}h focus · {baselineSnapshot.activeHabitStreaks} streaks
               </p>
             </div>
           </div>
 
-          <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#6E6E73]">
+          <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[var(--pf-muted)]">
             <span>
               Ready to synthesize {academics.length} assessments across{' '}
               {metrics.subjectSummaries.length} subjects tailored to your {student.learningStyle}{' '}
@@ -309,7 +309,7 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
                 hapticNav();
                 void handleAnalyze(focusLens);
               }}
-              className="inline-flex items-center gap-1.5 font-semibold text-[#37003C] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 font-semibold text-[var(--pf-accent)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
               Generate Personalized Action Plan
               <ArrowRight className="w-3.5 h-3.5" />
@@ -317,35 +317,35 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
           </div>
         </div>
       ) : (
-        /* Populated Gemini AI Insights View */
+        /* Populated PROWESSIFY Intelligence Insights View */
         <div className="space-y-5">
           {/* Executive Trend Banner */}
-          <div className="p-4 rounded-2xl bg-[#37003C]/[0.04] border border-[#37003C]/15 space-y-2">
+          <div className="p-4 rounded-2xl bg-[var(--pf-accent-soft)] border border-[var(--pf-accent)]/20 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
-                className={`inline-flex items-center gap-1.5 text-xs font-bold ${
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
                   insights.trendDirection === 'Improving'
-                    ? 'text-[#047857]'
+                    ? 'text-[var(--pf-success)]'
                     : insights.trendDirection === 'Needs Attention'
-                      ? 'text-[#A6003A]'
-                      : 'text-[#37003C]'
+                      ? 'text-[var(--pf-danger)]'
+                      : 'text-[var(--pf-accent)]'
                 }`}
               >
                 {insights.trendDirection === 'Improving' ? (
                   <TrendingUp className="w-4 h-4" />
                 ) : insights.trendDirection === 'Needs Attention' ? (
-                  <AlertTriangle className="w-4 h-4 text-[#E90052]" />
+                  <AlertTriangle className="w-4 h-4 text-[var(--pf-danger)]" />
                 ) : (
                   <Compass className="w-4 h-4" />
                 )}
                 Trend Status: {insights.trendDirection}
               </span>
-              <span className="text-[11px] font-mono text-[#6E6E73] tabular-nums">
+              <span className="text-xs font-mono text-[var(--pf-muted)] tabular-nums">
                 {academics.length} assessments · {metrics.academicAverage}% overall avg
               </span>
             </div>
-            <h4 className="text-sm font-bold text-[#1D1D1F]">{insights.headlineInsight}</h4>
-            <p className="text-xs text-[#1D1D1F]/85 leading-relaxed">
+            <h4 className="text-sm font-semibold text-[var(--pf-ink)]">{insights.headlineInsight}</h4>
+            <p className="text-xs text-[var(--pf-ink)]/85 leading-relaxed">
               {insights.momentumSummary}
             </p>
           </div>
@@ -353,28 +353,28 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
           {/* Subject Trajectory Signals */}
           {insights.subjectSignals.length > 0 && (
             <div className="space-y-2.5">
-              <h4 className="text-xs font-bold text-[#1D1D1F]">Subject Trend Signals</h4>
+              <h4 className="text-xs font-semibold text-[var(--pf-ink)]">Subject Trend Signals</h4>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {insights.subjectSignals.map((sig) => (
                   <div
                     key={sig.subject}
-                    className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-1.5"
+                    className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-1.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#1D1D1F] truncate">
+                      <span className="text-xs font-semibold text-[var(--pf-ink)] truncate">
                         {sig.subject}
                       </span>
-                      <span className="font-mono text-xs font-bold tabular-nums text-[#37003C] shrink-0">
+                      <span className="font-mono text-xs font-semibold tabular-nums text-[var(--pf-accent)] shrink-0">
                         {Math.round(sig.averagePct)}%
                       </span>
                     </div>
                     <p
-                      className={`text-[11px] font-semibold inline-flex items-center gap-1 ${
+                      className={`text-xs font-semibold inline-flex items-center gap-1 ${
                         sig.trajectory === 'Rising'
-                          ? 'text-[#047857]'
+                          ? 'text-[var(--pf-success)]'
                           : sig.trajectory === 'Declining'
-                            ? 'text-[#A6003A]'
-                            : 'text-[#6E6E73]'
+                            ? 'text-[var(--pf-danger)]'
+                            : 'text-[var(--pf-muted)]'
                       }`}
                     >
                       {sig.trajectory === 'Rising' ? (
@@ -386,7 +386,7 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
                       )}
                       {sig.trajectory}
                     </p>
-                    <p className="text-xs text-[#6E6E73] leading-relaxed">{sig.diagnosis}</p>
+                    <p className="text-xs text-[var(--pf-muted)] leading-relaxed">{sig.diagnosis}</p>
                   </div>
                 ))}
               </div>
@@ -395,10 +395,10 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
 
           {/* Actionable Recommendations */}
           <div className="space-y-3 pt-1">
-            <h4 className="text-xs font-bold text-[#1D1D1F]">
+            <h4 className="text-xs font-semibold text-[var(--pf-ink)]">
               Actionable Recommendations for Improvement
             </h4>
-            <div className="divide-y divide-black/[0.06] border border-black/[0.06] rounded-2xl bg-white">
+            <div className="divide-y divide-[var(--pf-border)] border border-[var(--pf-border)] rounded-2xl bg-[var(--pf-surface)]">
               {insights.recommendations.map((rec, idx) => {
                 const isAdded = addedGoalIndices.includes(idx);
                 const isAdding = creatingGoalIdx === idx;
@@ -406,22 +406,22 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
                   <div key={`${rec.title}-${idx}`} className="p-4 space-y-2.5">
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                       <div className="space-y-1">
-                        <p className="text-[11px] text-[#6E6E73]">
+                        <p className="text-xs text-[var(--pf-muted)]">
                           <span>{rec.subjectOrArea}</span>
                           <span aria-hidden="true"> · </span>
                           <span
                             className={`font-semibold ${
                               rec.priority === 'High'
-                                ? 'text-[#A6003A]'
+                                ? 'text-[var(--pf-danger)]'
                                 : rec.priority === 'Quick Win'
-                                  ? 'text-[#047857]'
-                                  : 'text-[#37003C]'
+                                  ? 'text-[var(--pf-success)]'
+                                  : 'text-[var(--pf-accent)]'
                             }`}
                           >
                             {rec.priority} Priority
                           </span>
                         </p>
-                        <h5 className="text-sm font-bold text-[#1D1D1F]">
+                        <h5 className="text-sm font-semibold text-[var(--pf-ink)]">
                           0{idx + 1}. {rec.title}
                         </h5>
                       </div>
@@ -434,8 +434,8 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
                             onClick={() => void handleAddGoal(rec, idx)}
                             className={`inline-flex items-center gap-1 px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                               isAdded
-                                ? 'bg-[#047857]/12 text-[#047857]'
-                                : 'bg-[#F5F5F7] border border-black/[0.08] text-[#1D1D1F] hover:bg-[#37003C] hover:text-white'
+                                ? 'bg-[var(--pf-success-soft)] text-[var(--pf-success)]'
+                                : 'bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] hover:bg-[var(--pf-accent)] hover:text-[var(--pf-accent-ink)]'
                             }`}
                           >
                             {isAdded ? (
@@ -457,15 +457,15 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
                             hapticNav();
                             onOpenTutorTab();
                           }}
-                          className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-[#37003C] hover:underline whitespace-nowrap cursor-pointer"
+                          className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-[var(--pf-accent)] hover:underline whitespace-nowrap cursor-pointer"
                         >
                           Practice with Tutor
                         </button>
                       </div>
                     </div>
 
-                    <p className="text-xs text-[#1D1D1F] leading-relaxed">{rec.actionStep}</p>
-                    <p className="text-xs text-[#047857] font-medium">
+                    <p className="text-xs text-[var(--pf-ink)] leading-relaxed">{rec.actionStep}</p>
+                    <p className="text-xs text-[var(--pf-success)] font-medium">
                       Expected Outcome: {rec.expectedOutcome}
                     </p>
                   </div>
@@ -475,12 +475,12 @@ export const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({
           </div>
 
           {/* Weekly Study Focus Prescription */}
-          <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
             <div>
-              <span className="font-bold text-[#37003C]">Weekly Study Allocation: </span>
-              <span className="text-[#1D1D1F]">{insights.weeklyStudyFocus}</span>
+              <span className="font-semibold text-[var(--pf-accent)]">Weekly Study Allocation: </span>
+              <span className="text-[var(--pf-ink)]">{insights.weeklyStudyFocus}</span>
             </div>
-            <span className="font-mono text-[11px] text-[#6E6E73] tabular-nums shrink-0">
+            <span className="font-mono text-xs text-[var(--pf-muted)] tabular-nums shrink-0">
               {student.learningStyle}
             </span>
           </div>

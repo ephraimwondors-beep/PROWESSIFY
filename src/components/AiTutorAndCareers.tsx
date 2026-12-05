@@ -393,17 +393,17 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="apple-card p-6 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-black/[0.06]">
+      <div className="pf-card p-6 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--pf-border)]">
           <div>
-            <h3 className="text-lg font-bold text-[#1D1D1F]">Adaptive AI Study Tutor</h3>
-            <p className="text-xs text-[#6E6E73] mt-0.5">
+            <h3 className="text-lg font-semibold text-[var(--pf-ink)]">Adaptive AI Study Tutor</h3>
+            <p className="text-xs text-[var(--pf-muted)] mt-0.5">
               Tailored to {student.curriculum} · {student.learningStyle} · {student.gradeLevel}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 p-1 bg-[#F5F5F7] rounded-xl">
+            <div className="flex items-center gap-1 p-1 bg-[var(--pf-surface-subtle)] rounded-xl">
               {(
                 [
                   ['explain', 'Explain'],
@@ -421,8 +421,8 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                   }}
                   className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     mode === val
-                      ? 'bg-[#37003C] text-white shadow-sm'
-                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                      ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] shadow-sm'
+                      : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                   }`}
                 >
                   {label}
@@ -436,7 +436,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               onChange={(e) => setSubject(e.target.value)}
               aria-label="Tutor Subject"
               placeholder="Subject"
-              className="px-3.5 py-2 text-xs border border-black/[0.1] rounded-xl w-36 bg-white"
+              className="px-3.5 py-2 text-xs border border-[var(--pf-border)] rounded-xl w-36 bg-[var(--pf-surface)] text-[var(--pf-ink)]"
             />
 
             <button
@@ -447,8 +447,8 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               }}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[36px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 showVideoStudio
-                  ? 'bg-[#37003C] text-white border-[#37003C]'
-                  : 'bg-[#F5F5F7] text-[#1D1D1F] border-black/[0.08] hover:bg-black/[0.06]'
+                  ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] border-[var(--pf-accent)]'
+                  : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border-[var(--pf-border)] hover:border-[var(--pf-border-strong)]'
               }`}
             >
               <Film className="w-3.5 h-3.5" />
@@ -458,11 +458,11 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         </div>
 
         {/* Multi-Model Routing, Persona & Search Grounding Bar */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 bg-[#F5F5F7] rounded-2xl items-end">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 bg-[var(--pf-surface-subtle)] rounded-2xl items-end">
           <div className="md:col-span-4">
             <label
               htmlFor="tutor-model-select"
-              className="block text-[11px] font-semibold uppercase tracking-wide text-[#6E6E73] mb-1"
+              className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--pf-muted)] mb-1"
             >
               Reasoning Model
             </label>
@@ -471,7 +471,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               value={useSearchGrounding ? 'gemini-4-hydrogen' : selectedModel}
               disabled={useSearchGrounding}
               onChange={(e) => setSelectedModel(e.target.value as ChatModelId)}
-              className="w-full px-3 py-2 text-xs border border-black/[0.1] rounded-xl bg-white text-[#1D1D1F] disabled:opacity-60"
+              className="w-full px-3 py-2 text-xs border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface)] text-[var(--pf-ink)] disabled:opacity-60"
             >
               {CHAT_MODEL_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -484,7 +484,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
           <div className="md:col-span-4">
             <label
               htmlFor="tutor-role-select"
-              className="block text-[11px] font-semibold uppercase tracking-wide text-[#6E6E73] mb-1"
+              className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--pf-muted)] mb-1"
             >
               Tutor Persona
             </label>
@@ -492,7 +492,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               id="tutor-role-select"
               value={chatbotRole}
               onChange={(e) => setChatbotRole(e.target.value as ChatbotRoleId)}
-              className="w-full px-3 py-2 text-xs border border-black/[0.1] rounded-xl bg-white text-[#1D1D1F]"
+              className="w-full px-3 py-2 text-xs border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface)] text-[var(--pf-ink)]"
             >
               {CHATBOT_ROLE_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -512,8 +512,8 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               aria-pressed={useSearchGrounding}
               className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap ${
                 useSearchGrounding
-                  ? 'bg-[#37003C] text-[#00FF85] border-[#37003C]'
-                  : 'bg-white text-[#1D1D1F] border-black/[0.1] hover:bg-black/[0.04]'
+                  ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] border-[var(--pf-accent)]'
+                  : 'bg-[var(--pf-surface)] text-[var(--pf-ink)] border-[var(--pf-border)] hover:border-[var(--pf-border-strong)]'
               }`}
             >
               <Globe className="w-3.5 h-3.5" />
@@ -524,7 +524,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               type="button"
               onClick={handleResetChat}
               title="Reset conversation"
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-xl border border-black/[0.1] bg-white text-[#1D1D1F] hover:bg-black/[0.04] cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-[var(--pf-ink)] hover:border-[var(--pf-border-strong)] cursor-pointer whitespace-nowrap shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               New Chat
@@ -539,25 +539,25 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               key={idx}
               className={`p-4 rounded-2xl text-sm whitespace-pre-wrap leading-relaxed ${
                 m.role === 'user'
-                  ? 'bg-[#37003C] text-white ml-6 sm:ml-12'
-                  : 'bg-[#F5F5F7] text-[#1D1D1F] mr-6 sm:mr-12'
+                  ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] ml-6 sm:ml-12'
+                  : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] mr-6 sm:mr-12 border border-[var(--pf-border)]'
               }`}
             >
               <div
                 className={`flex items-center justify-between gap-2 text-[11px] font-medium mb-1 ${
-                  m.role === 'user' ? 'text-[#00FF85]' : 'text-[#6E6E73]'
+                  m.role === 'user' ? 'opacity-80' : 'text-[var(--pf-muted)]'
                 }`}
               >
                 <span>{m.role === 'user' ? student.fullName.split(' ')[0] : 'Prowessify AI Tutor'}</span>
                 {m.role === 'assistant' && m.modelUsed && (
-                  <span className="font-mono text-[10px] text-[#6E6E73]">{m.modelUsed}</span>
+                  <span className="font-mono text-[10px] text-[var(--pf-muted)]">{m.modelUsed}</span>
                 )}
               </div>
               <div>{m.text}</div>
 
               {m.sources && m.sources.length > 0 && (
-                <div className="mt-3 pt-2.5 border-t border-black/[0.08] space-y-1">
-                  <p className="text-[11px] font-semibold text-[#6E6E73] uppercase tracking-wide">
+                <div className="mt-3 pt-2.5 border-t border-[var(--pf-border)] space-y-1">
+                  <p className="text-[11px] font-semibold text-[var(--pf-muted)] uppercase tracking-wide">
                     Verified Web Sources
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -567,7 +567,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                         href={src.uri}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-[#37003C] font-medium underline underline-offset-2"
+                        className="inline-flex items-center gap-1 text-xs text-[var(--pf-accent)] font-medium underline underline-offset-2"
                       >
                         <span>{src.title}</span>
                         <ExternalLink className="w-3 h-3 shrink-0" />
@@ -579,8 +579,8 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             </div>
           ))}
           {loading && (
-            <div className="p-4 rounded-2xl bg-[#F5F5F7] text-sm text-[#6E6E73] mr-8 flex items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin text-[#37003C] shrink-0" />
+            <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-sm text-[var(--pf-muted)] mr-8 flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin text-[var(--pf-accent)] shrink-0" />
               <span>
                 Preparing {useSearchGrounding ? 'web-grounded ' : ''}explanation adapted for{' '}
                 {student.learningStyle}...
@@ -591,13 +591,13 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         </div>
 
         {!student.parentalConsentVerified && (
-          <div className="p-3 bg-amber-50 border border-amber-300/70 rounded-xl text-xs text-amber-900 font-medium">
-            Parental Consent Required: External Gemini AI Tutoring &amp; Video synthesis are locked until a linked Parent/Guardian grants consent.
+          <div className="p-3 bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/25 rounded-xl text-xs text-[var(--pf-warning)] font-medium">
+            Parental Consent Required: External AI Tutoring &amp; Video synthesis are locked until a linked Parent/Guardian grants consent.
           </div>
         )}
 
         {error && (
-          <div className="p-3 bg-[#E90052]/10 border border-[#E90052]/20 rounded-xl text-xs text-[#E90052] font-medium">
+          <div className="p-3 bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 rounded-xl text-xs text-[var(--pf-danger)] font-medium">
             {error}
           </div>
         )}
@@ -611,8 +611,8 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               title={isRecording ? 'Stop voice recording' : 'Record voice question'}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[44px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 isRecording
-                  ? 'bg-[#E90052] text-white border-[#E90052]'
-                  : 'bg-[#F5F5F7] text-[#1D1D1F] border-black/[0.08] hover:bg-black/[0.06]'
+                  ? 'bg-[var(--pf-danger)] text-white border-[var(--pf-danger)]'
+                  : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border-[var(--pf-border)] hover:border-[var(--pf-border-strong)]'
               } disabled:opacity-50`}
             >
               {isRecording ? (
@@ -642,14 +642,14 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                   ? `Request practice exercises on ${subject}...`
                   : `Ask a question about ${subject} or use Voice...`
               }
-              className="flex-1 px-4 py-2.5 min-h-[44px] text-sm border border-black/[0.1] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#37003C]/30"
+              className="flex-1 px-4 py-2.5 min-h-[44px] text-sm border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface)] text-[var(--pf-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--pf-accent)]/30"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading || transcribing || !question.trim()}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-sm font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-sm font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Send className="w-4 h-4" />
             Send
@@ -658,19 +658,19 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
       </div>
 
       {showVideoStudio && (
-        <div className="apple-card p-6 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-black/[0.06]">
+        <div className="pf-card p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--pf-border)]">
             <div>
               <div className="flex items-center gap-2">
-                <Film className="w-5 h-5 text-[#37003C]" />
-                <h4 className="text-base font-bold text-[#1D1D1F]">Visual Concept Video Studio</h4>
+                <Film className="w-5 h-5 text-[var(--pf-accent)]" />
+                <h4 className="text-base font-semibold text-[var(--pf-ink)]">Visual Concept Video Studio</h4>
               </div>
-              <p className="text-xs text-[#6E6E73] mt-0.5">
-                Synthesize an 8-second 720p visual concept explainer with Gemini Omni 1.2 Flash.
+              <p className="text-xs text-[var(--pf-muted)] mt-0.5">
+                Synthesize an 8-second 720p visual concept explainer for {subject}.
               </p>
             </div>
 
-            <div className="flex items-center gap-1 p-1 bg-[#F5F5F7] rounded-xl self-start">
+            <div className="flex items-center gap-1 p-1 bg-[var(--pf-surface-subtle)] rounded-xl self-start">
               {(['16:9', '9:16'] as const).map((ratio) => (
                 <button
                   key={ratio}
@@ -681,8 +681,8 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                   }}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                     videoAspectRatio === ratio
-                      ? 'bg-[#37003C] text-white'
-                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                      ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)]'
+                      : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                   }`}
                 >
                   {ratio === '16:9' ? '16:9 Landscape' : '9:16 Portrait'}
@@ -695,7 +695,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             <div>
               <label
                 htmlFor="video-explainer-prompt"
-                className="block text-xs font-semibold text-[#1D1D1F] mb-1.5"
+                className="block text-xs font-semibold text-[var(--pf-ink)] mb-1.5"
               >
                 Concept Visualization Prompt
               </label>
@@ -705,7 +705,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                 value={videoPrompt}
                 onChange={(e) => setVideoPrompt(e.target.value)}
                 placeholder={`Describe a visual science, math, or humanities concept in ${subject}...`}
-                className="w-full px-3.5 py-2.5 text-sm border border-black/[0.1] rounded-xl bg-white"
+                className="w-full px-3.5 py-2.5 text-sm border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface)] text-[var(--pf-ink)]"
               />
             </div>
 
@@ -717,7 +717,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                     `Animated step-by-step educational visualization explaining ${subject} for a ${student.curriculum} ${student.gradeLevel} student, crisp labeled geometry and diagrams.`
                   )
                 }
-                className="text-xs font-semibold text-[#37003C] hover:underline cursor-pointer"
+                className="text-xs font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
               >
                 Use current subject ({subject}) template
               </button>
@@ -725,7 +725,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               <button
                 type="submit"
                 disabled={generatingVideo || !videoPrompt.trim()}
-                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer whitespace-nowrap"
               >
                 {generatingVideo ? (
                   <>
@@ -734,7 +734,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-4 h-4 text-[#00FF85]" />
+                    <Sparkles className="w-4 h-4" />
                     Generate Video Explainer
                   </>
                 )}
@@ -743,32 +743,31 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
           </form>
 
           {generatingVideo && (
-            <div className="p-4 rounded-2xl bg-[#F5F5F7] text-xs text-[#6E6E73] flex items-center gap-2.5">
-              <Loader2 className="w-4 h-4 animate-spin text-[#37003C] shrink-0" />
+            <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-xs text-[var(--pf-muted)] flex items-center gap-2.5">
+              <Loader2 className="w-4 h-4 animate-spin text-[var(--pf-accent)] shrink-0" />
               <span>
-                Synthesizing 8-second {videoAspectRatio} educational video via Gemini Omni 1.2 Flash.
-                This typically takes 30–120 seconds.
+                Synthesizing 8-second {videoAspectRatio} educational video. This typically takes 30–120 seconds.
               </span>
             </div>
           )}
 
           {videoError && (
-            <div className="p-3 bg-[#E90052]/10 border border-[#E90052]/20 rounded-xl text-xs text-[#E90052]">
+            <div className="p-3 bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 rounded-xl text-xs text-[var(--pf-danger)]">
               {videoError}
             </div>
           )}
 
           {generatedVideo && (
-            <div className="p-4 rounded-2xl bg-[#F5F5F7] space-y-3">
+            <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#1D1D1F]">
+                <span className="text-xs font-semibold text-[var(--pf-ink)]">
                   Generated Explainer ({generatedVideo.aspectRatio})
                 </span>
                 {generatedVideo.isDataUri && (
                   <a
                     href={generatedVideo.src}
                     download={`prowessify-${subject.toLowerCase().replace(/\s+/g, '-')}-explainer.mp4`}
-                    className="text-xs font-semibold text-[#37003C] hover:underline"
+                    className="text-xs font-semibold text-[var(--pf-accent)] hover:underline"
                   >
                     Download MP4
                   </a>
@@ -913,15 +912,15 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
 
   return (
     <div className="space-y-6">
-      <div className="pl-hero-surface p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="pf-hero-surface p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#00FF85]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
             Holistic Pathway Scout
           </p>
-          <h3 className="text-xl font-bold text-white mt-1">
+          <h3 className="text-xl font-semibold text-white mt-1">
             Career Guidance, Universities &amp; Scholarships
           </h3>
-          <p className="text-sm text-white/75 mt-1 max-w-2xl">
+          <p className="text-sm text-white/80 mt-1 max-w-2xl">
             Matches careers, degree requirements, and scholarship opportunities using both academic results and extracurricular talents.
           </p>
         </div>
@@ -931,16 +930,16 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
             onChange={(e) => setRegionPreference(e.target.value)}
             className="px-3.5 py-2.5 text-xs border border-white/20 rounded-xl bg-white/10 text-white"
           >
-            <option value="East Africa & Global" className="text-[#1D1D1F]">
+            <option value="East Africa & Global" className="text-slate-900">
               East Africa &amp; Global
             </option>
-            <option value="Kenya & East Africa Universities" className="text-[#1D1D1F]">
+            <option value="Kenya & East Africa Universities" className="text-slate-900">
               Kenya &amp; East Africa
             </option>
-            <option value="United Kingdom & Europe" className="text-[#1D1D1F]">
+            <option value="United Kingdom & Europe" className="text-slate-900">
               UK &amp; Europe
             </option>
-            <option value="North America & Canada" className="text-[#1D1D1F]">
+            <option value="North America & Canada" className="text-slate-900">
               North America
             </option>
           </select>
@@ -948,7 +947,7 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
             type="button"
             onClick={handleGenerate}
             disabled={loading}
-            className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] bg-white text-[#1E1B4B] text-xs font-semibold rounded-xl hover:bg-white/90 disabled:opacity-60 cursor-pointer whitespace-nowrap"
           >
             <Sparkles className="w-4 h-4" />
             {loading ? 'Analyzing Fit...' : 'Discover Pathways'}
@@ -957,21 +956,21 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
       </div>
 
       {!student.parentalConsentVerified && (
-        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300/70 text-xs text-amber-900">
-          <span className="font-bold">Parental Consent Required:</span> External Gemini AI career discovery and live web grounding are paused until a linked Parent/Guardian grants data consent.
+        <div className="p-3.5 rounded-2xl bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/25 text-xs text-[var(--pf-warning)]">
+          <span className="font-semibold">Parental Consent Required:</span> External AI career discovery and live web grounding are paused until a linked Parent/Guardian grants data consent.
         </div>
       )}
 
       {/* Live Google Search Verification Panel */}
-      <div className="apple-card p-6 space-y-4">
+      <div className="pf-card p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Globe className="w-5 h-5 text-[#37003C]" />
-            <h4 className="text-base font-bold text-[#1D1D1F]">
+            <Globe className="w-5 h-5 text-[var(--pf-accent)]" />
+            <h4 className="text-base font-semibold text-[var(--pf-ink)]">
               Live Web Verification (Admission Cutoffs &amp; Scholarships)
             </h4>
           </div>
-          <span className="text-xs font-mono text-[#6E6E73]">gemini-4-hydrogen · googleSearch</span>
+          <span className="text-xs font-mono text-[var(--pf-muted)]">grounded-search</span>
         </div>
 
         <form
@@ -986,12 +985,12 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Verify current scholarship deadlines, KUCCPS/IB cutoffs, or exam dates..."
-            className="flex-1 px-4 py-2.5 min-h-[44px] text-sm border border-black/[0.1] rounded-xl bg-white"
+            className="flex-1 px-4 py-2.5 min-h-[44px] text-sm border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface)] text-[var(--pf-ink)]"
           />
           <button
             type="submit"
             disabled={searchLoading || !searchQuery.trim()}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
           >
             {searchLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -1016,7 +1015,7 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
                 setSearchQuery(preset);
                 runLiveSearch(preset);
               }}
-              className="px-3 py-1.5 text-xs text-[#1D1D1F] bg-[#F5F5F7] rounded-xl hover:bg-black/[0.06] cursor-pointer text-left"
+              className="px-3 py-1.5 text-xs text-[var(--pf-ink)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl hover:border-[var(--pf-border-strong)] cursor-pointer text-left"
             >
               {preset}
             </button>
@@ -1024,19 +1023,19 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
         </div>
 
         {searchError && (
-          <div className="p-3 bg-[#E90052]/10 border border-[#E90052]/20 rounded-xl text-xs text-[#E90052]">
+          <div className="p-3 bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 rounded-xl text-xs text-[var(--pf-danger)]">
             {searchError}
           </div>
         )}
 
         {searchResult && (
-          <div className="p-4 rounded-2xl bg-[#F5F5F7] space-y-3">
-            <div className="text-sm text-[#1D1D1F] whitespace-pre-wrap leading-relaxed">
+          <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3">
+            <div className="text-sm text-[var(--pf-ink)] whitespace-pre-wrap leading-relaxed">
               {searchResult.answer}
             </div>
             {searchResult.sources.length > 0 && (
-              <div className="pt-2.5 border-t border-black/[0.08] space-y-1.5">
-                <p className="text-[11px] font-semibold text-[#6E6E73] uppercase tracking-wide">
+              <div className="pt-2.5 border-t border-[var(--pf-border)] space-y-1.5">
+                <p className="text-[11px] font-semibold text-[var(--pf-muted)] uppercase tracking-wide">
                   Grounded Sources
                 </p>
                 <div className="flex flex-wrap gap-3">
@@ -1046,7 +1045,7 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
                       href={src.uri}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-[#37003C] font-medium underline underline-offset-2"
+                      className="inline-flex items-center gap-1 text-xs text-[var(--pf-accent)] font-medium underline underline-offset-2"
                     >
                       <span>{src.title}</span>
                       <ExternalLink className="w-3 h-3 shrink-0" />
@@ -1060,18 +1059,18 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
       </div>
 
       {error && (
-        <div className="p-4 bg-[#E90052]/10 border border-[#E90052]/20 rounded-2xl text-sm text-[#E90052]">
+        <div className="p-4 bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 rounded-2xl text-sm text-[var(--pf-danger)]">
           {error}
         </div>
       )}
 
       {!data && !loading && (
-        <div className="apple-card p-10 text-center space-y-2">
-          <Compass className="w-7 h-7 text-[#6E6E73] mx-auto" />
-          <p className="text-sm font-semibold text-[#1D1D1F]">
+        <div className="pf-card p-10 text-center space-y-2">
+          <Compass className="w-7 h-7 text-[var(--pf-muted)] mx-auto" />
+          <p className="text-sm font-semibold text-[var(--pf-ink)]">
             Generate personalized career and university recommendations
           </p>
-          <p className="text-xs text-[#6E6E73] max-w-md mx-auto">
+          <p className="text-xs text-[var(--pf-muted)] max-w-md mx-auto">
             Click Discover Pathways to analyze {student.fullName}&apos;s interests ({student.interests.join(', ')}), talents, and academic history.
           </p>
         </div>
@@ -1079,19 +1078,19 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
 
       {data && (
         <div className="space-y-6">
-          <div className="apple-card p-6 space-y-4">
-            <h4 className="text-base font-bold text-[#1D1D1F]">Recommended Career Tracks</h4>
+          <div className="pf-card p-6 space-y-4">
+            <h4 className="text-base font-semibold text-[var(--pf-ink)]">Recommended Career Tracks</h4>
             <div className="grid md:grid-cols-3 gap-4">
               {data.careers.map((c) => (
-                <div key={c.title} className="p-4 rounded-2xl bg-[#F5F5F7] space-y-2">
+                <div key={c.title} className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <h5 className="font-bold text-sm text-[#1D1D1F]">{c.title}</h5>
-                    <span className="font-mono tabular-nums text-xs font-bold text-[#37003C]">
+                    <h5 className="font-semibold text-sm text-[var(--pf-ink)]">{c.title}</h5>
+                    <span className="font-mono tabular-nums text-xs font-semibold text-[var(--pf-accent)]">
                       {c.fitScore}% Fit
                     </span>
                   </div>
-                  <p className="text-xs text-[#6E6E73] leading-relaxed">{c.rationale}</p>
-                  <p className="text-[11px] text-[#047857] font-medium pt-1">
+                  <p className="text-xs text-[var(--pf-muted)] leading-relaxed">{c.rationale}</p>
+                  <p className="text-[11px] text-[var(--pf-success)] font-medium pt-1">
                     Build: {c.keySkillsToBuild.join(' · ')}
                   </p>
                 </div>
@@ -1099,34 +1098,34 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
             </div>
           </div>
 
-          <div className="apple-card p-6 space-y-4">
+          <div className="pf-card p-6 space-y-4">
             <div className="flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-[#37003C]" />
-              <h4 className="text-base font-bold text-[#1D1D1F]">
+              <GraduationCap className="w-5 h-5 text-[var(--pf-accent)]" />
+              <h4 className="text-base font-semibold text-[var(--pf-ink)]">
                 University Courses &amp; Admission Benchmarks
               </h4>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-black/[0.08] text-xs text-[#6E6E73]">
+                  <tr className="border-b border-[var(--pf-border)] text-xs text-[var(--pf-muted)]">
                     <th className="py-2 pr-4 font-semibold">Degree Program</th>
                     <th className="py-2 pr-4 font-semibold">Institution / Region</th>
                     <th className="py-2 pr-4 font-semibold">Admission Benchmark</th>
                     <th className="py-2 font-semibold">Holistic Fit</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/[0.06]">
+                <tbody className="divide-y divide-[var(--pf-border)]">
                   {data.universityPrograms.map((u, idx) => (
                     <tr key={idx}>
-                      <td className="py-3 pr-4 font-semibold text-[#1D1D1F]">{u.programName}</td>
-                      <td className="py-3 pr-4 text-[#6E6E73]">
+                      <td className="py-3 pr-4 font-semibold text-[var(--pf-ink)]">{u.programName}</td>
+                      <td className="py-3 pr-4 text-[var(--pf-muted)]">
                         {u.institutionExample} · {u.region}
                       </td>
-                      <td className="py-3 pr-4 text-xs font-mono text-[#37003C]">
+                      <td className="py-3 pr-4 text-xs font-mono text-[var(--pf-accent)]">
                         {u.admissionBenchmark}
                       </td>
-                      <td className="py-3 text-xs text-[#6E6E73]">{u.matchReason}</td>
+                      <td className="py-3 text-xs text-[var(--pf-muted)]">{u.matchReason}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1134,20 +1133,20 @@ export const CareerOpportunitiesPanel: React.FC<CareerOpportunitiesPanelProps> =
             </div>
           </div>
 
-          <div className="apple-card p-6 space-y-4">
+          <div className="pf-card p-6 space-y-4">
             <div className="flex items-center gap-2">
-              <MessageSquare className="w-5 h-5 text-[#047857]" />
-              <h4 className="text-base font-bold text-[#1D1D1F]">Scholarship Recommendations</h4>
+              <MessageSquare className="w-5 h-5 text-[var(--pf-success)]" />
+              <h4 className="text-base font-semibold text-[var(--pf-ink)]">Scholarship Recommendations</h4>
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               {data.scholarships.map((s, idx) => (
-                <div key={idx} className="p-4 rounded-2xl bg-[#F5F5F7] space-y-1.5">
+                <div key={idx} className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <h5 className="font-bold text-sm text-[#1D1D1F]">{s.name}</h5>
-                    <span className="text-xs text-[#047857] font-semibold">{s.focusArea}</span>
+                    <h5 className="font-semibold text-sm text-[var(--pf-ink)]">{s.name}</h5>
+                    <span className="text-xs text-[var(--pf-success)] font-semibold">{s.focusArea}</span>
                   </div>
-                  <p className="text-xs text-[#1D1D1F]">Eligibility: {s.eligibilityCriteria}</p>
-                  <p className="text-xs text-[#6E6E73]">Action: {s.preparationTip}</p>
+                  <p className="text-xs text-[var(--pf-ink)]">Eligibility: {s.eligibilityCriteria}</p>
+                  <p className="text-xs text-[var(--pf-muted)]">Action: {s.preparationTip}</p>
                 </div>
               ))}
             </div>

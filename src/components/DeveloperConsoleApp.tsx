@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -167,7 +167,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
   const [aiModelName, setAiModelName] = useState<string>('gemini-4-hydrogen');
   const [maintenanceMode, setMaintenanceMode] = useState<boolean>(false);
 
-  const refreshBootstrapStatus = async () => {
+  const refreshBootstrapStatus = useCallback(async () => {
     try {
       const status = await fetchDeveloperBootstrapStatus();
       setBootstrapStatus(status);
@@ -175,59 +175,62 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
     } catch (err: unknown) {
       setAuthError(err instanceof Error ? err.message : 'Unable to check owner status.');
     }
-  };
+  }, []);
 
   useEffect(() => {
-    refreshBootstrapStatus();
-  }, [sessionUser?.uid, mfaVerified]);
+    void refreshBootstrapStatus();
+  }, [refreshBootstrapStatus, sessionUser?.uid, mfaVerified]);
 
   const PAGE_SIZE = 50;
 
-  const loadConsoleData = async (nextUsersOffset = usersOffset, nextAuditOffset = auditOffset) => {
-    if (!isOwnerSession || !mfaVerified) return;
-    setLoadingData(true);
-    try {
-      const [usersPage, allInsts, logsPage, cfg, telResp, pendingResets, authAnl, fbCfg, dbStats] =
-        await Promise.all([
-          fetchDeveloperUsersPage({ limit: PAGE_SIZE, offset: nextUsersOffset }),
-          listInstitutions(),
-          fetchAuditLogsPage({ limit: PAGE_SIZE, offset: nextAuditOffset }),
-          fetchDeveloperConfig(),
-          fetch(resolveApiUrl('/api/developer/telemetry'), {
-            credentials: 'include',
-            headers: getClientSessionHeaders(),
-          }).then((r) => (r.ok ? r.json() : null)),
-          listDeveloperPasswordResetRequests().catch(() => []),
-          fetchDeveloperAuthAnalytics().catch(() => null),
-          fetchFirebaseConfigStatus().catch(() => null),
-          fetchDeveloperDbHealth().catch(() => null),
-        ]);
-      setUsers(usersPage.users);
-      setUsersTotal(usersPage.pagination.total);
-      setInstitutions(allInsts);
-      setAuditLogs(logsPage.auditLogs);
-      setAuditTotal(logsPage.pagination.total);
-      setResetRequests(pendingResets);
-      if (cfg?.aiAdvisoryThreshold !== undefined) setAiThreshold(cfg.aiAdvisoryThreshold);
-      if (cfg?.aiModel) setAiModelName(cfg.aiModel);
-      if (cfg?.maintenanceMode !== undefined) setMaintenanceMode(cfg.maintenanceMode);
-      setTotpEnabled(Boolean(cfg?.mfaTotpEnabled));
-      if (telResp) setTelemetry(telResp);
-      if (authAnl) setAuthAnalytics(authAnl);
-      if (fbCfg) setFirebaseStatus(fbCfg);
-      if (dbStats) setDbHealth(dbStats);
-    } catch (err: unknown) {
-      setAuthError(err instanceof Error ? err.message : 'Failed to load governance data.');
-    } finally {
-      setLoadingData(false);
-    }
-  };
+  const loadConsoleData = useCallback(
+    async (nextUsersOffset = usersOffset, nextAuditOffset = auditOffset) => {
+      if (!isOwnerSession || !mfaVerified) return;
+      setLoadingData(true);
+      try {
+        const [usersPage, allInsts, logsPage, cfg, telResp, pendingResets, authAnl, fbCfg, dbStats] =
+          await Promise.all([
+            fetchDeveloperUsersPage({ limit: PAGE_SIZE, offset: nextUsersOffset }),
+            listInstitutions(),
+            fetchAuditLogsPage({ limit: PAGE_SIZE, offset: nextAuditOffset }),
+            fetchDeveloperConfig(),
+            fetch(resolveApiUrl('/api/developer/telemetry'), {
+              credentials: 'include',
+              headers: getClientSessionHeaders(),
+            }).then((r) => (r.ok ? r.json() : null)),
+            listDeveloperPasswordResetRequests().catch(() => []),
+            fetchDeveloperAuthAnalytics().catch(() => null),
+            fetchFirebaseConfigStatus().catch(() => null),
+            fetchDeveloperDbHealth().catch(() => null),
+          ]);
+        setUsers(usersPage.users);
+        setUsersTotal(usersPage.pagination.total);
+        setInstitutions(allInsts);
+        setAuditLogs(logsPage.auditLogs);
+        setAuditTotal(logsPage.pagination.total);
+        setResetRequests(pendingResets);
+        if (cfg?.aiAdvisoryThreshold !== undefined) setAiThreshold(cfg.aiAdvisoryThreshold);
+        if (cfg?.aiModel) setAiModelName(cfg.aiModel);
+        if (cfg?.maintenanceMode !== undefined) setMaintenanceMode(cfg.maintenanceMode);
+        setTotpEnabled(Boolean(cfg?.mfaTotpEnabled));
+        if (telResp) setTelemetry(telResp);
+        if (authAnl) setAuthAnalytics(authAnl);
+        if (fbCfg) setFirebaseStatus(fbCfg);
+        if (dbStats) setDbHealth(dbStats);
+      } catch (err: unknown) {
+        setAuthError(err instanceof Error ? err.message : 'Failed to load governance data.');
+      } finally {
+        setLoadingData(false);
+      }
+    },
+    [isOwnerSession, mfaVerified, usersOffset, auditOffset]
+  );
 
   useEffect(() => {
     if (isOwnerSession && mfaVerified) {
       void loadConsoleData(usersOffset, auditOffset);
     }
-  }, [isOwnerSession, mfaVerified, usersOffset, auditOffset]);
+  }, [isOwnerSession, mfaVerified, usersOffset, auditOffset, loadConsoleData]);
 
   const handleBootstrap = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -336,10 +339,10 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
   if (!isOwnerSession) {
     const needsBootstrap = bootstrapStatus?.needsBootstrap ?? false;
     return (
-      <div className="min-h-screen bg-[#120015] text-white flex flex-col justify-between p-6">
+      <div className="min-h-screen bg-[#0F1117] text-white flex flex-col justify-between p-6">
         <div className="max-w-7xl w-full mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2.5 text-sm font-bold tracking-tight">
-            <Shield className="w-4 h-4 text-[#00FF85]" />
+            <Shield className="w-4 h-4 text-[#818CF8]" />
             <span>Prowessify Developer Console</span>
           </div>
           <button
@@ -355,9 +358,9 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
           </button>
         </div>
 
-        <div className="max-w-md w-full mx-auto bg-[#1D0022] border border-[#37003C] rounded-3xl p-8 space-y-6 shadow-2xl">
+        <div className="max-w-md w-full mx-auto bg-[#171A23] border border-[#2A2F3D] rounded-3xl p-8 space-y-6 shadow-2xl">
           <div className="space-y-2">
-            <p className="text-xs font-mono uppercase tracking-wider text-[#00FF85]">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#818CF8]">
               {needsBootstrap ? 'First-Run Owner Setup' : 'Restricted Platform Governance'}
             </p>
             <h1 className="text-2xl font-bold text-white">
@@ -371,7 +374,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
           </div>
 
           {sessionUser && !isOwnerSession && (
-            <div className="p-4 rounded-2xl bg-[#E90052]/15 border border-[#E90052]/40 text-xs text-white space-y-2">
+            <div className="p-4 rounded-2xl bg-[#FB7185]/15 border border-[#FB7185]/40 text-xs text-white space-y-2">
               <p className="font-semibold flex items-center gap-1.5 text-[#FF85AD]">
                 <ShieldAlert className="w-4 h-4" />
                 Unauthorized Account ({sessionUser.email})
@@ -382,7 +385,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
               <button
                 type="button"
                 onClick={onSignOut}
-                className="px-3.5 py-2 bg-[#E90052] text-white rounded-xl hover:bg-[#c80046] cursor-pointer"
+                className="px-3.5 py-2 bg-[#FB7185] text-white rounded-xl hover:opacity-90 cursor-pointer"
               >
                 Sign Out Current Account
               </button>
@@ -390,7 +393,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
           )}
 
           {authError && (
-            <div className="p-3.5 rounded-2xl bg-[#E90052]/15 border border-[#E90052]/40 text-xs text-[#FFB3CA]">
+            <div className="p-3.5 rounded-2xl bg-[#FB7185]/15 border border-[#FB7185]/40 text-xs text-[#FFB3CA]">
               {authError}
             </div>
           )}
@@ -407,7 +410,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   type="email"
                   readOnly
                   value={authEmail}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#120015] border border-[#37003C] rounded-xl text-[#00FF85]"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-[#818CF8]"
                 />
               </div>
               <div>
@@ -420,7 +423,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   minLength={8}
                   value={authPassword}
                   onChange={(e) => setAuthPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                 />
               </div>
               <div>
@@ -433,7 +436,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   minLength={6}
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                 />
               </div>
               <div>
@@ -446,13 +449,13 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   minLength={6}
                   value={confirmPinInput}
                   onChange={(e) => setConfirmPinInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                 />
               </div>
               <button
                 type="submit"
                 disabled={authBusy}
-                className="w-full py-3 min-h-[48px] px-4 bg-[#00FF85] text-[#240028] text-sm font-bold rounded-xl hover:bg-[#34ffa0] disabled:opacity-60 cursor-pointer"
+                className="w-full py-3 min-h-[48px] px-4 bg-[#818CF8] text-[#1F2430] text-sm font-bold rounded-xl hover:bg-[#6366F1] disabled:opacity-60 cursor-pointer"
               >
                 {authBusy ? 'Initializing Owner Console...' : 'Claim Owner Account & Enter'}
               </button>
@@ -468,7 +471,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   required
                   value={authEmail}
                   onChange={(e) => setAuthEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                 />
               </div>
               <div>
@@ -478,13 +481,13 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   required
                   value={authPassword}
                   onChange={(e) => setAuthPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                 />
               </div>
               <button
                 type="submit"
                 disabled={authBusy}
-                className="w-full py-3 min-h-[48px] px-4 bg-[#00FF85] text-[#240028] text-sm font-bold rounded-xl hover:bg-[#34ffa0] disabled:opacity-60 cursor-pointer"
+                className="w-full py-3 min-h-[48px] px-4 bg-[#818CF8] text-[#1F2430] text-sm font-bold rounded-xl hover:bg-[#6366F1] disabled:opacity-60 cursor-pointer"
               >
                 {authBusy ? 'Authenticating...' : 'Sign In as Platform Owner'}
               </button>
@@ -506,14 +509,14 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
       ? !bootstrapStatus.hasMfaPin && !hasTotp
       : false;
     return (
-      <div className="min-h-screen bg-[#120015] text-white flex flex-col justify-center p-6">
-        <div className="max-w-md w-full mx-auto bg-[#1D0022] border border-[#37003C] rounded-3xl p-8 space-y-6 shadow-2xl">
+      <div className="min-h-screen bg-[#0F1117] text-white flex flex-col justify-center p-6">
+        <div className="max-w-md w-full mx-auto bg-[#171A23] border border-[#2A2F3D] rounded-3xl p-8 space-y-6 shadow-2xl">
           <div className="space-y-2">
-            <p className="text-xs font-mono uppercase tracking-wider text-[#00FF85]">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#818CF8]">
               Second-Factor Verification
             </p>
             <h1 className="text-xl font-bold text-white flex items-center gap-2">
-              <KeyRound className="w-5 h-5 text-[#00FF85]" />
+              <KeyRound className="w-5 h-5 text-[#818CF8]" />
               {needsPinSetup
                 ? 'Initialize Developer MFA PIN'
                 : mfaMode === 'totp' && hasTotp
@@ -526,7 +529,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
           </div>
 
           {authError && (
-            <div className="p-3.5 rounded-2xl bg-[#E90052]/15 border border-[#E90052]/40 text-xs text-[#FFB3CA]">
+            <div className="p-3.5 rounded-2xl bg-[#FB7185]/15 border border-[#FB7185]/40 text-xs text-[#FFB3CA]">
               {authError}
             </div>
           )}
@@ -542,7 +545,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   required
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                 />
               </div>
               <div>
@@ -554,13 +557,13 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   required
                   value={confirmPinInput}
                   onChange={(e) => setConfirmPinInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                 />
               </div>
               <button
                 type="submit"
                 disabled={authBusy}
-                className="w-full py-3 min-h-[48px] px-4 bg-[#00FF85] text-[#240028] text-sm font-bold rounded-xl hover:bg-[#34ffa0] disabled:opacity-60 cursor-pointer"
+                className="w-full py-3 min-h-[48px] px-4 bg-[#818CF8] text-[#1F2430] text-sm font-bold rounded-xl hover:bg-[#6366F1] disabled:opacity-60 cursor-pointer"
               >
                 {authBusy ? 'Securing Console...' : 'Save MFA PIN & Unlock Console'}
               </button>
@@ -568,7 +571,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
           ) : (
             <form onSubmit={handleVerifyPin} className="space-y-4">
               {hasTotp && (
-                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#120015] border border-[#37003C] text-xs">
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#0F1117] border border-[#2A2F3D] text-xs">
                   <button
                     type="button"
                     onClick={() => {
@@ -577,7 +580,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                     }}
                     className={`py-2 rounded-lg font-semibold cursor-pointer ${
                       mfaMode === 'totp'
-                        ? 'bg-[#00FF85] text-[#240028]'
+                        ? 'bg-[#818CF8] text-[#1F2430]'
                         : 'text-white/70 hover:text-white'
                     }`}
                   >
@@ -591,7 +594,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                     }}
                     className={`py-2 rounded-lg font-semibold cursor-pointer ${
                       mfaMode === 'pin'
-                        ? 'bg-[#00FF85] text-[#240028]'
+                        ? 'bg-[#818CF8] text-[#1F2430]'
                         : 'text-white/70 hover:text-white'
                     }`}
                   >
@@ -613,26 +616,26 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
                   placeholder={mfaMode === 'totp' && hasTotp ? '000000' : 'Enter MFA PIN'}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                 />
               </div>
               <button
                 type="submit"
                 disabled={authBusy}
-                className="w-full py-3 min-h-[48px] px-4 bg-[#00FF85] text-[#240028] text-sm font-bold rounded-xl hover:bg-[#34ffa0] disabled:opacity-60 cursor-pointer"
+                className="w-full py-3 min-h-[48px] px-4 bg-[#818CF8] text-[#1F2430] text-sm font-bold rounded-xl hover:bg-[#6366F1] disabled:opacity-60 cursor-pointer"
               >
                 {authBusy ? 'Verifying...' : 'Verify MFA & Enter Console'}
               </button>
             </form>
           )}
 
-          <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C] text-[11px] text-white/65 leading-relaxed">
+          <div className="p-3 rounded-xl bg-[#0F1117] border border-[#2A2F3D] text-[11px] text-white/65 leading-relaxed">
             {hasTotp
               ? 'RFC 6238 Authenticator App MFA is active with SQLite-backed lockout throttling and encrypted secret storage.'
               : 'Console MFA uses scrypt-hashed PIN verification with SQLite lockout throttling. Enable RFC 6238 Authenticator App TOTP inside System Config after sign-in.'}
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-[#37003C] text-xs text-white/65">
+          <div className="flex items-center justify-between pt-2 border-t border-[#2A2F3D] text-xs text-white/65">
             <button
               type="button"
               onClick={() => {
@@ -708,16 +711,16 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-[#120015] text-white flex flex-col">
-      <header className="border-b border-[#37003C] bg-[#1D0022] sticky top-0 z-30">
+    <div className="min-h-screen bg-[#0F1117] text-white flex flex-col">
+      <header className="border-b border-[#2A2F3D] bg-[#171A23] sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-6">
           <div className="flex items-center gap-3 shrink-0">
-            <Shield className="w-5 h-5 text-[#00FF85]" />
+            <Shield className="w-5 h-5 text-[#818CF8]" />
             <div>
               <span className="text-base font-bold text-white whitespace-nowrap">
                 Prowessify Developer Console
               </span>
-              <span className="hidden sm:inline text-xs text-[#00FF85] ml-2 font-mono">
+              <span className="hidden sm:inline text-xs text-[#818CF8] ml-2 font-mono">
                 SUPER_ADMIN
               </span>
             </div>
@@ -730,7 +733,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                 hapticNav();
                 void loadConsoleData();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-white/85 border border-[#37003C] bg-[#240028] rounded-xl hover:bg-[#37003C] cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-white/85 border border-[#2A2F3D] bg-[#1F2430] rounded-xl hover:bg-[#2A2F3D] cursor-pointer whitespace-nowrap"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Sync
@@ -741,7 +744,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                 hapticNav();
                 onReturnToPublicApp();
               }}
-              className="px-3 py-2 min-h-[38px] text-xs font-semibold text-white/85 border border-[#37003C] bg-[#240028] rounded-xl hover:bg-[#37003C] cursor-pointer whitespace-nowrap"
+              className="px-3 py-2 min-h-[38px] text-xs font-semibold text-white/85 border border-[#2A2F3D] bg-[#1F2430] rounded-xl hover:bg-[#2A2F3D] cursor-pointer whitespace-nowrap"
             >
               Public App
             </button>
@@ -751,7 +754,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                 hapticNav();
                 void onSignOut();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#FFB3CA] border border-[#E90052]/40 bg-[#E90052]/10 rounded-xl hover:bg-[#E90052]/20 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#FFB3CA] border border-[#FB7185]/40 bg-[#FB7185]/10 rounded-xl hover:bg-[#FB7185]/20 cursor-pointer whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5" />
               Exit Console
@@ -772,8 +775,8 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-xl whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === tab.id
-                    ? 'bg-[#00FF85] text-[#240028]'
-                    : 'text-white/70 hover:text-white hover:bg-[#37003C]/60'
+                    ? 'bg-[#818CF8] text-[#1F2430]'
+                    : 'text-white/70 hover:text-white hover:bg-[#2A2F3D]/60'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -786,7 +789,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
         {actionBanner && (
-          <div className="p-3.5 bg-[#00FF85]/12 border border-[#00FF85]/35 rounded-2xl text-xs text-[#00FF85] flex items-center justify-between">
+          <div className="p-3.5 bg-[#818CF8]/12 border border-[#818CF8]/35 rounded-2xl text-xs text-[#818CF8] flex items-center justify-between">
             <span>{actionBanner}</span>
             <button type="button" onClick={() => setActionBanner(null)} className="underline cursor-pointer">
               Dismiss
@@ -795,7 +798,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
         )}
 
         {loadingData && users.length === 0 ? (
-          <div className="p-12 bg-[#1D0022] border border-[#37003C] rounded-3xl text-center text-sm text-white/65">
+          <div className="p-12 bg-[#171A23] border border-[#2A2F3D] rounded-3xl text-center text-sm text-white/65">
             Synchronizing platform governance datasets...
           </div>
         ) : (
@@ -804,33 +807,33 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
             {activeTab === 'overview' && (
               <div className="space-y-6">
                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
                     <p className="text-xs text-white/60">Total Users</p>
                     <p className="text-2xl font-bold font-mono tabular-nums text-white mt-1">
                       {users.length}
                     </p>
                   </div>
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
                     <p className="text-xs text-white/60">Students</p>
-                    <p className="text-2xl font-bold font-mono tabular-nums text-[#00FF85] mt-1">
+                    <p className="text-2xl font-bold font-mono tabular-nums text-[#818CF8] mt-1">
                       {roleCounts.student}
                     </p>
                   </div>
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
                     <p className="text-xs text-white/60">Parents · Teachers</p>
                     <p className="text-2xl font-bold font-mono tabular-nums text-white mt-1">
                       {roleCounts.parent} · {roleCounts.teacher}
                     </p>
                   </div>
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
                     <p className="text-xs text-white/60">Schools Registered</p>
-                    <p className="text-2xl font-bold font-mono tabular-nums text-[#00FF85] mt-1">
+                    <p className="text-2xl font-bold font-mono tabular-nums text-[#818CF8] mt-1">
                       {institutions.length}
                     </p>
                   </div>
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5 col-span-2 lg:col-span-1">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5 col-span-2 lg:col-span-1">
                     <p className="text-xs text-white/60">Pending Verifications</p>
-                    <p className="text-2xl font-bold font-mono tabular-nums text-[#E90052] mt-1">
+                    <p className="text-2xl font-bold font-mono tabular-nums text-[#FB7185] mt-1">
                       {users.filter((u) => u.verificationStatus === 'pending').length +
                         institutions.filter((i) => i.status === 'pending').length}
                     </p>
@@ -838,7 +841,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                 </div>
 
                 <div className="grid lg:grid-cols-2 gap-6">
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-4">
                     <h2 className="text-sm font-bold text-white">Pending Account Verifications</h2>
                     {users.filter((u) => u.verificationStatus === 'pending').length === 0 ? (
                       <p className="text-xs text-white/60">All user accounts are currently verified.</p>
@@ -849,7 +852,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                           .map((u) => (
                             <div
                               key={u.uid}
-                              className="p-3.5 rounded-2xl bg-[#120015] border border-[#37003C] flex items-center justify-between gap-3"
+                              className="p-3.5 rounded-2xl bg-[#0F1117] border border-[#2A2F3D] flex items-center justify-between gap-3"
                             >
                               <div className="text-xs">
                                 <p className="font-semibold text-white">{u.displayName}</p>
@@ -869,7 +872,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                   await loadConsoleData();
                                   hapticSuccess();
                                 }}
-                                className="px-3.5 py-2 min-h-[38px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] cursor-pointer shrink-0"
+                                className="px-3.5 py-2 min-h-[38px] bg-[#818CF8] text-[#1F2430] text-xs font-bold rounded-xl hover:bg-[#6366F1] cursor-pointer shrink-0"
                               >
                                 Approve
                               </button>
@@ -879,7 +882,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                     )}
                   </div>
 
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-4">
                     <h2 className="text-sm font-bold text-white">Recent Immutable Audit Events</h2>
                     {auditLogs.length === 0 ? (
                       <p className="text-xs text-white/60">No administrative actions recorded yet.</p>
@@ -888,9 +891,9 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                         {auditLogs.slice(0, 10).map((log) => (
                           <div
                             key={log.id}
-                            className="p-3 rounded-xl bg-[#120015] border border-[#37003C] text-xs"
+                            className="p-3 rounded-xl bg-[#0F1117] border border-[#2A2F3D] text-xs"
                           >
-                            <div className="flex justify-between text-[#00FF85] font-mono">
+                            <div className="flex justify-between text-[#818CF8] font-mono">
                               <span>{log.action}</span>
                               <span>{log.targetType}</span>
                             </div>
@@ -898,7 +901,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             <p className="text-[11px] text-white/50 mt-0.5 flex items-center gap-2">
                               <span>Actor: {log.actorEmail}</span>
                               {log.actorRole && (
-                                <span className="px-1.5 py-0.5 rounded bg-[#37003C]/80 text-[#00FF85] font-mono text-[10px] uppercase">
+                                <span className="px-1.5 py-0.5 rounded bg-[#2A2F3D]/80 text-[#818CF8] font-mono text-[10px] uppercase">
                                   {log.actorRole}
                                 </span>
                               )}
@@ -915,7 +918,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
             {/* 2. USER MANAGEMENT */}
             {activeTab === 'users' && (
               <div className="space-y-4">
-                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-4 flex flex-wrap gap-3 items-center">
+                <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-4 flex flex-wrap gap-3 items-center">
                   <div className="relative flex-1 min-w-[220px]">
                     <Search className="w-4 h-4 text-white/50 absolute left-3 top-3" />
                     <input
@@ -923,13 +926,13 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       placeholder="Search users by name, email, or institution..."
-                      className="w-full pl-9 pr-3 py-2 min-h-[42px] text-xs bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                      className="w-full pl-9 pr-3 py-2 min-h-[42px] text-xs bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                     />
                   </div>
                   <select
                     value={roleFilter}
                     onChange={(e) => setRoleFilter(e.target.value)}
-                    className="px-3 py-2 min-h-[42px] text-xs bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                    className="px-3 py-2 min-h-[42px] text-xs bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                   >
                     <option value="ALL">All Roles</option>
                     <option value="student">Student</option>
@@ -942,7 +945,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="px-3 py-2 min-h-[42px] text-xs bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                    className="px-3 py-2 min-h-[42px] text-xs bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                   >
                     <option value="ALL">All Statuses</option>
                     <option value="active">Active</option>
@@ -954,7 +957,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                 </div>
 
                 {resetRequests.length > 0 && (
-                  <div className="bg-[#1D0022] border border-amber-400/40 rounded-2xl p-4 space-y-2.5">
+                  <div className="bg-[#171A23] border border-amber-400/40 rounded-2xl p-4 space-y-2.5">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2 text-xs font-bold text-amber-200">
                         <KeyRound className="w-4 h-4 text-amber-300" />
@@ -972,7 +975,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                         return (
                           <div
                             key={reqItem.id}
-                            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#120015] border border-[#37003C] text-xs"
+                            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0F1117] border border-[#2A2F3D] text-xs"
                           >
                             <span className="text-white font-medium">{reqItem.email}</span>
                             {matchedUser && (
@@ -986,7 +989,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                   setResetResult(null);
                                   setCopiedTempPw(false);
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-[#00FF85] text-[#240028] font-bold hover:bg-[#34ffa0] cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-[#818CF8] text-[#1F2430] font-bold hover:bg-[#6366F1] cursor-pointer"
                               >
                                 Reset Password
                               </button>
@@ -1000,14 +1003,14 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
 
                 {resetModalUser && (
                   <div
-                    className="bg-[#1D0022] border border-[#00FF85]/60 rounded-2xl p-5 space-y-4"
+                    className="bg-[#171A23] border border-[#818CF8]/60 rounded-2xl p-5 space-y-4"
                     role="dialog"
                     aria-modal="true"
                     aria-label={`Reset password for ${resetModalUser.displayName}`}
                   >
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex items-center gap-2.5">
-                        <KeyRound className="w-4 h-4 text-[#00FF85]" />
+                        <KeyRound className="w-4 h-4 text-[#818CF8]" />
                         <div>
                           <h3 className="text-sm font-bold text-white">
                             Reset Password: {resetModalUser.displayName}
@@ -1030,13 +1033,13 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
 
                     {resetResult ? (
                       <div className="space-y-3">
-                        <div className="p-3.5 rounded-xl bg-[#00FF85]/12 border border-[#00FF85]/40 text-xs text-white space-y-2">
-                          <p className="font-semibold text-[#00FF85]">
+                        <div className="p-3.5 rounded-xl bg-[#818CF8]/12 border border-[#818CF8]/40 text-xs text-white space-y-2">
+                          <p className="font-semibold text-[#818CF8]">
                             Password updated for {resetResult.email}.
                           </p>
                           {resetResult.temporaryPassword ? (
-                            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#120015] px-3 py-2 rounded-lg border border-[#37003C]">
-                              <span className="font-mono text-sm text-[#00FF85] select-all">
+                            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0F1117] px-3 py-2 rounded-lg border border-[#2A2F3D]">
+                              <span className="font-mono text-sm text-[#818CF8] select-all">
                                 {resetResult.temporaryPassword}
                               </span>
                               <button
@@ -1046,7 +1049,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                   setCopiedTempPw(true);
                                   hapticSuccess();
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#37003C] text-white hover:bg-[#4e0056] cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2A2F3D] text-white hover:bg-[#373D4F] cursor-pointer"
                               >
                                 <Copy className="w-3.5 h-3.5" />
                                 {copiedTempPw ? 'Copied' : 'Copy Temporary Password'}
@@ -1099,13 +1102,13 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             value={customResetPassword}
                             onChange={(e) => setCustomResetPassword(e.target.value)}
                             placeholder="Optional custom password (min 8 chars)"
-                            className="w-full px-3.5 py-2 min-h-[40px] text-xs bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                            className="w-full px-3.5 py-2 min-h-[40px] text-xs bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                           />
                         </div>
                         <button
                           type="submit"
                           disabled={resetBusy}
-                          className="px-4 py-2 min-h-[40px] bg-[#00FF85] text-[#240028] font-bold text-xs rounded-xl hover:bg-[#34ffa0] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                          className="px-4 py-2 min-h-[40px] bg-[#818CF8] text-[#1F2430] font-bold text-xs rounded-xl hover:bg-[#6366F1] disabled:opacity-60 cursor-pointer whitespace-nowrap"
                         >
                           {resetBusy ? 'Resetting...' : 'Issue Password Reset'}
                         </button>
@@ -1113,7 +1116,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                     )}
 
                     {resetError && (
-                      <div className="text-xs text-[#FFB3CA] bg-[#E90052]/20 border border-[#E90052]/40 rounded-xl px-3 py-2">
+                      <div className="text-xs text-[#FFB3CA] bg-[#FB7185]/20 border border-[#FB7185]/40 rounded-xl px-3 py-2">
                         {resetError}
                       </div>
                     )}
@@ -1121,7 +1124,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                 )}
 
                 {selectedUser && (
-                  <div className="bg-[#1D0022] border border-[#00FF85]/50 rounded-2xl p-5 space-y-3">
+                  <div className="bg-[#171A23] border border-[#818CF8]/50 rounded-2xl p-5 space-y-3">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold text-white">
                         User Inspection: {selectedUser.displayName}
@@ -1158,10 +1161,10 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   </div>
                 )}
 
-                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5 overflow-x-auto">
+                <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5 overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#37003C] text-white/60">
+                      <tr className="border-b border-[#2A2F3D] text-white/60">
                         <th className="py-2 pr-4 font-semibold">User</th>
                         <th className="py-2 pr-4 font-semibold">Role</th>
                         <th className="py-2 pr-4 font-semibold">Verification</th>
@@ -1169,9 +1172,9 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                         <th className="py-2 text-right font-semibold">Governance Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#37003C]/60">
+                    <tbody className="divide-y divide-[#2A2F3D]/60">
                       {filteredUsers.map((u) => (
-                        <tr key={u.uid} className="hover:bg-[#240028]/70">
+                        <tr key={u.uid} className="hover:bg-[#1F2430]/70">
                           <td className="py-3 pr-4">
                             <p className="font-semibold text-white">{u.displayName}</p>
                             <p className="text-white/60">{u.email}</p>
@@ -1184,10 +1187,10 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             <span
                               className={
                                 u.verificationStatus === 'verified'
-                                  ? 'text-[#00FF85]'
+                                  ? 'text-[#818CF8]'
                                   : u.verificationStatus === 'pending'
                                     ? 'text-amber-300'
-                                    : 'text-[#E90052]'
+                                    : 'text-[#FB7185]'
                               }
                             >
                               {u.verificationStatus}
@@ -1197,8 +1200,8 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             <span
                               className={
                                 u.accountStatus === 'active'
-                                  ? 'text-[#00FF85]'
-                                  : 'text-[#E90052] font-semibold'
+                                  ? 'text-[#818CF8]'
+                                  : 'text-[#FB7185] font-semibold'
                               }
                             >
                               {u.accountStatus}
@@ -1211,7 +1214,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                   hapticSelection();
                                   setSelectedUser(u);
                                 }}
-                                className="px-3 py-1.5 border border-[#37003C] rounded-xl text-white/80 hover:bg-[#37003C] cursor-pointer"
+                                className="px-3 py-1.5 border border-[#2A2F3D] rounded-xl text-white/80 hover:bg-[#2A2F3D] cursor-pointer"
                               >
                                 Inspect
                               </button>
@@ -1225,7 +1228,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                   setResetResult(null);
                                   setCopiedTempPw(false);
                                 }}
-                                className="px-3 py-1.5 border border-[#00FF85]/40 rounded-xl text-[#00FF85] hover:bg-[#00FF85]/15 cursor-pointer"
+                                className="px-3 py-1.5 border border-[#818CF8]/40 rounded-xl text-[#818CF8] hover:bg-[#818CF8]/15 cursor-pointer"
                               >
                                 Reset Password
                               </button>
@@ -1240,7 +1243,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                   await loadConsoleData();
                                   hapticSuccess();
                                 }}
-                                className="px-3 py-1.5 bg-[#00FF85] text-[#240028] font-bold rounded-xl hover:bg-[#34ffa0] cursor-pointer"
+                                className="px-3 py-1.5 bg-[#818CF8] text-[#1F2430] font-bold rounded-xl hover:bg-[#6366F1] cursor-pointer"
                               >
                                 Verify
                               </button>
@@ -1262,8 +1265,8 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                   }}
                                   className={`px-3 py-1.5 rounded-xl font-semibold cursor-pointer ${
                                     u.accountStatus === 'active'
-                                      ? 'bg-[#E90052]/20 text-[#FFB3CA] hover:bg-[#E90052]/35'
-                                      : 'bg-[#00FF85] text-[#240028]'
+                                      ? 'bg-[#FB7185]/20 text-[#FFB3CA] hover:bg-[#FB7185]/35'
+                                      : 'bg-[#818CF8] text-[#1F2430]'
                                   }`}
                                 >
                                   {u.accountStatus === 'active' ? 'Suspend' : 'Reactivate'}
@@ -1281,7 +1284,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                     await loadConsoleData();
                                     hapticSuccess();
                                   }}
-                                  className="px-3 py-1.5 border border-white/20 rounded-xl text-white/80 hover:bg-[#37003C] cursor-pointer"
+                                  className="px-3 py-1.5 border border-white/20 rounded-xl text-white/80 hover:bg-[#2A2F3D] cursor-pointer"
                                 >
                                   {u.accountStatus === 'disabled' ? 'Enable' : 'Disable'}
                                 </button>
@@ -1292,7 +1295,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                       ))}
                     </tbody>
                   </table>
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 mt-4 border-t border-[#37003C] text-xs text-white/70">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 mt-4 border-t border-[#2A2F3D] text-xs text-white/70">
                     <span>
                       Showing {usersTotal === 0 ? 0 : usersOffset + 1}–{Math.min(usersOffset + users.length, usersTotal)} of {usersTotal} users
                     </span>
@@ -1301,7 +1304,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                         type="button"
                         disabled={usersOffset === 0 || loadingData}
                         onClick={() => setUsersOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
-                        className="px-3 py-1.5 rounded-lg border border-[#37003C] bg-[#120015] text-white/85 disabled:opacity-40 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg border border-[#2A2F3D] bg-[#0F1117] text-white/85 disabled:opacity-40 cursor-pointer"
                       >
                         Previous
                       </button>
@@ -1309,7 +1312,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                         type="button"
                         disabled={usersOffset + PAGE_SIZE >= usersTotal || loadingData}
                         onClick={() => setUsersOffset((prev) => prev + PAGE_SIZE)}
-                        className="px-3 py-1.5 rounded-lg border border-[#37003C] bg-[#120015] text-white/85 disabled:opacity-40 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg border border-[#2A2F3D] bg-[#0F1117] text-white/85 disabled:opacity-40 cursor-pointer"
                       >
                         Next
                       </button>
@@ -1338,7 +1341,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                     await loadConsoleData();
                     hapticSuccess();
                   }}
-                  className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5 grid sm:grid-cols-5 gap-3 items-end"
+                  className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5 grid sm:grid-cols-5 gap-3 items-end"
                 >
                   <div className="sm:col-span-2">
                     <label className="block text-xs text-white/70 mb-1.5">School Name</label>
@@ -1348,7 +1351,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                       value={newSchoolName}
                       onChange={(e) => setNewSchoolName(e.target.value)}
                       placeholder="e.g., Mombasa Marine High School"
-                      className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                      className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                     />
                   </div>
                   <div>
@@ -1356,7 +1359,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                     <select
                       value={newSchoolType}
                       onChange={(e) => setNewSchoolType(e.target.value as Institution['type'])}
-                      className="w-full px-3 py-2.5 min-h-[42px] text-xs bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                      className="w-full px-3 py-2.5 min-h-[42px] text-xs bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                     >
                       <option value="Primary">Primary</option>
                       <option value="Secondary">Secondary</option>
@@ -1372,12 +1375,12 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                       required
                       value={newSchoolRegion}
                       onChange={(e) => setNewSchoolRegion(e.target.value)}
-                      className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                      className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="py-2.5 px-4 min-h-[42px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] cursor-pointer"
+                    className="py-2.5 px-4 min-h-[42px] bg-[#818CF8] text-[#1F2430] text-xs font-bold rounded-xl hover:bg-[#6366F1] cursor-pointer"
                   >
                     Register School
                   </button>
@@ -1387,18 +1390,18 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   {institutions.map((inst) => (
                     <div
                       key={inst.id}
-                      className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5 flex flex-col justify-between gap-4"
+                      className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5 flex flex-col justify-between gap-4"
                     >
                       <div>
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-mono text-[#00FF85]">{inst.schoolCode || inst.id}</span>
+                          <span className="font-mono text-[#818CF8]">{inst.schoolCode || inst.id}</span>
                           <span
                             className={
                               inst.status === 'verified'
-                                ? 'text-[#00FF85]'
+                                ? 'text-[#818CF8]'
                                 : inst.status === 'pending'
                                   ? 'text-amber-300'
-                                  : 'text-[#E90052]'
+                                  : 'text-[#FB7185]'
                             }
                           >
                             {inst.status}
@@ -1409,7 +1412,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                           {inst.type} · {inst.region}, {inst.country || 'Kenya'}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2 pt-3 border-t border-[#37003C]">
+                      <div className="flex items-center gap-2 pt-3 border-t border-[#2A2F3D]">
                         <button
                           type="button"
                           onClick={async () => {
@@ -1420,7 +1423,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             await loadConsoleData();
                             hapticSuccess();
                           }}
-                          className="px-3.5 py-2 min-h-[36px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] cursor-pointer"
+                          className="px-3.5 py-2 min-h-[36px] bg-[#818CF8] text-[#1F2430] text-xs font-bold rounded-xl hover:bg-[#6366F1] cursor-pointer"
                         >
                           Approve
                         </button>
@@ -1434,7 +1437,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             await loadConsoleData();
                             hapticSuccess();
                           }}
-                          className="px-3.5 py-2 min-h-[36px] bg-[#240028] border border-[#37003C] text-white/85 text-xs rounded-xl hover:bg-[#37003C] cursor-pointer"
+                          className="px-3.5 py-2 min-h-[36px] bg-[#1F2430] border border-[#2A2F3D] text-white/85 text-xs rounded-xl hover:bg-[#2A2F3D] cursor-pointer"
                         >
                           {inst.status === 'suspended' ? 'Reactivate' : 'Suspend'}
                         </button>
@@ -1448,20 +1451,20 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
             {/* 4. ROLES & PERMISSIONS */}
             {activeTab === 'roles' && (
               <div className="space-y-6">
-                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4 overflow-x-auto">
+                <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-4 overflow-x-auto">
                   <h2 className="text-sm font-bold text-white">
                     Role &amp; Teacher Hierarchy Assignments
                   </h2>
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#37003C] text-white/60">
+                      <tr className="border-b border-[#2A2F3D] text-white/60">
                         <th className="py-2 pr-4 font-semibold">User</th>
                         <th className="py-2 pr-4 font-semibold">Assigned Role</th>
                         <th className="py-2 pr-4 font-semibold">Teacher Tier (1-5)</th>
                         <th className="py-2 pr-4 font-semibold">Institution</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#37003C]/60">
+                    <tbody className="divide-y divide-[#2A2F3D]/60">
                       {users.map((u) => (
                         <tr key={u.uid}>
                           <td className="py-3 pr-4">
@@ -1480,7 +1483,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                   await loadConsoleData();
                                   hapticSuccess();
                                 }}
-                              className="px-2.5 py-1.5 bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                              className="px-2.5 py-1.5 bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                             >
                               <option value="student">student</option>
                               <option value="parent">parent</option>
@@ -1504,7 +1507,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                   await loadConsoleData();
                                   hapticSuccess();
                                 }}
-                                className="px-2.5 py-1.5 bg-[#120015] border border-[#37003C] rounded-xl text-white"
+                                className="px-2.5 py-1.5 bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                               >
                                 {([1, 2, 3, 4, 5] as TeacherLevel[]).map((lvl) => (
                                   <option key={lvl} value={lvl}>
@@ -1531,7 +1534,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                                 await loadConsoleData();
                                 hapticSuccess();
                               }}
-                              className="px-2.5 py-1.5 bg-[#120015] border border-[#37003C] rounded-xl text-white max-w-[200px]"
+                              className="px-2.5 py-1.5 bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white max-w-[200px]"
                             >
                               <option value="">Unassigned</option>
                               {institutions.map((i) => (
@@ -1553,46 +1556,46 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
             {activeTab === 'auth_analytics' && (
               <div className="space-y-6">
                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
                     <p className="text-xs text-white/60">Total Accounts</p>
                     <p className="text-2xl font-bold font-mono tabular-nums text-white mt-1">
                       {authAnalytics?.totalUsers ?? usersTotal}
                     </p>
                   </div>
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
                     <p className="text-xs text-white/60">Email Verification Rate</p>
-                    <p className="text-2xl font-bold font-mono tabular-nums text-[#00FF85] mt-1">
+                    <p className="text-2xl font-bold font-mono tabular-nums text-[#818CF8] mt-1">
                       {authAnalytics?.emailVerificationRatePct ?? 0}%
                     </p>
                     <p className="text-[11px] text-white/55 mt-0.5">
                       {authAnalytics?.emailVerifiedUsers ?? 0} verified emails
                     </p>
                   </div>
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
                     <p className="text-xs text-white/60">24h Login Success</p>
-                    <p className="text-2xl font-bold font-mono tabular-nums text-[#00FF85] mt-1">
+                    <p className="text-2xl font-bold font-mono tabular-nums text-[#818CF8] mt-1">
                       {authAnalytics?.loginSuccessRatePct ?? 100}%
                     </p>
                     <p className="text-[11px] text-white/55 mt-0.5">
                       {authAnalytics?.loginAttempts24h ?? 0} attempts
                     </p>
                   </div>
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
                     <p className="text-xs text-white/60">Active Sessions</p>
                     <p className="text-2xl font-bold font-mono tabular-nums text-white mt-1">
                       {authAnalytics?.activeSessionsCount ?? 0}
                     </p>
                   </div>
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5 col-span-2 lg:col-span-1">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5 col-span-2 lg:col-span-1">
                     <p className="text-xs text-white/60">Suspended · Disabled</p>
-                    <p className="text-2xl font-bold font-mono tabular-nums text-[#E90052] mt-1">
+                    <p className="text-2xl font-bold font-mono tabular-nums text-[#FB7185] mt-1">
                       {authAnalytics?.suspendedUsers ?? 0} · {authAnalytics?.disabledUsers ?? 0}
                     </p>
                   </div>
                 </div>
 
                 <div className="grid lg:grid-cols-2 gap-6">
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-4">
                     <h2 className="text-sm font-bold text-white">
                       Registration &amp; Onboarding Funnel
                     </h2>
@@ -1625,13 +1628,13 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                           <div key={stage.label} className="space-y-1">
                             <div className="flex justify-between">
                               <span className="text-white/85">{stage.label}</span>
-                              <span className="font-mono tabular-nums text-[#00FF85]">
+                              <span className="font-mono tabular-nums text-[#818CF8]">
                                 {stage.val} ({pct}%)
                               </span>
                             </div>
-                            <div className="h-2 bg-[#120015] rounded-full overflow-hidden">
+                            <div className="h-2 bg-[#0F1117] rounded-full overflow-hidden">
                               <div
-                                className="h-full bg-[#00FF85] rounded-full"
+                                className="h-full bg-[#818CF8] rounded-full"
                                 style={{ width: `${Math.max(3, pct)}%` }}
                               />
                             </div>
@@ -1640,20 +1643,20 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                       })}
                     </div>
 
-                    <div className="pt-3 border-t border-[#37003C] grid grid-cols-3 gap-2 text-xs">
-                      <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C]">
+                    <div className="pt-3 border-t border-[#2A2F3D] grid grid-cols-3 gap-2 text-xs">
+                      <div className="p-3 rounded-xl bg-[#0F1117] border border-[#2A2F3D]">
                         <p className="text-white/55">Email/Password</p>
                         <p className="font-mono font-bold text-white mt-0.5">
                           {authAnalytics?.providerBreakdown.password ?? 0}
                         </p>
                       </div>
-                      <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C]">
+                      <div className="p-3 rounded-xl bg-[#0F1117] border border-[#2A2F3D]">
                         <p className="text-white/55">Google Sign-In</p>
-                        <p className="font-mono font-bold text-[#00FF85] mt-0.5">
+                        <p className="font-mono font-bold text-[#818CF8] mt-0.5">
                           {authAnalytics?.providerBreakdown.google ?? 0}
                         </p>
                       </div>
-                      <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C]">
+                      <div className="p-3 rounded-xl bg-[#0F1117] border border-[#2A2F3D]">
                         <p className="text-white/55">Phone OTP</p>
                         <p className="font-mono font-bold text-white mt-0.5">
                           {authAnalytics?.providerBreakdown.phone ?? 0}
@@ -1662,24 +1665,24 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                     </div>
                   </div>
 
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-4">
                     <h2 className="text-sm font-bold text-white">
                       Firebase Project &amp; Console Readiness
                     </h2>
                     <div className="grid sm:grid-cols-2 gap-3 text-xs">
-                      <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C]">
+                      <div className="p-3 rounded-xl bg-[#0F1117] border border-[#2A2F3D]">
                         <p className="text-white/55">Project Status</p>
-                        <p className="font-mono font-bold text-[#00FF85] mt-0.5">
+                        <p className="font-mono font-bold text-[#818CF8] mt-0.5">
                           {firebaseStatus?.configured ? 'Connected' : 'Pending Config'}
                         </p>
                       </div>
-                      <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C]">
+                      <div className="p-3 rounded-xl bg-[#0F1117] border border-[#2A2F3D]">
                         <p className="text-white/55">Backend Admin Verifier</p>
                         <p className="font-mono font-bold text-white mt-0.5">
                           {firebaseStatus?.adminVerifierReady ? 'Ready (verifyIdToken)' : 'Uninitialized'}
                         </p>
                       </div>
-                      <div className="p-3 rounded-xl bg-[#120015] border border-[#37003C] sm:col-span-2">
+                      <div className="p-3 rounded-xl bg-[#0F1117] border border-[#2A2F3D] sm:col-span-2">
                         <p className="text-white/55">Firebase Project · Auth Domain</p>
                         <p className="font-mono text-white mt-0.5 break-all">
                           {firebaseStatus?.projectId || 'Not configured'} ·{' '}
@@ -1687,8 +1690,8 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                         </p>
                       </div>
                     </div>
-                    <div className="p-3.5 rounded-xl bg-[#120015] border border-[#37003C] text-[11px] text-white/75 space-y-1.5 leading-relaxed">
-                      <p className="font-semibold text-[#00FF85]">
+                    <div className="p-3.5 rounded-xl bg-[#0F1117] border border-[#2A2F3D] text-[11px] text-white/75 space-y-1.5 leading-relaxed">
+                      <p className="font-semibold text-[#818CF8]">
                         Firebase Console Production Checklist
                       </p>
                       <p>1. Authentication &rarr; Sign-in method: enable Email/Password, Google, and Phone (SMS requires Blaze plan + test numbers).</p>
@@ -1698,7 +1701,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   </div>
                 </div>
 
-                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-3">
+                <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-3">
                   <h2 className="text-sm font-bold text-white">
                     Recent Failed Sign-Ins &amp; Security Alerts (Privacy-Safe)
                   </h2>
@@ -1711,7 +1714,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                       {(authAnalytics?.recentFailuresAndAlerts || []).map((evt) => (
                         <div
                           key={evt.id}
-                          className="p-3 rounded-xl bg-[#120015] border border-[#37003C] flex flex-wrap items-center justify-between gap-2 text-xs"
+                          className="p-3 rounded-xl bg-[#0F1117] border border-[#2A2F3D] flex flex-wrap items-center justify-between gap-2 text-xs"
                         >
                           <div>
                             <span className="font-mono text-[#FFB3CA] font-semibold">
@@ -1735,7 +1738,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
             {/* 5. PLATFORM ANALYTICS */}
             {activeTab === 'analytics' && (
               <div className="grid lg:grid-cols-2 gap-6">
-                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-4">
                   <h2 className="text-sm font-bold text-white">User Distribution by Role</h2>
                   <div className="space-y-3 text-xs">
                     {Object.entries(roleCounts).map(([role, count]) => {
@@ -1748,9 +1751,9 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                               {count} ({pct}%)
                             </span>
                           </div>
-                          <div className="h-2 bg-[#120015] rounded-full overflow-hidden">
+                          <div className="h-2 bg-[#0F1117] rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-[#00FF85] rounded-full"
+                              className="h-full bg-[#818CF8] rounded-full"
                               style={{ width: `${Math.max(3, pct)}%` }}
                             />
                           </div>
@@ -1760,16 +1763,16 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   </div>
                 </div>
 
-                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-4">
                   <h2 className="text-sm font-bold text-white">Geographic Distribution</h2>
                   <div className="space-y-2.5 text-xs">
                     {countryDistribution.map(([country, count]) => (
                       <div
                         key={country}
-                        className="flex items-center justify-between p-3 rounded-xl bg-[#120015] border border-[#37003C]"
+                        className="flex items-center justify-between p-3 rounded-xl bg-[#0F1117] border border-[#2A2F3D]"
                       >
                         <span className="text-white/85">{country}</span>
-                        <span className="font-mono tabular-nums text-[#00FF85]">
+                        <span className="font-mono tabular-nums text-[#818CF8]">
                           {count} accounts
                         </span>
                       </div>
@@ -1783,34 +1786,34 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
             {activeTab === 'ai' && (
               <div className="space-y-6">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
                     <p className="text-xs text-white/60">Total AI Requests</p>
                     <p className="text-2xl font-bold font-mono tabular-nums text-white mt-1">
                       {telemetry?.totalRequests ?? 0}
                     </p>
                   </div>
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
                     <p className="text-xs text-white/60">Avg AI Latency</p>
-                    <p className="text-2xl font-bold font-mono tabular-nums text-[#00FF85] mt-1">
+                    <p className="text-2xl font-bold font-mono tabular-nums text-[#818CF8] mt-1">
                       {telemetry?.averageLatencyMs ?? 0} ms
                     </p>
                   </div>
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
                     <p className="text-xs text-white/60">Analyze · Tutor · Career</p>
                     <p className="text-lg font-bold font-mono tabular-nums text-white mt-2">
                       {telemetry?.analyzeRequests ?? 0} · {telemetry?.tutorRequests ?? 0} ·{' '}
                       {telemetry?.careerRequests ?? 0}
                     </p>
                   </div>
-                  <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-5">
+                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
                     <p className="text-xs text-white/60">AI Error Count</p>
-                    <p className="text-2xl font-bold font-mono tabular-nums text-[#E90052] mt-1">
+                    <p className="text-2xl font-bold font-mono tabular-nums text-[#FB7185] mt-1">
                       {telemetry?.errorCount ?? 0}
                     </p>
                   </div>
                 </div>
 
-                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-4">
                   <h2 className="text-sm font-bold text-white">AI Model &amp; Advisory Threshold Config</h2>
                   <div className="grid sm:grid-cols-2 gap-4 text-xs">
                     <div>
@@ -1819,7 +1822,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                         type="text"
                         value={aiModelName}
                         onChange={(e) => setAiModelName(e.target.value)}
-                        className="w-full px-3.5 py-2.5 min-h-[42px] bg-[#120015] border border-[#37003C] rounded-xl text-white font-mono"
+                        className="w-full px-3.5 py-2.5 min-h-[42px] bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white font-mono"
                       />
                     </div>
                     <div>
@@ -1832,7 +1835,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                         max="85"
                         value={aiThreshold}
                         onChange={(e) => setAiThreshold(Number(e.target.value))}
-                        className="w-full mt-2 accent-[#00FF85]"
+                        className="w-full mt-2 accent-[#818CF8]"
                       />
                     </div>
                   </div>
@@ -1847,7 +1850,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                       await loadConsoleData();
                       hapticSuccess();
                     }}
-                    className="px-4 py-2.5 min-h-[42px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] cursor-pointer"
+                    className="px-4 py-2.5 min-h-[42px] bg-[#818CF8] text-[#1F2430] text-xs font-bold rounded-xl hover:bg-[#6366F1] cursor-pointer"
                   >
                     Save AI Configuration
                   </button>
@@ -1858,9 +1861,9 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
             {/* 7. SYSTEM MANAGEMENT */}
             {activeTab === 'system' && (
               <div className="space-y-6">
-                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-4">
                   <h2 className="text-sm font-bold text-white">Platform Operational Controls</h2>
-                  <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-[#120015] border border-[#37003C]">
+                  <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-[#0F1117] border border-[#2A2F3D]">
                     <div className="text-xs">
                       <p className="font-semibold text-white">Public Maintenance Mode</p>
                       <p className="text-white/65">
@@ -1880,8 +1883,8 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                       }}
                       className={`px-4 py-2.5 min-h-[42px] text-xs font-bold rounded-xl cursor-pointer ${
                         maintenanceMode
-                          ? 'bg-[#E90052] text-white'
-                          : 'bg-[#240028] border border-[#37003C] text-white'
+                          ? 'bg-[#FB7185] text-white'
+                          : 'bg-[#1F2430] border border-[#2A2F3D] text-white'
                       }`}
                     >
                       {maintenanceMode ? 'Disable Maintenance Mode' : 'Enable Maintenance Mode'}
@@ -1890,7 +1893,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                 </div>
 
                 {/* DATABASE STORAGE & WAL PROTECTION */}
-                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="text-sm font-bold text-white">
@@ -1921,7 +1924,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             setDbBusy(false);
                           }
                         }}
-                        className="px-3.5 py-2 min-h-[40px] rounded-xl border border-[#37003C] bg-[#120015] text-xs font-semibold text-white hover:border-[#00FF85]/50 disabled:opacity-50 cursor-pointer"
+                        className="px-3.5 py-2 min-h-[40px] rounded-xl border border-[#2A2F3D] bg-[#0F1117] text-xs font-semibold text-white hover:border-[#818CF8]/50 disabled:opacity-50 cursor-pointer"
                       >
                         Checkpoint WAL
                       </button>
@@ -1945,7 +1948,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             setDbBusy(false);
                           }
                         }}
-                        className="px-3.5 py-2 min-h-[40px] rounded-xl bg-[#00FF85] text-[#240028] text-xs font-bold hover:bg-[#34ffa0] disabled:opacity-50 cursor-pointer"
+                        className="px-3.5 py-2 min-h-[40px] rounded-xl bg-[#818CF8] text-[#1F2430] text-xs font-bold hover:bg-[#6366F1] disabled:opacity-50 cursor-pointer"
                       >
                         Create Verified Backup
                       </button>
@@ -1955,7 +1958,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   {dbHealth && (
                     <div className="space-y-3">
                       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                        <div className="p-3.5 rounded-xl bg-[#120015] border border-[#37003C]">
+                        <div className="p-3.5 rounded-xl bg-[#0F1117] border border-[#2A2F3D]">
                           <p className="text-white/60">Active DB + WAL</p>
                           <p className="text-base font-bold font-mono text-white mt-1">
                             {dbHealth.totalActiveMb} MB
@@ -1964,16 +1967,16 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             Threshold: {dbHealth.warningThresholdMb} MB
                           </p>
                         </div>
-                        <div className="p-3.5 rounded-xl bg-[#120015] border border-[#37003C]">
+                        <div className="p-3.5 rounded-xl bg-[#0F1117] border border-[#2A2F3D]">
                           <p className="text-white/60">WAL / SHM Size</p>
-                          <p className="text-base font-bold font-mono text-[#00FF85] mt-1">
+                          <p className="text-base font-bold font-mono text-[#818CF8] mt-1">
                             {Math.round(dbHealth.walFileBytes / 1024)} KB
                           </p>
                           <p className="text-[11px] text-white/50 mt-0.5">
                             Journal: {dbHealth.journalMode.toUpperCase()}
                           </p>
                         </div>
-                        <div className="p-3.5 rounded-xl bg-[#120015] border border-[#37003C]">
+                        <div className="p-3.5 rounded-xl bg-[#0F1117] border border-[#2A2F3D]">
                           <p className="text-white/60">Verified Backups</p>
                           <p className="text-base font-bold font-mono text-white mt-1">
                             {dbHealth.backupCount} snapshots
@@ -1982,11 +1985,11 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             {Math.round(dbHealth.backupTotalBytes / 1024)} KB stored
                           </p>
                         </div>
-                        <div className="p-3.5 rounded-xl bg-[#120015] border border-[#37003C]">
+                        <div className="p-3.5 rounded-xl bg-[#0F1117] border border-[#2A2F3D]">
                           <p className="text-white/60">Storage Persistence</p>
                           <p
                             className={`text-sm font-bold mt-1 ${
-                              dbHealth.ephemeralStorageRisk ? 'text-amber-300' : 'text-[#00FF85]'
+                              dbHealth.ephemeralStorageRisk ? 'text-amber-300' : 'text-[#818CF8]'
                             }`}
                           >
                             {dbHealth.ephemeralStorageRisk ? 'Local ./data (Ephemeral Risk)' : 'External DATA_DIR'}
@@ -2011,7 +2014,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                 </div>
 
                 {/* AUTHENTICATOR APP (TOTP RFC 6238) MFA UPGRADE */}
-                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-4">
+                <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="text-sm font-bold text-white">
@@ -2019,7 +2022,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                       </h2>
                       <p className="text-xs text-white/65 mt-0.5">
                         Status:{' '}
-                        <span className={totpEnabled ? 'text-[#00FF85] font-semibold' : 'text-amber-300 font-semibold'}>
+                        <span className={totpEnabled ? 'text-[#818CF8] font-semibold' : 'text-amber-300 font-semibold'}>
                           {totpEnabled ? 'Enabled (Authenticator + Recovery PIN)' : 'PIN Only (TOTP Recommended)'}
                         </span>
                       </p>
@@ -2043,7 +2046,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             setTotpBusy(false);
                           }
                         }}
-                        className="px-4 py-2 min-h-[40px] rounded-xl bg-[#00FF85] text-[#240028] text-xs font-bold hover:bg-[#34ffa0] cursor-pointer"
+                        className="px-4 py-2 min-h-[40px] rounded-xl bg-[#818CF8] text-[#1F2430] text-xs font-bold hover:bg-[#6366F1] cursor-pointer"
                       >
                         Enroll Authenticator App
                       </button>
@@ -2051,12 +2054,12 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   </div>
 
                   {totpSetupInfo && !totpEnabled && (
-                    <div className="p-4 rounded-2xl bg-[#120015] border border-[#37003C] space-y-3 text-xs">
-                      <p className="font-semibold text-[#00FF85]">
+                    <div className="p-4 rounded-2xl bg-[#0F1117] border border-[#2A2F3D] space-y-3 text-xs">
+                      <p className="font-semibold text-[#818CF8]">
                         Step 1: Add this setup key to Google Authenticator, 1Password, or Authy
                       </p>
                       <div className="flex flex-wrap items-center gap-2">
-                        <code className="px-3 py-2 rounded-xl bg-[#1D0022] border border-[#37003C] font-mono text-white select-all">
+                        <code className="px-3 py-2 rounded-xl bg-[#171A23] border border-[#2A2F3D] font-mono text-white select-all">
                           {totpSetupInfo.secret}
                         </code>
                         <button
@@ -2065,7 +2068,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                             await navigator.clipboard?.writeText(totpSetupInfo.otpauthUri);
                             setActionBanner('Copied otpauth:// URI to clipboard.');
                           }}
-                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[#37003C] text-white/80 hover:text-white cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[#2A2F3D] text-white/80 hover:text-white cursor-pointer"
                         >
                           <Copy className="w-3.5 h-3.5" />
                           Copy otpauth URI
@@ -2103,12 +2106,12 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                           placeholder="Enter 6-digit code"
                           value={totpVerifyCode}
                           onChange={(e) => setTotpVerifyCode(e.target.value)}
-                          className="px-3.5 py-2 min-h-[40px] rounded-xl bg-[#1D0022] border border-[#37003C] font-mono text-white"
+                          className="px-3.5 py-2 min-h-[40px] rounded-xl bg-[#171A23] border border-[#2A2F3D] font-mono text-white"
                         />
                         <button
                           type="submit"
                           disabled={totpBusy}
-                          className="px-4 py-2 min-h-[40px] rounded-xl bg-[#00FF85] text-[#240028] font-bold hover:bg-[#34ffa0] cursor-pointer"
+                          className="px-4 py-2 min-h-[40px] rounded-xl bg-[#818CF8] text-[#1F2430] font-bold hover:bg-[#6366F1] cursor-pointer"
                         >
                           Verify &amp; Activate TOTP
                         </button>
@@ -2146,12 +2149,12 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                         placeholder="Recovery PIN to reset TOTP"
                         value={totpDisablePin}
                         onChange={(e) => setTotpDisablePin(e.target.value)}
-                        className="px-3.5 py-2 min-h-[40px] rounded-xl bg-[#120015] border border-[#37003C] font-mono text-white"
+                        className="px-3.5 py-2 min-h-[40px] rounded-xl bg-[#0F1117] border border-[#2A2F3D] font-mono text-white"
                       />
                       <button
                         type="submit"
                         disabled={totpBusy}
-                        className="px-4 py-2 min-h-[40px] rounded-xl border border-[#E90052]/50 text-[#FFB3CA] hover:bg-[#E90052]/15 cursor-pointer"
+                        className="px-4 py-2 min-h-[40px] rounded-xl border border-[#FB7185]/50 text-[#FFB3CA] hover:bg-[#FB7185]/15 cursor-pointer"
                       >
                         Reset / Disable TOTP
                       </button>
@@ -2159,7 +2162,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   )}
                 </div>
 
-                <div className="bg-[#1D0022] border border-[#37003C] rounded-2xl p-6 space-y-3">
+                <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-bold text-white">
                       Full Security &amp; Governance Audit Trail ({auditTotal})
@@ -2172,9 +2175,9 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                     {auditLogs.map((log) => (
                       <div
                         key={log.id}
-                        className="p-3 rounded-xl bg-[#120015] border border-[#37003C] text-xs"
+                        className="p-3 rounded-xl bg-[#0F1117] border border-[#2A2F3D] text-xs"
                       >
-                        <div className="flex justify-between font-mono text-[#00FF85]">
+                        <div className="flex justify-between font-mono text-[#818CF8]">
                           <span>{log.action}</span>
                           <span>
                             {log.targetType}: {log.targetId}
@@ -2184,7 +2187,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                         <div className="text-[11px] text-white/50 mt-1 flex flex-wrap items-center gap-2">
                           <span>By {log.actorEmail}</span>
                           {log.actorRole && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#37003C]/80 text-[#00FF85] font-mono text-[10px] uppercase">
+                            <span className="px-1.5 py-0.5 rounded bg-[#2A2F3D]/80 text-[#818CF8] font-mono text-[10px] uppercase">
                               {log.actorRole}
                             </span>
                           )}
@@ -2192,7 +2195,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                       </div>
                     ))}
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#37003C] text-xs text-white/70">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#2A2F3D] text-xs text-white/70">
                     <span>
                       Showing {auditTotal === 0 ? 0 : auditOffset + 1}–{Math.min(auditOffset + auditLogs.length, auditTotal)} of {auditTotal} events
                     </span>
@@ -2201,7 +2204,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                         type="button"
                         disabled={auditOffset === 0 || loadingData}
                         onClick={() => setAuditOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
-                        className="px-3 py-1.5 rounded-lg border border-[#37003C] bg-[#120015] text-white/85 disabled:opacity-40 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg border border-[#2A2F3D] bg-[#0F1117] text-white/85 disabled:opacity-40 cursor-pointer"
                       >
                         Previous
                       </button>
@@ -2209,7 +2212,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                         type="button"
                         disabled={auditOffset + PAGE_SIZE >= auditTotal || loadingData}
                         onClick={() => setAuditOffset((prev) => prev + PAGE_SIZE)}
-                        className="px-3 py-1.5 rounded-lg border border-[#37003C] bg-[#120015] text-white/85 disabled:opacity-40 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg border border-[#2A2F3D] bg-[#0F1117] text-white/85 disabled:opacity-40 cursor-pointer"
                       >
                         Next
                       </button>

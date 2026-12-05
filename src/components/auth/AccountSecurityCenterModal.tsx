@@ -486,31 +486,31 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="Account Settings and Security Centre"
     >
-      <div className="max-w-4xl w-full bg-white dark:bg-[#16141A] border border-black/[0.08] dark:border-white/[0.1] rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <div className="max-w-4xl w-full bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
         {/* Header */}
-        <div className="p-5 sm:p-6 border-b border-black/[0.07] dark:border-white/10 flex items-start justify-between gap-4">
+        <div className="p-5 sm:p-6 border-b border-[var(--pf-border)] flex items-start justify-between gap-4">
           <div className="flex items-center gap-3.5">
             {userAccount.photoUrl ? (
               <img
                 src={userAccount.photoUrl}
                 alt={userAccount.displayName}
-                className="w-11 h-11 rounded-2xl object-cover border border-black/10 dark:border-white/15"
+                className="w-11 h-11 rounded-xl object-cover border border-[var(--pf-border)]"
               />
             ) : (
-              <div className="w-11 h-11 rounded-2xl bg-[#37003C] text-[#00FF85] flex items-center justify-center font-bold text-sm">
+              <div className="w-11 h-11 rounded-xl bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] flex items-center justify-center font-semibold text-sm">
                 {(userAccount.firstName || userAccount.displayName || 'P').charAt(0).toUpperCase()}
               </div>
             )}
             <div>
-              <h2 className="text-lg font-bold text-[#1D1D1F] dark:text-white">
+              <h2 className="text-lg font-semibold text-[var(--pf-ink)]">
                 {userAccount.displayName}
               </h2>
-              <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+              <p className="text-xs text-[var(--pf-muted)]">
                 {userAccount.email} · {userAccount.role.replace('_', ' ')} ·{' '}
                 {userAccount.emailVerified || userAccount.phoneVerified
                   ? 'Identity Verified'
@@ -523,14 +523,14 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
             type="button"
             onClick={onClose}
             aria-label="Close Account & Security Centre"
-            className="p-2 rounded-xl text-[#6E6E73] dark:text-[#A1A1AA] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer"
+            className="p-2 rounded-xl text-[var(--pf-muted)] hover:bg-[var(--pf-surface-subtle)] hover:text-[var(--pf-ink)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tab Strip */}
-        <div className="px-5 sm:px-6 pt-3 pb-2 border-b border-black/[0.06] dark:border-white/10 flex items-center gap-1.5 overflow-x-auto bg-[#F5F5F7]/70 dark:bg-[#120F16]">
+        <div className="px-5 sm:px-6 pt-3 pb-2.5 border-b border-[var(--pf-border)] flex items-center gap-1.5 overflow-x-auto bg-[var(--pf-surface-subtle)]">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -544,10 +544,10 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                   setStatusMsg(null);
                   setErrorMsg(null);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-xl whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-medium rounded-xl whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   active
-                    ? 'bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028]'
-                    : 'text-[#52525B] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                    ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)]'
+                    : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -558,15 +558,15 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
         </div>
 
         {/* Scrollable Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1 text-[#1D1D1F] dark:text-[#F5F5F7]">
+        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1 text-[var(--pf-ink)]">
           {statusMsg && (
-            <div className="p-3.5 rounded-2xl bg-[#047857]/12 border border-[#047857]/25 text-xs text-[#047857] dark:text-[#34D399] flex items-center gap-2">
+            <div className="p-3.5 rounded-xl bg-[var(--pf-success-soft)] border border-[var(--pf-success)]/25 text-xs text-[var(--pf-success)] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{statusMsg}</span>
             </div>
           )}
           {errorMsg && (
-            <div className="p-3.5 rounded-2xl bg-[#E90052]/10 border border-[#E90052]/25 text-xs text-[#A6003A] dark:text-[#FF8FB6] flex items-center gap-2">
+            <div className="p-3.5 rounded-xl bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 text-xs text-[var(--pf-danger)] flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -575,24 +575,24 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
           {/* TAB 1: PROFILE & PREFERENCES */}
           {activeTab === 'profile' && (
             <form onSubmit={handleSaveProfile} className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)]">
                 <div className="flex items-center gap-3">
                   <div className="relative">
                     {photoUrl ? (
                       <img
                         src={photoUrl}
                         alt="Avatar preview"
-                        className="w-14 h-14 rounded-2xl object-cover border border-black/10 dark:border-white/15"
+                        className="w-14 h-14 rounded-2xl object-cover border border-[var(--pf-border)]"
                       />
                     ) : (
-                      <div className="w-14 h-14 rounded-2xl bg-[#37003C] text-[#00FF85] flex items-center justify-center font-bold text-lg">
+                      <div className="w-14 h-14 rounded-2xl bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] flex items-center justify-center font-semibold text-lg">
                         {(firstName || 'P').charAt(0).toUpperCase()}
                       </div>
                     )}
                   </div>
                   <div className="space-y-1">
-                    <p className="text-xs font-bold">Profile Photo</p>
-                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white dark:bg-[#16141A] border border-black/10 dark:border-white/15 rounded-xl cursor-pointer hover:opacity-90">
+                    <p className="text-xs font-semibold text-[var(--pf-ink)]">Profile Photo</p>
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl cursor-pointer hover:bg-[var(--pf-surface-subtle)]">
                       <Camera className="w-3.5 h-3.5" />
                       Upload Avatar Image
                       <input
@@ -612,7 +612,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                       onClose();
                       onOpenOnboarding();
                     }}
-                    className="px-3.5 py-2 text-xs font-semibold border border-[#37003C]/30 dark:border-[#00FF85]/40 text-[#37003C] dark:text-[#00FF85] rounded-xl hover:bg-[#37003C]/5 cursor-pointer"
+                    className="px-3.5 py-2 text-xs font-medium border border-[var(--pf-accent)]/35 text-[var(--pf-accent)] rounded-xl hover:bg-[var(--pf-accent-soft)] cursor-pointer"
                   >
                     Re-open Onboarding Setup
                   </button>
@@ -621,49 +621,49 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
 
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">First Name</label>
+                  <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1.5">First Name</label>
                   <input
                     type="text"
                     required
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">Last Name</label>
+                  <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1.5">Last Name</label>
                   <input
                     type="text"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">Phone Number</label>
+                  <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1.5">Phone Number</label>
                   <input
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+2547..."
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">Country</label>
+                  <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1.5">Country</label>
                   <input
                     type="text"
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">Language</label>
+                  <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1.5">Language</label>
                   <select
                     value={preferredLanguage}
                     onChange={(e) => setPreferredLanguage(e.target.value as SupportedLanguage)}
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                   >
                     <option value="en">English (EN)</option>
                     <option value="sw">Kiswahili (SW)</option>
@@ -671,11 +671,11 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">Appearance Theme</label>
+                  <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1.5">Appearance Theme</label>
                   <select
                     value={themeMode}
                     onChange={(e) => setThemeMode(e.target.value as ThemePreference)}
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                   >
                     <option value="light">Light Mode</option>
                     <option value="dark">Dark Mode</option>
@@ -683,11 +683,11 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">Accessibility Mode</label>
+                  <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1.5">Accessibility Mode</label>
                   <select
                     value={accessibilityMode}
                     onChange={(e) => setAccessibilityMode(e.target.value as AccessibilityMode)}
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                   >
                     <option value="standard">Standard</option>
                     <option value="dyslexia-friendly">Dyslexia-Friendly</option>
@@ -695,20 +695,20 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">Avatar Photo URL (Optional)</label>
+                  <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1.5">Avatar Photo URL (Optional)</label>
                   <input
                     type="url"
                     value={photoUrl.startsWith('data:') ? '' : photoUrl}
                     onChange={(e) => setPhotoUrl(e.target.value)}
                     placeholder="https://..."
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.08] dark:border-white/10 rounded-xl"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                   />
                 </div>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 space-y-2.5">
-                  <p className="text-xs font-bold">Notification Preferences</p>
+                <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-2.5">
+                  <p className="text-xs font-semibold text-[var(--pf-ink)]">Notification Preferences</p>
                   {[
                     { key: 'emailProgressDigests' as const, label: 'Weekly progress & goal digests' },
                     { key: 'securityAlerts' as const, label: 'New device sign-in & security alerts' },
@@ -725,15 +725,15 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                             [item.key]: e.target.checked,
                           }))
                         }
-                        className="rounded accent-[#37003C]"
+                        className="rounded accent-[var(--pf-accent)]"
                       />
                       <span>{item.label}</span>
                     </label>
                   ))}
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 space-y-2.5">
-                  <p className="text-xs font-bold">Privacy Controls</p>
+                <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-2.5">
+                  <p className="text-xs font-semibold text-[var(--pf-ink)]">Privacy Controls</p>
                   {[
                     { key: 'directoryVisible' as const, label: 'Visible inside verified institution directory' },
                     { key: 'allowBenchmarkComparisons' as const, label: 'Include anonymized cohort benchmarks' },
@@ -752,7 +752,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                             [item.key]: e.target.checked,
                           }))
                         }
-                        className="rounded accent-[#37003C]"
+                        className="rounded accent-[var(--pf-accent)]"
                       />
                       <span>{item.label}</span>
                     </label>
@@ -764,7 +764,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-5 py-2.5 min-h-[42px] bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] text-xs font-bold rounded-xl hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                  className="px-5 py-2.5 min-h-[42px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:opacity-90 disabled:opacity-60 cursor-pointer"
                 >
                   {busy ? 'Saving...' : 'Save Profile Settings'}
                 </button>
@@ -776,14 +776,14 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
           {activeTab === 'providers' && (
             <div className="space-y-5">
               {/* Email Verification Status Card */}
-              <div className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <Mail className="w-5 h-5 text-[#37003C] dark:text-[#00FF85]" />
+                  <Mail className="w-5 h-5 text-[var(--pf-accent)]" />
                   <div className="text-xs">
-                    <p className="font-bold">
+                    <p className="font-semibold text-[var(--pf-ink)]">
                       Email Verification: {userAccount.emailVerified ? 'Verified' : 'Pending Verification'}
                     </p>
-                    <p className="text-[#6E6E73] dark:text-[#A1A1AA]">{userAccount.email}</p>
+                    <p className="text-[var(--pf-muted)]">{userAccount.email}</p>
                   </div>
                 </div>
                 {!userAccount.emailVerified && isFirebaseConfigured && (
@@ -792,7 +792,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                       type="button"
                       disabled={busy}
                       onClick={handleResendVerification}
-                      className="px-3.5 py-2 text-xs font-semibold bg-white dark:bg-[#16141A] border border-black/10 dark:border-white/15 rounded-xl cursor-pointer"
+                      className="px-3.5 py-2 text-xs font-medium bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl cursor-pointer hover:bg-[var(--pf-surface-subtle)]"
                     >
                       Resend Verification Email
                     </button>
@@ -800,7 +800,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                       type="button"
                       disabled={busy}
                       onClick={handleRefreshVerification}
-                      className="px-3.5 py-2 text-xs font-bold bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] rounded-xl cursor-pointer"
+                      className="px-3.5 py-2 text-xs font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl cursor-pointer hover:opacity-90"
                     >
                       Sync Verification
                     </button>
@@ -810,7 +810,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
 
               {/* Currently Linked Providers */}
               <div className="space-y-2.5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#6E6E73] dark:text-[#A1A1AA]">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--pf-muted)]">
                   Connected Sign-In Methods ({linkedProviders.length})
                 </h3>
                 <div className="grid sm:grid-cols-3 gap-3">
@@ -825,15 +825,15 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                     return (
                       <div
                         key={pid}
-                        className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 flex flex-col justify-between gap-3"
+                        className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex flex-col justify-between gap-3"
                       >
                         <div>
-                          <p className="text-xs font-bold">{label}</p>
+                          <p className="text-xs font-semibold text-[var(--pf-ink)]">{label}</p>
                           <p
                             className={`text-[11px] mt-0.5 ${
                               isLinked
-                                ? 'text-[#047857] dark:text-[#34D399]'
-                                : 'text-[#6E6E73] dark:text-[#A1A1AA]'
+                                ? 'text-[var(--pf-success)]'
+                                : 'text-[var(--pf-muted)]'
                             }`}
                           >
                             {isLinked ? 'Connected' : 'Not linked'}
@@ -845,7 +845,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                             type="button"
                             disabled={busy || linkedProviders.length <= 1}
                             onClick={() => handleUnlink(pid)}
-                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border border-[#E90052]/30 text-[#E90052] disabled:opacity-40 cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl border border-[var(--pf-danger)]/35 text-[var(--pf-danger)] disabled:opacity-40 cursor-pointer hover:bg-[var(--pf-danger-soft)]"
                           >
                             <Unlink className="w-3.5 h-3.5" />
                             {linkedProviders.length <= 1 ? 'Primary Method' : 'Unlink'}
@@ -855,12 +855,12 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                             type="button"
                             disabled={busy || !isFirebaseConfigured}
                             onClick={handleLinkGoogle}
-                            className="px-3 py-1.5 text-xs font-bold rounded-xl bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] disabled:opacity-50 cursor-pointer"
+                            className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] disabled:opacity-50 cursor-pointer hover:opacity-90"
                           >
                             Connect Google
                           </button>
                         ) : (
-                          <span className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                          <span className="text-[11px] text-[var(--pf-muted)]">
                             Link below
                           </span>
                         )}
@@ -874,9 +874,9 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
               {!linkedProviders.includes('password') && isFirebaseConfigured && (
                 <form
                   onSubmit={handleLinkEmailPassword}
-                  className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 space-y-3"
+                  className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3"
                 >
-                  <p className="text-xs font-bold">Add Email &amp; Password Credential</p>
+                  <p className="text-xs font-semibold text-[var(--pf-ink)]">Add Email &amp; Password Credential</p>
                   <div className="flex flex-col sm:flex-row gap-2.5">
                     <input
                       type="password"
@@ -885,12 +885,12 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                       value={linkEmailPassword}
                       onChange={(e) => setLinkEmailPassword(e.target.value)}
                       placeholder="Set backup password (min 8 chars)"
-                      className="flex-1 px-3.5 py-2 text-xs bg-white dark:bg-[#16141A] border border-black/10 dark:border-white/15 rounded-xl"
+                      className="flex-1 px-3.5 py-2 text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                     />
                     <button
                       type="submit"
                       disabled={busy}
-                      className="px-4 py-2 text-xs font-bold bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] rounded-xl cursor-pointer"
+                      className="px-4 py-2 text-xs font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl cursor-pointer hover:opacity-90"
                     >
                       Link Password
                     </button>
@@ -900,8 +900,8 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
 
               {/* Link Phone OTP */}
               {!linkedProviders.includes('phone') && isFirebaseConfigured && (
-                <div className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 space-y-3">
-                  <p className="text-xs font-bold flex items-center gap-1.5">
+                <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3">
+                  <p className="text-xs font-semibold text-[var(--pf-ink)] flex items-center gap-1.5">
                     <Smartphone className="w-3.5 h-3.5" />
                     Link Phone Number (SMS OTP)
                   </p>
@@ -912,13 +912,13 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                         value={linkPhoneInput}
                         onChange={(e) => setLinkPhoneInput(e.target.value)}
                         placeholder="+254712345678"
-                        className="flex-1 px-3.5 py-2 text-xs bg-white dark:bg-[#16141A] border border-black/10 dark:border-white/15 rounded-xl"
+                        className="flex-1 px-3.5 py-2 text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                       />
                       <button
                         type="button"
                         disabled={busy}
                         onClick={handleStartPhoneLink}
-                        className="px-4 py-2 text-xs font-bold bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] rounded-xl cursor-pointer"
+                        className="px-4 py-2 text-xs font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl cursor-pointer hover:opacity-90"
                       >
                         Send SMS Code
                       </button>
@@ -931,12 +931,12 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                         value={linkPhoneOtp}
                         onChange={(e) => setLinkPhoneOtp(e.target.value)}
                         placeholder="Enter 6-digit SMS code"
-                        className="flex-1 px-3.5 py-2 text-xs font-mono bg-white dark:bg-[#16141A] border border-black/10 dark:border-white/15 rounded-xl"
+                        className="flex-1 px-3.5 py-2 text-xs font-mono bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                       />
                       <button
                         type="submit"
                         disabled={busy}
-                        className="px-4 py-2 text-xs font-bold bg-[#047857] text-white rounded-xl cursor-pointer"
+                        className="px-4 py-2 text-xs font-semibold bg-[var(--pf-success)] text-white rounded-xl cursor-pointer hover:opacity-90"
                       >
                         Verify &amp; Link Phone
                       </button>
@@ -954,17 +954,17 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
               {/* Security Alerts */}
               {securityAlerts.length > 0 && (
                 <div className="space-y-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#6E6E73] dark:text-[#A1A1AA]">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--pf-muted)]">
                     Security Alerts &amp; Recommendations
                   </h3>
                   {securityAlerts.map((alert) => (
                     <div
                       key={alert.id}
-                      className="p-3.5 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs"
+                      className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex flex-wrap items-center justify-between gap-3 text-xs"
                     >
                       <div>
-                        <p className="font-bold">{alert.title}</p>
-                        <p className="text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
+                        <p className="font-semibold text-[var(--pf-ink)]">{alert.title}</p>
+                        <p className="text-[var(--pf-muted)] mt-0.5">
                           {alert.description}
                         </p>
                       </div>
@@ -972,7 +972,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                         <button
                           type="button"
                           onClick={() => setActiveTab('providers')}
-                          className="px-3 py-1.5 text-xs font-bold bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] rounded-xl cursor-pointer"
+                          className="px-3 py-1.5 text-xs font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl cursor-pointer hover:opacity-90"
                         >
                           Open Verification
                         </button>
@@ -981,7 +981,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                         <button
                           type="button"
                           onClick={() => setActiveTab('providers')}
-                          className="px-3 py-1.5 text-xs font-semibold border border-black/15 dark:border-white/15 rounded-xl cursor-pointer"
+                          className="px-3 py-1.5 text-xs font-medium border border-[var(--pf-border)] rounded-xl cursor-pointer hover:bg-[var(--pf-surface)]"
                         >
                           Add Method
                         </button>
@@ -992,14 +992,14 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
               )}
 
               {/* Active Sessions */}
-              <div className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 space-y-3">
+              <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold flex items-center gap-1.5">
-                      <Monitor className="w-4 h-4 text-[#37003C] dark:text-[#00FF85]" />
+                    <h3 className="text-sm font-semibold text-[var(--pf-ink)] flex items-center gap-1.5">
+                      <Monitor className="w-4 h-4 text-[var(--pf-accent)]" />
                       Active Sessions ({activeSessions.length})
                     </h3>
-                    <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                    <p className="text-xs text-[var(--pf-muted)]">
                       Revoke unrecognized browsers or terminate all other signed-in devices immediately.
                     </p>
                   </div>
@@ -1023,14 +1023,14 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                         setBusy(false);
                       }
                     }}
-                    className="px-3.5 py-2 text-xs font-bold bg-[#E90052]/12 text-[#E90052] rounded-xl hover:bg-[#E90052]/20 cursor-pointer"
+                    className="px-3.5 py-2 text-xs font-semibold bg-[var(--pf-danger-soft)] text-[var(--pf-danger)] rounded-xl hover:opacity-90 cursor-pointer"
                   >
                     Sign Out Other Devices
                   </button>
                 </div>
 
                 {activeSessions.length === 0 ? (
-                  <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                  <p className="text-xs text-[var(--pf-muted)]">
                     Current API session active.
                   </p>
                 ) : (
@@ -1038,20 +1038,20 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                     {activeSessions.map((sess) => (
                       <div
                         key={sess.jti}
-                        className="p-3 rounded-xl bg-white dark:bg-[#16141A] border border-black/[0.06] dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs"
+                        className="p-3 rounded-xl bg-[var(--pf-surface)] border border-[var(--pf-border)] flex flex-wrap items-center justify-between gap-3 text-xs"
                       >
                         <div className="flex items-center gap-2.5">
-                          <Laptop className="w-4 h-4 text-[#6E6E73] dark:text-[#A1A1AA]" />
+                          <Laptop className="w-4 h-4 text-[var(--pf-muted)]" />
                           <div>
-                            <p className="font-semibold">
+                            <p className="font-semibold text-[var(--pf-ink)]">
                               {sess.deviceLabel}{' '}
                               {sess.isCurrent && (
-                                <span className="text-[#047857] dark:text-[#34D399] font-bold">
+                                <span className="text-[var(--pf-success)] font-semibold">
                                   · This Device
                                 </span>
                               )}
                             </p>
-                            <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                            <p className="text-[11px] text-[var(--pf-muted)]">
                               IP {sess.ipMasked} · {sess.providerId} · Last active{' '}
                               {new Date(sess.lastActiveAt).toLocaleString()}
                             </p>
@@ -1077,7 +1077,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                                 setBusy(false);
                               }
                             }}
-                            className="px-3 py-1.5 text-xs font-semibold border border-[#E90052]/30 text-[#E90052] rounded-lg cursor-pointer"
+                            className="px-3 py-1.5 text-xs font-medium border border-[var(--pf-danger)]/35 text-[var(--pf-danger)] rounded-lg cursor-pointer hover:bg-[var(--pf-danger-soft)]"
                           >
                             Revoke
                           </button>
@@ -1092,17 +1092,17 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
               <div className="grid md:grid-cols-2 gap-4">
                 <form
                   onSubmit={handleChangePassword}
-                  className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 space-y-3"
+                  className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3"
                 >
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold flex items-center gap-1.5">
+                    <h3 className="text-xs font-semibold text-[var(--pf-ink)] flex items-center gap-1.5">
                       <KeyRound className="w-3.5 h-3.5" />
                       Password Management
                     </h3>
                     <button
                       type="button"
                       onClick={() => setShowPasswords((v) => !v)}
-                      className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] inline-flex items-center gap-1 cursor-pointer"
+                      className="text-[11px] text-[var(--pf-muted)] hover:text-[var(--pf-ink)] inline-flex items-center gap-1 cursor-pointer"
                     >
                       {showPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       {showPasswords ? 'Hide' : 'Show'}
@@ -1111,7 +1111,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
 
                   {userAccount.firebaseUid && isFirebaseConfigured ? (
                     <div className="space-y-2.5 text-xs">
-                      <p className="text-[#6E6E73] dark:text-[#A1A1AA]">
+                      <p className="text-[var(--pf-muted)]">
                         Password recovery and updates for your Firebase identity are sent directly to{' '}
                         <span className="font-mono">{userAccount.email}</span>.
                       </p>
@@ -1132,7 +1132,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                             setBusy(false);
                           }
                         }}
-                        className="px-4 py-2 text-xs font-bold bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] rounded-xl cursor-pointer"
+                        className="px-4 py-2 text-xs font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl cursor-pointer hover:opacity-90"
                       >
                         Send Password Reset Link
                       </button>
@@ -1145,7 +1145,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
                         placeholder="Current password"
-                        className="w-full px-3 py-2 text-xs bg-white dark:bg-[#16141A] border border-black/10 dark:border-white/15 rounded-xl"
+                        className="w-full px-3 py-2 text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                       />
                       <input
                         type={showPasswords ? 'text' : 'password'}
@@ -1154,7 +1154,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="New password (min 8 chars)"
-                        className="w-full px-3 py-2 text-xs bg-white dark:bg-[#16141A] border border-black/10 dark:border-white/15 rounded-xl"
+                        className="w-full px-3 py-2 text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                       />
                       <input
                         type={showPasswords ? 'text' : 'password'}
@@ -1163,12 +1163,12 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                         value={confirmNewPassword}
                         onChange={(e) => setConfirmNewPassword(e.target.value)}
                         placeholder="Confirm new password"
-                        className="w-full px-3 py-2 text-xs bg-white dark:bg-[#16141A] border border-black/10 dark:border-white/15 rounded-xl"
+                        className="w-full px-3 py-2 text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                       />
                       <button
                         type="submit"
                         disabled={busy}
-                        className="px-4 py-2 text-xs font-bold bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] rounded-xl cursor-pointer"
+                        className="px-4 py-2 text-xs font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl cursor-pointer hover:opacity-90"
                       >
                         Update Password &amp; Rotate Sessions
                       </button>
@@ -1177,17 +1177,17 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                 </form>
 
                 {/* Reauthentication & MFA Status */}
-                <div className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 space-y-3 text-xs">
-                  <h3 className="font-bold flex items-center gap-1.5">
+                <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3 text-xs">
+                  <h3 className="font-semibold text-[var(--pf-ink)] flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5" />
                     Reauthentication &amp; MFA Status
                   </h3>
-                  <p className="text-[#6E6E73] dark:text-[#A1A1AA]">
+                  <p className="text-[var(--pf-muted)]">
                     MFA Mode: {userAccount.role === 'platform_owner' ? 'Developer Security PIN Active' : 'Phone OTP & Email Verification Ready'} · Firebase Admin Check:{' '}
                     {firebaseStatus?.adminVerifierReady ? 'Ready' : 'Standard'}
                   </p>
                   {recentReauthAt && (
-                    <p className="text-[#047857] dark:text-[#34D399] font-semibold">
+                    <p className="text-[var(--pf-success)] font-semibold">
                       Freshly verified at {new Date(recentReauthAt).toLocaleTimeString()}
                     </p>
                   )}
@@ -1197,13 +1197,13 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                       value={reauthPassword}
                       onChange={(e) => setReauthPassword(e.target.value)}
                       placeholder="Confirm current password"
-                      className="flex-1 px-3 py-2 text-xs bg-white dark:bg-[#16141A] border border-black/10 dark:border-white/15 rounded-xl"
+                      className="flex-1 px-3 py-2 text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                     />
                     <button
                       type="button"
                       disabled={busy || !reauthPassword}
                       onClick={() => handleReauthenticate('password')}
-                      className="px-3.5 py-2 font-bold bg-white dark:bg-[#16141A] border border-black/15 dark:border-white/15 rounded-xl cursor-pointer disabled:opacity-50"
+                      className="px-3.5 py-2 font-semibold bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl cursor-pointer disabled:opacity-50 hover:bg-[var(--pf-surface-subtle)]"
                     >
                       Verify
                     </button>
@@ -1213,7 +1213,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                       type="button"
                       disabled={busy}
                       onClick={() => handleReauthenticate('google')}
-                      className="w-full px-3.5 py-2 font-semibold border border-black/10 dark:border-white/15 rounded-xl cursor-pointer"
+                      className="w-full px-3.5 py-2 font-medium border border-[var(--pf-border)] rounded-xl cursor-pointer hover:bg-[var(--pf-surface)]"
                     >
                       Reauthenticate with Google Popup
                     </button>
@@ -1223,26 +1223,26 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
 
               {/* Login History */}
               <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#6E6E73] dark:text-[#A1A1AA]">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--pf-muted)]">
                   Recent Authentication Activity
                 </h3>
                 <div className="max-h-52 overflow-y-auto space-y-1.5">
                   {loginHistory.map((evt) => (
                     <div
                       key={evt.id}
-                      className="p-2.5 rounded-xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.05] dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      className="p-2.5 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex flex-wrap items-center justify-between gap-2 text-xs"
                     >
                       <div>
-                        <span className="font-mono font-semibold">{evt.eventType}</span>
-                        <span className="text-[#6E6E73] dark:text-[#A1A1AA] ml-2">
+                        <span className="font-mono font-semibold text-[var(--pf-ink)]">{evt.eventType}</span>
+                        <span className="text-[var(--pf-muted)] ml-2">
                           {evt.deviceSummary} · IP {evt.ipMasked}
                         </span>
                       </div>
                       <span
                         className={
                           evt.success
-                            ? 'text-[#047857] dark:text-[#34D399]'
-                            : 'text-[#E90052]'
+                            ? 'text-[var(--pf-success)]'
+                            : 'text-[var(--pf-danger)]'
                         }
                       >
                         {evt.success ? 'Success' : evt.reason || 'Blocked'} ·{' '}
@@ -1258,12 +1258,12 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
           {/* TAB 4: MULTI-ROLE ACCOUNT SWITCHING */}
           {activeTab === 'switching' && (
             <div className="space-y-5">
-              <div className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 space-y-3">
-                <h3 className="text-sm font-bold flex items-center gap-1.5">
-                  <UserCheck className="w-4 h-4 text-[#37003C] dark:text-[#00FF85]" />
+              <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3">
+                <h3 className="text-sm font-semibold text-[var(--pf-ink)] flex items-center gap-1.5">
+                  <UserCheck className="w-4 h-4 text-[var(--pf-accent)]" />
                   Verified Linked Accounts
                 </h3>
-                <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                <p className="text-xs text-[var(--pf-muted)]">
                   Switch seamlessly between accounts you have explicitly authenticated and linked (for example, a Parent profile and a verified Teacher profile). Administrative owner consoles remain strictly isolated.
                 </p>
 
@@ -1271,16 +1271,16 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                   {linkedAccounts.map((acc) => (
                     <div
                       key={acc.uid}
-                      className="p-3.5 rounded-xl bg-white dark:bg-[#16141A] border border-black/[0.06] dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs"
+                      className="p-3.5 rounded-xl bg-[var(--pf-surface)] border border-[var(--pf-border)] flex flex-wrap items-center justify-between gap-3 text-xs"
                     >
                       <div>
-                        <p className="font-bold">
+                        <p className="font-semibold text-[var(--pf-ink)]">
                           {acc.displayName}{' '}
                           {acc.isCurrent && (
-                            <span className="text-[#047857] dark:text-[#34D399]">(Active)</span>
+                            <span className="text-[var(--pf-success)]">(Active)</span>
                           )}
                         </p>
-                        <p className="text-[#6E6E73] dark:text-[#A1A1AA]">
+                        <p className="text-[var(--pf-muted)]">
                           {acc.email} · {acc.role.replace('_', ' ')}{' '}
                           {acc.institutionName ? `· ${acc.institutionName}` : ''}
                         </p>
@@ -1306,7 +1306,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                               setBusy(false);
                             }
                           }}
-                          className="px-3.5 py-2 font-bold bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] rounded-xl cursor-pointer"
+                          className="px-3.5 py-2 font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl cursor-pointer hover:opacity-90"
                         >
                           Switch Workspace
                         </button>
@@ -1338,9 +1338,9 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                       setBusy(false);
                     }
                   }}
-                  className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 space-y-3"
+                  className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-3"
                 >
-                  <p className="text-xs font-bold">Link Another Owned PROWESSIFY Account</p>
+                  <p className="text-xs font-semibold text-[var(--pf-ink)]">Link Another Owned PROWESSIFY Account</p>
                   <div className="grid sm:grid-cols-2 gap-3">
                     <input
                       type="email"
@@ -1348,7 +1348,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                       value={switchEmail}
                       onChange={(e) => setSwitchEmail(e.target.value)}
                       placeholder="Secondary account email"
-                      className="px-3.5 py-2 text-xs bg-white dark:bg-[#16141A] border border-black/10 dark:border-white/15 rounded-xl"
+                      className="px-3.5 py-2 text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                     />
                     <input
                       type="password"
@@ -1356,13 +1356,13 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                       value={switchPassword}
                       onChange={(e) => setSwitchPassword(e.target.value)}
                       placeholder="Secondary account password"
-                      className="px-3.5 py-2 text-xs bg-white dark:bg-[#16141A] border border-black/10 dark:border-white/15 rounded-xl"
+                      className="px-3.5 py-2 text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={busy}
-                    className="px-4 py-2 text-xs font-bold bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] rounded-xl cursor-pointer"
+                    className="px-4 py-2 text-xs font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl cursor-pointer hover:opacity-90"
                   >
                     Verify &amp; Link Account
                   </button>
@@ -1374,9 +1374,9 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
           {/* TAB 5: DATA PORTABILITY & ACCOUNT DELETION */}
           {activeTab === 'privacy' && (
             <div className="space-y-5">
-              <div className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 space-y-2.5">
-                <h3 className="text-sm font-bold">Personal Data Portability (JSON)</h3>
-                <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] leading-relaxed">
+              <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-2.5">
+                <h3 className="text-sm font-semibold text-[var(--pf-ink)]">Personal Data Portability (JSON)</h3>
+                <p className="text-xs text-[var(--pf-muted)] leading-relaxed">
                   Download a complete archive of your identity settings, consent records, and accessible learning portfolio records.
                 </p>
                 <button
@@ -1407,7 +1407,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                       setBusy(false);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[#37003C] text-white dark:bg-[#00FF85] dark:text-[#240028] text-xs font-bold rounded-xl cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer hover:opacity-90"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Download My Data (JSON)
@@ -1417,14 +1417,14 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
               {userAccount.role !== 'platform_owner' ? (
                 <>
                   {/* Recoverable Schedule / Cancel Deletion */}
-                  <div className="p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#1E1B24] border border-black/[0.06] dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+                  <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex flex-wrap items-center justify-between gap-3">
                     <div className="text-xs">
-                      <p className="font-bold">
+                      <p className="font-semibold text-[var(--pf-ink)]">
                         {userAccount.deletionRequestedAt
                           ? 'Scheduled Deletion Request Pending'
                           : 'Schedule Recoverable Deletion Review'}
                       </p>
-                      <p className="text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
+                      <p className="text-[var(--pf-muted)] mt-0.5">
                         {userAccount.deletionRequestedAt
                           ? `Requested on ${new Date(userAccount.deletionRequestedAt).toLocaleString()}. Cancel anytime before permanent removal.`
                           : 'Flag your account for closure review while keeping recovery possible.'}
@@ -1449,7 +1449,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                             setBusy(false);
                           }
                         }}
-                        className="px-4 py-2 text-xs font-bold bg-[#047857] text-white rounded-xl cursor-pointer"
+                        className="px-4 py-2 text-xs font-semibold bg-[var(--pf-success)] text-white rounded-xl cursor-pointer hover:opacity-90"
                       >
                         Cancel Deletion Request
                       </button>
@@ -1472,7 +1472,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                             setBusy(false);
                           }
                         }}
-                        className="px-4 py-2 text-xs font-semibold border border-[#E90052]/35 text-[#E90052] rounded-xl cursor-pointer"
+                        className="px-4 py-2 text-xs font-medium border border-[var(--pf-danger)]/35 text-[var(--pf-danger)] rounded-xl cursor-pointer hover:bg-[var(--pf-danger-soft)]"
                       >
                         Request Scheduled Deletion
                       </button>
@@ -1510,15 +1510,15 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                         setBusy(false);
                       }
                     }}
-                    className="p-4 rounded-2xl bg-[#E90052]/[0.05] border border-[#E90052]/25 space-y-3"
+                    className="p-4 rounded-2xl bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 space-y-3"
                   >
                     <div className="flex items-center gap-2">
-                      <ShieldAlert className="w-4 h-4 text-[#E90052]" />
-                      <h3 className="text-sm font-bold text-[#A6003A] dark:text-[#FF8FB6]">
+                      <ShieldAlert className="w-4 h-4 text-[var(--pf-danger)]" />
+                      <h3 className="text-sm font-semibold text-[var(--pf-danger)]">
                         Permanently Delete &amp; De-identify Account
                       </h3>
                     </div>
-                    <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] leading-relaxed">
+                    <p className="text-xs text-[var(--pf-muted)] leading-relaxed">
                       De-identifies your profile details, clears guardian/educator links, and revokes all active tokens.
                       {userAccount.role === 'student' &&
                         ' Minors under 18 should consult a parent or guardian before permanent removal.'}
@@ -1528,7 +1528,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                       value={deleteConfirmText}
                       onChange={(e) => setDeleteConfirmText(e.target.value)}
                       placeholder="Type DELETE MY ACCOUNT"
-                      className="w-full px-3.5 py-2 text-xs font-mono bg-white dark:bg-[#16141A] border border-black/10 dark:border-white/15 rounded-xl"
+                      className="w-full px-3.5 py-2 text-xs font-mono bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                     />
                     {(!userAccount.firebaseUid || linkedProviders.includes('password')) && (
                       <input
@@ -1537,7 +1537,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                         value={deletePassword}
                         onChange={(e) => setDeletePassword(e.target.value)}
                         placeholder="Confirm current password"
-                        className="w-full px-3.5 py-2 text-xs bg-white dark:bg-[#16141A] border border-black/10 dark:border-white/15 rounded-xl"
+                        className="w-full px-3.5 py-2 text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
                       />
                     )}
                     <div className="flex justify-end">
@@ -1548,7 +1548,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                           deleteConfirmText.trim() !== 'DELETE MY ACCOUNT' ||
                           (!userAccount.firebaseUid && !deletePassword)
                         }
-                        className="px-4 py-2 text-xs font-bold bg-[#E90052] text-white rounded-xl hover:bg-[#c50045] disabled:opacity-50 cursor-pointer"
+                        className="px-4 py-2 text-xs font-semibold bg-[var(--pf-danger)] text-white rounded-xl hover:opacity-90 disabled:opacity-50 cursor-pointer"
                       >
                         {busy ? 'Deleting...' : 'Delete Account Permanently'}
                       </button>
@@ -1556,7 +1556,7 @@ export const AccountSecurityCenterModal: React.FC<AccountSecurityCenterModalProp
                   </form>
                 </>
               ) : (
-                <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                <p className="text-xs text-[var(--pf-muted)]">
                   Platform Owner accounts cannot be deleted via self-service.
                 </p>
               )}

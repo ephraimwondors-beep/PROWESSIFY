@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Beaker,
   BookOpen,
@@ -158,7 +158,7 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
   const [weHours, setWeHours] = useState('6');
   const [weNotes, setWeNotes] = useState('');
 
-  const loadBundle = async () => {
+  const loadBundle = useCallback(async () => {
     setLoading(true);
     try {
       const data = await fetchPracticeStudioBundle(student.id);
@@ -168,11 +168,11 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [student.id]);
 
   useEffect(() => {
     void loadBundle();
-  }, [student.id]);
+  }, [loadBundle]);
 
   const runAction = async (fn: () => Promise<PracticeStudioResponse>, msg: string) => {
     setBusy(true);
@@ -247,8 +247,11 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
   };
 
   if (loading && !bundle) {
-    return <div className="apple-card p-8 text-sm text-[#6E6E73]">Loading Practice Studio...</div>;
+    return <div className="pf-card p-8 text-sm text-[var(--pf-muted)]">Loading Practice Studio...</div>;
   }
+
+  const subtleFieldClass =
+    'px-3 py-2 text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)]';
 
   const passages = bundle?.readingPassages || [];
   const activePassage = passages.find((p) => p.passageKey === passageKey) || passages[0];
@@ -265,11 +268,11 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="apple-card p-5 space-y-4">
+      <div className="pf-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-[#1D1D1F]">Applied Practice &amp; Practical Intelligence Studio</h2>
-            <p className="text-xs text-[#6E6E73]">
+            <h2 className="text-lg font-semibold text-[var(--pf-ink)]">Applied Practice &amp; Practical Intelligence Studio</h2>
+            <p className="text-xs text-[var(--pf-muted)]">
               Step-by-step reasoning, non-AI independent drafting, real-world Kenyan/global engineering problems, KES entrepreneurship, and verified fieldwork.
             </p>
           </div>
@@ -284,8 +287,8 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 }}
                 className={`px-3 py-2 text-xs font-semibold rounded-xl cursor-pointer transition-colors ${
                   section === t.id
-                    ? 'bg-[#37003C] text-white'
-                    : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-black/[0.06]'
+                    ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)]'
+                    : 'bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] hover:bg-[var(--pf-border)]'
                 }`}
               >
                 {t.label}
@@ -296,8 +299,10 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
 
         {notice && (
           <div
-            className={`p-3 rounded-xl text-xs font-medium flex items-center justify-between ${
-              notice.type === 'error' ? 'bg-[#E90052]/10 text-[#A6003A]' : 'bg-[#047857]/10 text-[#047857]'
+            className={`p-3 rounded-xl text-xs font-medium flex items-center justify-between border ${
+              notice.type === 'error'
+                ? 'bg-[var(--pf-danger-soft)] border-[var(--pf-danger)]/25 text-[var(--pf-danger)]'
+                : 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/25 text-[var(--pf-success)]'
             }`}
           >
             <span>{notice.text}</span>
@@ -312,10 +317,10 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
       {section === 'subjects' && (
         <div className="grid lg:grid-cols-2 gap-6">
           {/* F07: Math Workspace */}
-          <div className="apple-card p-6 space-y-4">
-            <div className="flex items-center gap-2 text-[#37003C]">
+          <div className="pf-card p-6 space-y-4">
+            <div className="flex items-center gap-2 text-[var(--pf-accent)]">
               <Calculator className="w-4 h-4" />
-              <h3 className="text-sm font-bold text-[#1D1D1F]">F07 · Interactive Mathematical Workspace</h3>
+              <h3 className="text-sm font-bold text-[var(--pf-ink)]">F07 · Interactive Mathematical Workspace</h3>
             </div>
             <form
               onSubmit={(e) => {
@@ -339,13 +344,13 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                   value={mathTopic}
                   onChange={(e) => setMathTopic(e.target.value)}
                   placeholder="Topic (e.g., Linear Equations)"
-                  className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={subtleFieldClass}
                 />
                 <input
                   value={mathEq}
                   onChange={(e) => setMathEq(e.target.value)}
                   placeholder="Equation (e.g., 2*x + 6 = 14)"
-                  className="px-3 py-2 text-xs font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`font-mono ${subtleFieldClass}`}
                 />
               </div>
               <textarea
@@ -353,47 +358,50 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 value={mathSteps}
                 onChange={(e) => setMathSteps(e.target.value)}
                 placeholder="Intermediate working steps (one per line)"
-                className="w-full px-3 py-2 text-xs font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full font-mono ${subtleFieldClass}`}
               />
               <div className="flex gap-2">
                 <input
                   value={mathFinal}
                   onChange={(e) => setMathFinal(e.target.value)}
                   placeholder="Final expression (e.g., x = 4)"
-                  className="flex-1 px-3 py-2 text-xs font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`flex-1 font-mono ${subtleFieldClass}`}
                 />
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                  className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
                 >
                   Check Steps
                 </button>
               </div>
             </form>
             {(bundle?.mathSessions || []).slice(0, 3).map((ms) => (
-              <div key={ms.id} className="p-3 bg-[#F5F5F7] rounded-xl space-y-1 text-xs">
-                <div className="flex justify-between font-semibold text-[#1D1D1F]">
+              <div
+                key={ms.id}
+                className="p-3 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl space-y-1 text-xs"
+              >
+                <div className="flex justify-between font-semibold text-[var(--pf-ink)]">
                   <span className="font-mono">{ms.equationOrExpression} → {ms.finalExpression}</span>
-                  <span className="font-mono text-[#047857]">{ms.ruleMasteryPct}% rule check</span>
+                  <span className="font-mono text-[var(--pf-success)]">{ms.ruleMasteryPct}% rule check</span>
                 </div>
                 {ms.stepValidationNotes.map((n, idx) => (
-                  <p key={idx} className="text-[#6E6E73]">• {n}</p>
+                  <p key={idx} className="text-[var(--pf-muted)]">• {n}</p>
                 ))}
               </div>
             ))}
           </div>
 
           {/* F08: Reading Comprehension Lab */}
-          <div className="apple-card p-6 space-y-4">
-            <div className="flex items-center gap-2 text-[#37003C]">
+          <div className="pf-card p-6 space-y-4">
+            <div className="flex items-center gap-2 text-[var(--pf-accent)]">
               <BookOpen className="w-4 h-4" />
-              <h3 className="text-sm font-bold text-[#1D1D1F]">F08 · Reading Comprehension Laboratory</h3>
+              <h3 className="text-sm font-bold text-[var(--pf-ink)]">F08 · Reading Comprehension Laboratory</h3>
             </div>
             <select
               value={passageKey}
               onChange={(e) => setPassageKey(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+              className={`w-full ${subtleFieldClass}`}
             >
               {passages.map((p) => (
                 <option key={p.passageKey} value={p.passageKey}>
@@ -402,7 +410,7 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
               ))}
             </select>
             {activePassage && (
-              <div className="p-3.5 bg-[#F5F5F7] rounded-xl text-xs text-[#1D1D1F] leading-relaxed border-l-4 border-[#37003C]">
+              <div className="p-3.5 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-xs text-[var(--pf-ink)] leading-relaxed border-l-4 border-l-[var(--pf-accent)]">
                 {activePassage.text}
               </div>
             )}
@@ -427,20 +435,20 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 value={readAnnot}
                 onChange={(e) => setReadAnnot(e.target.value)}
                 placeholder="Key passage annotations (semicolon separated)"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <input
                 value={readVocab}
                 onChange={(e) => setReadVocab(e.target.value)}
                 placeholder="Context vocabulary notes"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <input
                 required
                 value={readComp}
                 onChange={(e) => setReadComp(e.target.value)}
                 placeholder="Literal comprehension summary"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <textarea
                 required
@@ -448,39 +456,44 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 value={readInf}
                 onChange={(e) => setReadInf(e.target.value)}
                 placeholder="Deeper inference & author argument reasoning"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <button
                 type="submit"
                 disabled={busy}
-                className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
               >
                 Evaluate Reading Analysis
               </button>
             </form>
             {(bundle?.readingAttempts || []).slice(0, 2).map((ra) => (
-              <div key={ra.id} className="p-3 bg-[#F5F5F7] rounded-xl text-xs">
-                <div className="flex justify-between font-semibold">
+              <div
+                key={ra.id}
+                className="p-3 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-xs"
+              >
+                <div className="flex justify-between font-semibold text-[var(--pf-ink)]">
                   <span>{ra.passageTitle}</span>
-                  <span className="font-mono text-[#047857]">{ra.rubricScorePct}%</span>
+                  <span className="font-mono text-[var(--pf-success)]">{ra.rubricScorePct}%</span>
                 </div>
-                <p className="text-[#6E6E73] mt-1">{ra.feedbackSummary}</p>
+                <p className="text-[var(--pf-muted)] mt-1">{ra.feedbackSummary}</p>
               </div>
             ))}
           </div>
 
           {/* F09: Writing Development Lab */}
-          <div className="apple-card p-6 space-y-4">
+          <div className="pf-card p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[#37003C]">
+              <div className="flex items-center gap-2 text-[var(--pf-accent)]">
                 <FileEdit className="w-4 h-4" />
-                <h3 className="text-sm font-bold text-[#1D1D1F]">F09 · Writing Development Studio</h3>
+                <h3 className="text-sm font-bold text-[var(--pf-ink)]">F09 · Writing Development Studio</h3>
               </div>
               <button
                 type="button"
                 onClick={toggleVoiceDictation}
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg cursor-pointer ${
-                  dictating ? 'bg-[#E90052] text-white' : 'bg-[#F5F5F7] text-[#1D1D1F]'
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg cursor-pointer transition-colors ${
+                  dictating
+                    ? 'bg-[var(--pf-danger)] text-white dark:text-[#0F1117]'
+                    : 'bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-[var(--pf-ink)] hover:bg-[var(--pf-border)]'
                 }`}
               >
                 <Mic className="w-3 h-3" />
@@ -513,13 +526,13 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                   value={writeTitle}
                   onChange={(e) => setWriteTitle(e.target.value)}
                   placeholder="Essay / Report Title"
-                  className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={subtleFieldClass}
                 />
                 <input
                   value={writeGenre}
                   onChange={(e) => setWriteGenre(e.target.value)}
                   placeholder="Genre (Essay, Lab Report...)"
-                  className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={subtleFieldClass}
                 />
               </div>
               <textarea
@@ -528,35 +541,37 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 value={writeBody}
                 onChange={(e) => setWriteBody(e.target.value)}
                 placeholder="Write independently or revise a previous draft..."
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <input
                 value={writeNotes}
                 onChange={(e) => setWriteNotes(e.target.value)}
                 placeholder="Thesis & structural outline notes"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <label className="inline-flex items-center gap-1.5 text-[#1D1D1F]">
+                <label className="inline-flex items-center gap-1.5 text-[var(--pf-ink)]">
                   <input
                     type="checkbox"
                     checked={independentNoAiMode}
                     onChange={(e) => setIndependentNoAiMode(e.target.checked)}
+                    className="accent-[var(--pf-accent)]"
                   />
                   Independent Non-AI Authorship Mode
                 </label>
-                <label className="inline-flex items-center gap-1.5 text-[#1D1D1F]">
+                <label className="inline-flex items-center gap-1.5 text-[var(--pf-ink)]">
                   <input
                     type="checkbox"
                     checked={saveWritingToLibrary}
                     onChange={(e) => setSaveWritingToLibrary(e.target.checked)}
+                    className="accent-[var(--pf-accent)]"
                   />
                   Save to Knowledge Library
                 </label>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                  className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
                 >
                   Save Draft
                 </button>
@@ -564,17 +579,20 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
             </form>
 
             {(bundle?.writingDrafts || []).slice(0, 3).map((wd) => (
-              <div key={wd.id} className="p-3 bg-[#F5F5F7] rounded-xl space-y-1.5 text-xs">
-                <div className="flex justify-between font-semibold text-[#1D1D1F]">
+              <div
+                key={wd.id}
+                className="p-3 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl space-y-1.5 text-xs"
+              >
+                <div className="flex justify-between font-semibold text-[var(--pf-ink)]">
                   <span>
                     {wd.promptTitle} · Draft #{wd.draftNumber} ({wd.wordCount} words)
                   </span>
-                  <span className="text-[#37003C]">
+                  <span className="text-[var(--pf-accent)]">
                     {wd.independentNoAiMode ? 'Independent Human Draft' : 'Assisted Draft'}
                   </span>
                 </div>
                 {wd.educatorRubricScore !== undefined ? (
-                  <p className="text-[#047857] font-medium">
+                  <p className="text-[var(--pf-success)] font-medium">
                     Educator Rubric: {wd.educatorRubricScore}% — {wd.educatorFeedback}
                   </p>
                 ) : isVerifiedEducator ? (
@@ -590,7 +608,7 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                         'Educator rubric feedback recorded.'
                       )
                     }
-                    className="px-2.5 py-1 bg-[#047857] text-white text-[11px] font-semibold rounded-lg cursor-pointer"
+                    className="px-2.5 py-1 bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-[11px] font-semibold rounded-lg cursor-pointer"
                   >
                     Record Educator Rubric (86%)
                   </button>
@@ -600,10 +618,10 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
           </div>
 
           {/* F10: Scientific Reasoning Lab */}
-          <div className="apple-card p-6 space-y-4">
-            <div className="flex items-center gap-2 text-[#37003C]">
+          <div className="pf-card p-6 space-y-4">
+            <div className="flex items-center gap-2 text-[var(--pf-accent)]">
               <FlaskConical className="w-4 h-4" />
-              <h3 className="text-sm font-bold text-[#1D1D1F]">F10 · Scientific Reasoning Laboratory</h3>
+              <h3 className="text-sm font-bold text-[var(--pf-ink)]">F10 · Scientific Reasoning Laboratory</h3>
             </div>
             <form
               onSubmit={(e) => {
@@ -632,18 +650,18 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                   value={sciTitle}
                   onChange={(e) => setSciTitle(e.target.value)}
                   placeholder="Experiment Title"
-                  className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={subtleFieldClass}
                 />
                 <input
                   value={sciDiscipline}
                   onChange={(e) => setSciDiscipline(e.target.value)}
                   placeholder="Subject"
-                  className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={subtleFieldClass}
                 />
                 <select
                   value={sciMode}
                   onChange={(e) => setSciMode(e.target.value as 'simulated' | 'physical_observation')}
-                  className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={subtleFieldClass}
                 >
                   <option value="simulated">Digital Simulated Trial</option>
                   <option value="physical_observation">Physical Lab Observation</option>
@@ -654,7 +672,7 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 value={sciHyp}
                 onChange={(e) => setSciHyp(e.target.value)}
                 placeholder="Testable hypothesis (If... then... because...)"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <div className="grid sm:grid-cols-2 gap-2">
                 <input
@@ -662,21 +680,21 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                   value={sciInd}
                   onChange={(e) => setSciInd(e.target.value)}
                   placeholder="Independent variable"
-                  className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={subtleFieldClass}
                 />
                 <input
                   required
                   value={sciDep}
                   onChange={(e) => setSciDep(e.target.value)}
                   placeholder="Dependent variable"
-                  className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={subtleFieldClass}
                 />
               </div>
               <input
                 value={sciControls}
                 onChange={(e) => setSciControls(e.target.value)}
                 placeholder="Control variables (comma separated)"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <textarea
                 required
@@ -684,30 +702,33 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 value={sciObs}
                 onChange={(e) => setSciObs(e.target.value)}
                 placeholder="Empirical observations & measurements"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <input
                 required
                 value={sciConc}
                 onChange={(e) => setSciConc(e.target.value)}
                 placeholder="Evidence-backed conclusion"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <button
                 type="submit"
                 disabled={busy}
-                className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
               >
                 Log Scientific Trial
               </button>
             </form>
             {(bundle?.scientificRuns || []).slice(0, 2).map((sr) => (
-              <div key={sr.id} className="p-3 bg-[#F5F5F7] rounded-xl text-xs">
-                <div className="flex justify-between font-semibold">
+              <div
+                key={sr.id}
+                className="p-3 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-xs"
+              >
+                <div className="flex justify-between font-semibold text-[var(--pf-ink)]">
                   <span>{sr.experimentTitle} ({sr.labMode === 'physical_observation' ? 'Physical Lab' : 'Simulated'})</span>
-                  <span className="font-mono text-[#047857]">{sr.reasoningScorePct}% methodology</span>
+                  <span className="font-mono text-[var(--pf-success)]">{sr.reasoningScorePct}% methodology</span>
                 </div>
-                <p className="text-[#6E6E73] mt-1">IV: {sr.independentVar} · DV: {sr.dependentVar}</p>
+                <p className="text-[var(--pf-muted)] mt-1">IV: {sr.independentVar} · DV: {sr.dependentVar}</p>
               </div>
             ))}
           </div>
@@ -718,16 +739,16 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
       {section === 'problems_pbl' && (
         <div className="space-y-6">
           {/* F21: Real-World Problem Database */}
-          <div className="apple-card p-6 space-y-4">
+          <div className="pf-card p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Compass className="w-4 h-4 text-[#37003C]" />
+              <h3 className="text-sm font-bold text-[var(--pf-ink)] flex items-center gap-2">
+                <Compass className="w-4 h-4 text-[var(--pf-accent)]" />
                 F21 · Real-World vs Fictional Classroom Problem Database
               </h3>
               <select
                 value={probFilter}
                 onChange={(e) => setProbFilter(e.target.value as 'all' | 'real_civic' | 'fictional_case')}
-                className="px-3 py-1.5 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className="px-3 py-1.5 text-xs bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
               >
                 <option value="all">All Problem Types</option>
                 <option value="real_civic">Verified Civic / Kenya Problems</option>
@@ -736,16 +757,16 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
             </div>
             <div className="grid md:grid-cols-3 gap-4">
               {problems.map((p) => (
-                <div key={p.id} className="p-4 bg-[#F5F5F7] rounded-2xl space-y-2 border border-black/[0.05]">
+                <div key={p.id} className="p-4 bg-[var(--pf-surface-subtle)] rounded-2xl space-y-2 border border-[var(--pf-border)]">
                   <div className="flex justify-between text-[11px] font-semibold">
-                    <span className={p.problemKind === 'real_civic' ? 'text-[#047857]' : 'text-[#37003C]'}>
+                    <span className={p.problemKind === 'real_civic' ? 'text-[var(--pf-success)]' : 'text-[var(--pf-accent)]'}>
                       {p.problemKind === 'real_civic' ? 'Real Civic Challenge' : 'Fictional Case'}
                     </span>
-                    <span className="text-[#6E6E73] capitalize">{p.difficulty}</span>
+                    <span className="text-[var(--pf-muted)] capitalize">{p.difficulty}</span>
                   </div>
-                  <h4 className="text-sm font-bold text-[#1D1D1F]">{p.title}</h4>
-                  <p className="text-xs text-[#6E6E73]">{p.summary}</p>
-                  <p className="text-[11px] text-[#6E6E73]">Source: {p.sourceReference} ({p.verifiedDate})</p>
+                  <h4 className="text-sm font-bold text-[var(--pf-ink)]">{p.title}</h4>
+                  <p className="text-xs text-[var(--pf-muted)]">{p.summary}</p>
+                  <p className="text-[11px] text-[var(--pf-muted)]">Source: {p.sourceReference} ({p.verifiedDate})</p>
                   <button
                     type="button"
                     onClick={() => {
@@ -753,7 +774,7 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                       setPblTitle(`${p.title} Solution`);
                       hapticSelection();
                     }}
-                    className="px-3 py-1.5 bg-[#37003C] text-white text-[11px] font-semibold rounded-lg cursor-pointer"
+                    className="px-3 py-1.5 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-[11px] font-semibold rounded-lg cursor-pointer transition-colors"
                   >
                     Use in PBL Studio
                   </button>
@@ -764,9 +785,9 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
 
           <div className="grid lg:grid-cols-2 gap-6">
             {/* F22: Project-Based Learning Studio */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-sm font-bold text-[#1D1D1F] flex items-center gap-2">
-                <Lightbulb className="w-4 h-4 text-[#37003C]" />
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-sm font-bold text-[var(--pf-ink)] flex items-center gap-2">
+                <Lightbulb className="w-4 h-4 text-[var(--pf-accent)]" />
                 F22 · Project-Based Learning (PBL) Studio → Skills Portfolio
               </h3>
               <form
@@ -792,25 +813,25 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                   value={pblTitle}
                   onChange={(e) => setPblTitle(e.target.value)}
                   placeholder="Project title"
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <input
                   value={pblSkills}
                   onChange={(e) => setPblSkills(e.target.value)}
                   placeholder="Targeted skills (comma separated)"
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <textarea
                   rows={2}
                   value={pblResearch}
                   onChange={(e) => setPblResearch(e.target.value)}
                   placeholder="Initial research findings & local constraints"
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                  className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
                 >
                   Start PBL Project
                 </button>
@@ -828,14 +849,14 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                   const nextIdx = Math.min(stages.length - 1, stages.indexOf(proj.currentStage) + 1);
                   const nextStage = stages[nextIdx];
                   return (
-                    <div key={proj.id} className="p-3.5 bg-[#F5F5F7] rounded-xl space-y-2 text-xs">
-                      <div className="flex justify-between font-bold text-[#1D1D1F]">
+                    <div key={proj.id} className="p-3.5 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl space-y-2 text-xs">
+                      <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                         <span>{proj.title}</span>
-                        <span className="uppercase text-[#37003C]">{proj.currentStage}</span>
+                        <span className="uppercase text-[var(--pf-accent)]">{proj.currentStage}</span>
                       </div>
-                      <p className="text-[#6E6E73]">Skills: {proj.skillsTargeted.join(', ')}</p>
+                      <p className="text-[var(--pf-muted)]">Skills: {proj.skillsTargeted.join(', ')}</p>
                       {proj.portfolioItemId ? (
-                        <p className="text-[#047857] font-semibold inline-flex items-center gap-1">
+                        <p className="text-[var(--pf-success)] font-semibold inline-flex items-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Published into Holistic Skills Portfolio
                         </p>
@@ -856,7 +877,7 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                                 : `Advanced project to ${nextStage} stage.`
                             )
                           }
-                          className="px-3 py-1.5 bg-[#047857] text-white text-[11px] font-semibold rounded-lg cursor-pointer"
+                          className="px-3 py-1.5 bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-[11px] font-semibold rounded-lg cursor-pointer"
                         >
                           {nextStage === 'published' ? 'Publish to Portfolio' : `Advance to ${nextStage}`}
                         </button>
@@ -868,8 +889,8 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
             </div>
 
             {/* F23: Private Innovation & Invention Workspace */}
-            <div className="apple-card p-6 space-y-4">
-              <h3 className="text-sm font-bold text-[#1D1D1F]">
+            <div className="pf-card p-6 space-y-4">
+              <h3 className="text-sm font-bold text-[var(--pf-ink)]">
                 F23 · Innovation &amp; Prototype Iteration Log (Student IP Protected)
               </h3>
               <form
@@ -898,44 +919,44 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                   value={invTitle}
                   onChange={(e) => setInvTitle(e.target.value)}
                   placeholder="Invention / Prototype Title"
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <input
                   required
                   value={invGoal}
                   onChange={(e) => setInvGoal(e.target.value)}
                   placeholder="Design goal / hypothesis"
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <input
                   required
                   value={invFailed}
                   onChange={(e) => setInvFailed(e.target.value)}
                   placeholder="What failed or changed in this iteration?"
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <input
                   required
                   value={invNext}
                   onChange={(e) => setInvNext(e.target.value)}
                   placeholder="Next engineering adjustment"
-                  className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`w-full ${subtleFieldClass}`}
                 />
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                  className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
                 >
                   Log Private Iteration
                 </button>
               </form>
               {(bundle?.innovationLogs || []).slice(0, 3).map((il) => (
-                <div key={il.id} className="p-3 bg-[#F5F5F7] rounded-xl text-xs space-y-1">
-                  <div className="flex justify-between font-semibold">
+                <div key={il.id} className="p-3 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-xs space-y-1">
+                  <div className="flex justify-between font-semibold text-[var(--pf-ink)]">
                     <span>{il.inventionTitle} · v{il.iterationNumber}</span>
-                    <span className="text-[#047857]">Private IP Record</span>
+                    <span className="text-[var(--pf-success)]">Private IP Record</span>
                   </div>
-                  <p className="text-[#6E6E73]">Changed: {il.whatFailedOrChanged} → Next: {il.nextDesignAdjustment}</p>
+                  <p className="text-[var(--pf-muted)]">Changed: {il.whatFailedOrChanged} → Next: {il.nextDesignAdjustment}</p>
                 </div>
               ))}
             </div>
@@ -947,9 +968,9 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
       {section === 'sims_finance' && (
         <div className="grid lg:grid-cols-3 gap-6">
           {/* F24: Digital Simulations */}
-          <div className="apple-card p-6 space-y-4">
-            <h3 className="text-sm font-bold text-[#1D1D1F] flex items-center gap-2">
-              <Beaker className="w-4 h-4 text-[#37003C]" />
+          <div className="pf-card p-6 space-y-4">
+            <h3 className="text-sm font-bold text-[var(--pf-ink)] flex items-center gap-2">
+              <Beaker className="w-4 h-4 text-[var(--pf-accent)]" />
               F24 · Digital STEM &amp; Economics Simulator
             </h3>
             <form
@@ -973,7 +994,7 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
               <select
                 value={simType}
                 onChange={(e) => setSimType(e.target.value as typeof simType)}
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               >
                 <option value="projectile_motion">Projectile Kinematics (Velocity m/s &amp; Angle °)</option>
                 <option value="population_ecology">Logistic Population Ecology (Init N₀ &amp; K/10)</option>
@@ -985,13 +1006,13 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                   type="number"
                   value={simParamA}
                   onChange={(e) => setSimParamA(e.target.value)}
-                  className="px-3 py-2 text-xs font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`${subtleFieldClass} font-mono`}
                 />
                 <input
                   type="number"
                   value={simParamB}
                   onChange={(e) => setSimParamB(e.target.value)}
-                  className="px-3 py-2 text-xs font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={`${subtleFieldClass} font-mono`}
                 />
               </div>
               <textarea
@@ -1000,28 +1021,28 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 value={simInterp}
                 onChange={(e) => setSimInterp(e.target.value)}
                 placeholder="Predict & interpret how changing the variable affects the output"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <button
                 type="submit"
                 disabled={busy}
-                className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
               >
                 Run Simulation
               </button>
             </form>
             {(bundle?.simulations || []).slice(0, 2).map((sim) => (
-              <div key={sim.id} className="p-3 bg-[#F5F5F7] rounded-xl text-xs space-y-1">
-                <p className="font-semibold capitalize">{sim.simType.replace(/_/g, ' ')}</p>
-                <p className="font-mono text-[#047857] text-[11px]">{JSON.stringify(sim.outputsJson)}</p>
+              <div key={sim.id} className="p-3 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-xs space-y-1">
+                <p className="font-semibold capitalize text-[var(--pf-ink)]">{sim.simType.replace(/_/g, ' ')}</p>
+                <p className="font-mono text-[var(--pf-success)] text-[11px]">{JSON.stringify(sim.outputsJson)}</p>
               </div>
             ))}
           </div>
 
           {/* F25: Entrepreneurship Lab */}
-          <div className="apple-card p-6 space-y-4">
-            <h3 className="text-sm font-bold text-[#1D1D1F] flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-[#37003C]" />
+          <div className="pf-card p-6 space-y-4">
+            <h3 className="text-sm font-bold text-[var(--pf-ink)] flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-[var(--pf-accent)]" />
               F25 · Entrepreneurship Venture Canvas (KES)
             </h3>
             <form
@@ -1049,52 +1070,52 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 value={venName}
                 onChange={(e) => setVenName(e.target.value)}
                 placeholder="Venture Name"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <input
                 required
                 value={venProblem}
                 onChange={(e) => setVenProblem(e.target.value)}
                 placeholder="Customer problem solved"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <input
                 required
                 value={venValue}
                 onChange={(e) => setVenValue(e.target.value)}
                 placeholder="Value proposition"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <label className="text-[#6E6E73]">
+                <label className="text-[var(--pf-muted)]">
                   Price (KES)
-                  <input type="number" value={venPrice} onChange={(e) => setVenPrice(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-lg" />
+                  <input type="number" value={venPrice} onChange={(e) => setVenPrice(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg" />
                 </label>
-                <label className="text-[#6E6E73]">
+                <label className="text-[var(--pf-muted)]">
                   Unit Cost (KES)
-                  <input type="number" value={venCost} onChange={(e) => setVenCost(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-lg" />
+                  <input type="number" value={venCost} onChange={(e) => setVenCost(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg" />
                 </label>
-                <label className="text-[#6E6E73]">
+                <label className="text-[var(--pf-muted)]">
                   Fixed Cost/mo
-                  <input type="number" value={venFixed} onChange={(e) => setVenFixed(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-lg" />
+                  <input type="number" value={venFixed} onChange={(e) => setVenFixed(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg" />
                 </label>
-                <label className="text-[#6E6E73]">
+                <label className="text-[var(--pf-muted)]">
                   Units/mo
-                  <input type="number" value={venUnits} onChange={(e) => setVenUnits(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-lg" />
+                  <input type="number" value={venUnits} onChange={(e) => setVenUnits(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg" />
                 </label>
               </div>
               <button
                 type="submit"
                 disabled={busy}
-                className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
               >
                 Calculate Break-Even
               </button>
             </form>
             {(bundle?.entrepreneurshipPlans || []).slice(0, 2).map((ep) => (
-              <div key={ep.id} className="p-3 bg-[#F5F5F7] rounded-xl text-xs space-y-1">
-                <p className="font-bold">{ep.ventureName}</p>
-                <p className="font-mono">
+              <div key={ep.id} className="p-3 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-xs space-y-1">
+                <p className="font-bold text-[var(--pf-ink)]">{ep.ventureName}</p>
+                <p className="font-mono text-[var(--pf-muted)]">
                   Break-even: {ep.breakEvenUnits < 0 ? 'Negative margin' : `${ep.breakEvenUnits} units`} · Monthly Net: KES {ep.projectedMonthlyNetKes.toLocaleString()}
                 </p>
               </div>
@@ -1102,8 +1123,8 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
           </div>
 
           {/* F26: Financial Literacy Simulator */}
-          <div className="apple-card p-6 space-y-4">
-            <h3 className="text-sm font-bold text-[#1D1D1F]">
+          <div className="pf-card p-6 space-y-4">
+            <h3 className="text-sm font-bold text-[var(--pf-ink)]">
               F26 · KES &amp; Mobile Money Financial Simulator
             </h3>
             <form
@@ -1131,35 +1152,35 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 value={finName}
                 onChange={(e) => setFinName(e.target.value)}
                 placeholder="Scenario Name"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <label className="text-[#6E6E73]">Income (KES)<input type="number" value={finIncome} onChange={(e) => setFinIncome(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-lg" /></label>
-                <label className="text-[#6E6E73]">Needs (KES)<input type="number" value={finNeeds} onChange={(e) => setFinNeeds(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-lg" /></label>
-                <label className="text-[#6E6E73]">Wants (KES)<input type="number" value={finWants} onChange={(e) => setFinWants(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-lg" /></label>
-                <label className="text-[#6E6E73]">Savings (KES)<input type="number" value={finSavings} onChange={(e) => setFinSavings(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-lg" /></label>
-                <label className="text-[#6E6E73]">Mobile Fee %<input type="number" step="0.1" value={finFee} onChange={(e) => setFinFee(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-lg" /></label>
-                <label className="text-[#6E6E73]">Interest % p.a.<input type="number" step="0.1" value={finInterest} onChange={(e) => setFinInterest(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-lg" /></label>
+                <label className="text-[var(--pf-muted)]">Income (KES)<input type="number" value={finIncome} onChange={(e) => setFinIncome(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg" /></label>
+                <label className="text-[var(--pf-muted)]">Needs (KES)<input type="number" value={finNeeds} onChange={(e) => setFinNeeds(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg" /></label>
+                <label className="text-[var(--pf-muted)]">Wants (KES)<input type="number" value={finWants} onChange={(e) => setFinWants(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg" /></label>
+                <label className="text-[var(--pf-muted)]">Savings (KES)<input type="number" value={finSavings} onChange={(e) => setFinSavings(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg" /></label>
+                <label className="text-[var(--pf-muted)]">Mobile Fee %<input type="number" step="0.1" value={finFee} onChange={(e) => setFinFee(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg" /></label>
+                <label className="text-[var(--pf-muted)]">Interest % p.a.<input type="number" step="0.1" value={finInterest} onChange={(e) => setFinInterest(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg" /></label>
               </div>
-              <label className="block text-xs text-[#6E6E73]">
+              <label className="block text-xs text-[var(--pf-muted)]">
                 Months Horizon
-                <input type="number" value={finMonths} onChange={(e) => setFinMonths(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[#1D1D1F] bg-[#F5F5F7] border border-black/[0.08] rounded-lg" />
+                <input type="number" value={finMonths} onChange={(e) => setFinMonths(e.target.value)} className="w-full px-2.5 py-1.5 mt-0.5 font-mono text-[var(--pf-ink)] placeholder:text-[var(--pf-muted)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-lg" />
               </label>
               <button
                 type="submit"
                 disabled={busy}
-                className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
               >
                 Simulate KES Horizon
               </button>
             </form>
             {(bundle?.financialRuns || []).slice(0, 2).map((fr) => (
-              <div key={fr.id} className="p-3 bg-[#F5F5F7] rounded-xl text-xs space-y-1">
-                <div className="flex justify-between font-bold">
+              <div key={fr.id} className="p-3 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-xs space-y-1">
+                <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                   <span>{fr.scenarioName}</span>
-                  <span className="font-mono text-[#047857]">KES {fr.projectedBalanceKes.toLocaleString()}</span>
+                  <span className="font-mono text-[var(--pf-success)]">KES {fr.projectedBalanceKes.toLocaleString()}</span>
                 </div>
-                <p className="text-[#6E6E73]">{fr.healthNote}</p>
+                <p className="text-[var(--pf-muted)]">{fr.healthNote}</p>
               </div>
             ))}
           </div>
@@ -1170,8 +1191,8 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
       {section === 'research_practical' && (
         <div className="grid lg:grid-cols-2 gap-6">
           {/* F27: Research Skills Lab */}
-          <div className="apple-card p-6 space-y-4">
-            <h3 className="text-sm font-bold text-[#1D1D1F]">F27 · Research Skills &amp; Source Credibility Lab</h3>
+          <div className="pf-card p-6 space-y-4">
+            <h3 className="text-sm font-bold text-[var(--pf-ink)]">F27 · Research Skills &amp; Source Credibility Lab</h3>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1196,12 +1217,12 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 value={resQuestion}
                 onChange={(e) => setResQuestion(e.target.value)}
                 placeholder="Research Question"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <select
                 value={resMethod}
                 onChange={(e) => setResMethod(e.target.value as typeof resMethod)}
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               >
                 <option value="literature_review">Literature Review</option>
                 <option value="survey">Structured Survey</option>
@@ -1214,31 +1235,35 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 value={resSummary}
                 onChange={(e) => setResSummary(e.target.value)}
                 placeholder="Methodology & sampling controls"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <div className="grid grid-cols-2 gap-2">
                 <input
                   value={resSrcTitle}
                   onChange={(e) => setResSrcTitle(e.target.value)}
                   placeholder="Initial source title"
-                  className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={subtleFieldClass}
                 />
                 <input
                   value={resSrcRef}
                   onChange={(e) => setResSrcRef(e.target.value)}
                   placeholder="URL or DOI (e.g., https://...)"
-                  className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                  className={subtleFieldClass}
                 />
               </div>
-              <button type="submit" disabled={busy} className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer">
+              <button
+                type="submit"
+                disabled={busy}
+                className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
+              >
                 Create Research Study
               </button>
             </form>
             {(bundle?.researchProjects || []).map((rp) => (
-              <div key={rp.id} className="p-3 bg-[#F5F5F7] rounded-xl text-xs space-y-1.5">
-                <p className="font-bold">{rp.researchQuestion}</p>
+              <div key={rp.id} className="p-3 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-xs space-y-1.5">
+                <p className="font-bold text-[var(--pf-ink)]">{rp.researchQuestion}</p>
                 {rp.sources.map((s, idx) => (
-                  <p key={idx} className="text-[#6E6E73]">
+                  <p key={idx} className="text-[var(--pf-muted)]">
                     [{s.credibilityScore}/100] {s.title} — {s.verifiedNote}
                   </p>
                 ))}
@@ -1254,7 +1279,7 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                       'Institutional reference source verified & added.'
                     )
                   }
-                  className="text-[11px] font-semibold text-[#37003C] underline cursor-pointer"
+                  className="text-[11px] font-semibold text-[var(--pf-accent)] underline cursor-pointer"
                 >
                   + Quick-Attach Verified Institutional Source
                 </button>
@@ -1263,9 +1288,9 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
           </div>
 
           {/* F28: Community Research & Fieldwork (Safeguarding Dual Approval) */}
-          <div className="apple-card p-6 space-y-4">
-            <h3 className="text-sm font-bold text-[#1D1D1F] flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#047857]" />
+          <div className="pf-card p-6 space-y-4">
+            <h3 className="text-sm font-bold text-[var(--pf-ink)] flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[var(--pf-success)]" />
               F28 · Community Research &amp; Safeguarding-Gated Fieldwork
             </h3>
             <form
@@ -1293,14 +1318,14 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 value={fwTitle}
                 onChange={(e) => setFwTitle(e.target.value)}
                 placeholder="Community Observation Title"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <input
                 required
                 value={fwLocation}
                 onChange={(e) => setFwLocation(e.target.value)}
                 placeholder="Safe observation location context"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <textarea
                 required
@@ -1308,34 +1333,38 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 value={fwObs}
                 onChange={(e) => setFwObs(e.target.value)}
                 placeholder="Objective observation notes (no peer personal data)"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
               <input
                 required
                 value={fwSafety}
                 onChange={(e) => setFwSafety(e.target.value)}
                 placeholder="Adult supervision & safeguarding safety plan"
-                className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl"
+                className={`w-full ${subtleFieldClass}`}
               />
-              <button type="submit" disabled={busy} className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer">
+              <button
+                type="submit"
+                disabled={busy}
+                className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
+              >
                 Submit Fieldwork Log
               </button>
             </form>
             {(bundle?.fieldworkEntries || []).map((fw) => (
-              <div key={fw.id} className="p-3 bg-[#F5F5F7] rounded-xl text-xs space-y-1.5">
-                <p className="font-bold">{fw.title} ({fw.locationContext})</p>
+              <div key={fw.id} className="p-3 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-xs space-y-1.5">
+                <p className="font-bold text-[var(--pf-ink)]">{fw.title} ({fw.locationContext})</p>
                 <div className="flex flex-wrap gap-2 items-center">
-                  <span className={fw.guardianApproved ? 'text-[#047857] font-semibold' : 'text-[#B45309]'}>
+                  <span className={fw.guardianApproved ? 'text-[var(--pf-success)] font-semibold' : 'text-[var(--pf-warning)]'}>
                     Guardian: {fw.guardianApproved ? 'Approved' : 'Pending'}
                   </span>
-                  <span className={fw.educatorApproved ? 'text-[#047857] font-semibold' : 'text-[#B45309]'}>
+                  <span className={fw.educatorApproved ? 'text-[var(--pf-success)] font-semibold' : 'text-[var(--pf-warning)]'}>
                     Educator: {fw.educatorApproved ? 'Approved' : 'Pending'}
                   </span>
                   {isGuardian && !fw.guardianApproved && (
                     <button
                       type="button"
                       onClick={() => void runAction(() => approveCommunityFieldwork(student.id, fw.id, 'guardian'), 'Guardian fieldwork sign-off recorded.')}
-                      className="px-2 py-1 bg-[#047857] text-white text-[11px] rounded-lg cursor-pointer"
+                      className="px-2 py-1 bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-[11px] rounded-lg cursor-pointer"
                     >
                       Approve (Guardian)
                     </button>
@@ -1344,7 +1373,7 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => void runAction(() => approveCommunityFieldwork(student.id, fw.id, 'educator'), 'Educator fieldwork sign-off recorded.')}
-                      className="px-2 py-1 bg-[#37003C] text-white text-[11px] rounded-lg cursor-pointer"
+                      className="px-2 py-1 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-[11px] rounded-lg cursor-pointer transition-colors"
                     >
                       Approve (Educator)
                     </button>
@@ -1355,8 +1384,8 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
           </div>
 
           {/* F29: Practical Skills Assessment Centre */}
-          <div className="apple-card p-6 space-y-4">
-            <h3 className="text-sm font-bold text-[#1D1D1F]">F29 · Criterion-Based Practical Assessment Centre</h3>
+          <div className="pf-card p-6 space-y-4">
+            <h3 className="text-sm font-bold text-[var(--pf-ink)]">F29 · Criterion-Based Practical Assessment Centre</h3>
             {isVerifiedEducator ? (
               <form
                 onSubmit={(e) => {
@@ -1382,37 +1411,37 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                 className="space-y-2.5"
               >
                 <div className="grid sm:grid-cols-2 gap-2">
-                  <input value={pracSkill} onChange={(e) => setPracSkill(e.target.value)} placeholder="Practical Skill" className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl" />
-                  <input required value={pracTask} onChange={(e) => setPracTask(e.target.value)} placeholder="Observed Practical Task" className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl" />
+                  <input value={pracSkill} onChange={(e) => setPracSkill(e.target.value)} placeholder="Practical Skill" className={subtleFieldClass} />
+                  <input required value={pracTask} onChange={(e) => setPracTask(e.target.value)} placeholder="Observed Practical Task" className={subtleFieldClass} />
                 </div>
                 <div className="flex gap-2">
-                  <input type="number" min={0} max={100} value={pracScore} onChange={(e) => setPracScore(e.target.value)} className="w-24 px-3 py-2 text-xs font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl" />
-                  <input value={pracNotes} onChange={(e) => setPracNotes(e.target.value)} placeholder="Assessor feedback" className="flex-1 px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl" />
-                  <button type="submit" disabled={busy} className="px-3 py-2 bg-[#047857] text-white text-xs font-semibold rounded-xl cursor-pointer">
+                  <input type="number" min={0} max={100} value={pracScore} onChange={(e) => setPracScore(e.target.value)} className={`w-24 ${subtleFieldClass} font-mono`} />
+                  <input value={pracNotes} onChange={(e) => setPracNotes(e.target.value)} placeholder="Assessor feedback" className={`flex-1 ${subtleFieldClass}`} />
+                  <button type="submit" disabled={busy} className="px-3 py-2 bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-xs font-semibold rounded-xl cursor-pointer">
                     Record Rubric
                   </button>
                 </div>
               </form>
             ) : (
-              <p className="text-xs text-[#6E6E73]">
+              <p className="text-xs text-[var(--pf-muted)]">
                 Verified teachers and institutional assessors score hands-on practical demonstrations here using multi-criterion rubrics.
               </p>
             )}
             {(bundle?.practicalAssessments || []).map((pa) => (
-              <div key={pa.id} className="p-3 bg-[#F5F5F7] rounded-xl text-xs space-y-1">
-                <div className="flex justify-between font-bold">
+              <div key={pa.id} className="p-3 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-xs space-y-1">
+                <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                   <span>{pa.skillName} · {pa.taskTitle}</span>
-                  <span className="font-mono text-[#047857]">{pa.totalPct}%</span>
+                  <span className="font-mono text-[var(--pf-success)]">{pa.totalPct}%</span>
                 </div>
-                <p className="text-[#6E6E73]">Verified Assessor: {pa.assessorName}</p>
+                <p className="text-[var(--pf-muted)]">Verified Assessor: {pa.assessorName}</p>
               </div>
             ))}
           </div>
 
           {/* F30: Work Exposure & Career Shadowing */}
-          <div className="apple-card p-6 space-y-4">
-            <h3 className="text-sm font-bold text-[#1D1D1F] flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-[#37003C]" />
+          <div className="pf-card p-6 space-y-4">
+            <h3 className="text-sm font-bold text-[var(--pf-ink)] flex items-center gap-2">
+              <Briefcase className="w-4 h-4 text-[var(--pf-accent)]" />
               F30 · Work Experience &amp; Career Exposure Tracker
             </h3>
             <form
@@ -1438,28 +1467,32 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
               className="space-y-2.5"
             >
               <div className="grid sm:grid-cols-2 gap-2">
-                <input required value={weOrg} onChange={(e) => setWeOrg(e.target.value)} placeholder="Organization / Workplace" className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl" />
-                <input required value={weRole} onChange={(e) => setWeRole(e.target.value)} placeholder="Role shadowed / observed" className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl" />
+                <input required value={weOrg} onChange={(e) => setWeOrg(e.target.value)} placeholder="Organization / Workplace" className={subtleFieldClass} />
+                <input required value={weRole} onChange={(e) => setWeRole(e.target.value)} placeholder="Role shadowed / observed" className={subtleFieldClass} />
               </div>
               <div className="grid sm:grid-cols-2 gap-2">
-                <select value={weType} onChange={(e) => setWeType(e.target.value as typeof weType)} className="px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl">
+                <select value={weType} onChange={(e) => setWeType(e.target.value as typeof weType)} className={subtleFieldClass}>
                   <option value="job_shadow">Job Shadowing</option>
                   <option value="industry_visit">Industry / Lab Visit</option>
                   <option value="career_talk">Practitioner Career Talk</option>
                   <option value="internship">Holiday Internship</option>
                 </select>
-                <input type="number" step="0.5" value={weHours} onChange={(e) => setWeHours(e.target.value)} placeholder="Hours" className="px-3 py-2 text-xs font-mono bg-[#F5F5F7] border border-black/[0.08] rounded-xl" />
+                <input type="number" step="0.5" value={weHours} onChange={(e) => setWeHours(e.target.value)} placeholder="Hours" className={`${subtleFieldClass} font-mono`} />
               </div>
-              <textarea required rows={2} value={weNotes} onChange={(e) => setWeNotes(e.target.value)} placeholder="Key skills observed & personal career takeaway" className="w-full px-3 py-2 text-xs bg-[#F5F5F7] border border-black/[0.08] rounded-xl" />
-              <button type="submit" disabled={busy} className="px-4 py-2 bg-[#37003C] text-white text-xs font-semibold rounded-xl cursor-pointer">
+              <textarea required rows={2} value={weNotes} onChange={(e) => setWeNotes(e.target.value)} placeholder="Key skills observed & personal career takeaway" className={`w-full ${subtleFieldClass}`} />
+              <button
+                type="submit"
+                disabled={busy}
+                className="px-4 py-2 bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl cursor-pointer transition-colors"
+              >
                 Log Work Exposure
               </button>
             </form>
             {(bundle?.workExposureLogs || []).map((we) => (
-              <div key={we.id} className="p-3 bg-[#F5F5F7] rounded-xl text-xs space-y-1">
-                <div className="flex justify-between font-bold">
+              <div key={we.id} className="p-3 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl text-xs space-y-1">
+                <div className="flex justify-between font-bold text-[var(--pf-ink)]">
                   <span>{we.roleShadowed} · {we.organizationName} ({we.hoursLogged}h)</span>
-                  <span className={we.verifiedByEducator ? 'text-[#047857]' : 'text-[#B45309]'}>
+                  <span className={we.verifiedByEducator ? 'text-[var(--pf-success)]' : 'text-[var(--pf-warning)]'}>
                     {we.verifiedByEducator ? 'Verified' : 'Self-Logged'}
                   </span>
                 </div>
@@ -1467,7 +1500,7 @@ export const PracticeStudioPanel: React.FC<PracticeStudioPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => void runAction(() => verifyWorkExposure(student.id, we.id), 'Work exposure verified.')}
-                    className="px-2.5 py-1 bg-[#047857] text-white text-[11px] rounded-lg cursor-pointer"
+                    className="px-2.5 py-1 bg-[var(--pf-success)] text-white dark:text-[#0F1117] text-[11px] rounded-lg cursor-pointer"
                   >
                     Verify Exposure Log
                   </button>

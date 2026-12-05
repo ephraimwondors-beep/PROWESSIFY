@@ -3,83 +3,142 @@
 
 @layer base {
   :root {
-    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --pl-plum: #37003C;
-    --pl-plum-deep: #240028;
-    --pl-mint: #00FF85;
-    --pl-emerald: #047857;
-    --pl-crimson: #E90052;
-    --apple-canvas: #F5F5F7;
-    --apple-surface: #FFFFFF;
-    --apple-ink: #1D1D1F;
-    --apple-muted: #6E6E73;
+    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Geist", "Segoe UI", system-ui, sans-serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Geist", "Segoe UI", system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+    /* Calm Editorial Light Palette — Warm Stone + Deep Slate + Oxford Indigo */
+    --pf-canvas: #F6F5F1;
+    --pf-surface: #FFFFFF;
+    --pf-surface-subtle: #EFEDE7;
+    --pf-ink: #16181D;
+    --pf-muted: #5C626E;
+    --pf-border: rgba(22, 24, 29, 0.08);
+    --pf-border-strong: rgba(22, 24, 29, 0.16);
+
+    --pf-accent: #3730A3;
+    --pf-accent-hover: #312E81;
+    --pf-accent-ink: #FFFFFF;
+    --pf-accent-soft: rgba(55, 48, 163, 0.09);
+
+    --pf-success: #047857;
+    --pf-success-soft: rgba(4, 120, 87, 0.1);
+    --pf-warning: #B45309;
+    --pf-warning-soft: rgba(180, 83, 9, 0.11);
+    --pf-danger: #BE123C;
+    --pf-danger-soft: rgba(190, 18, 60, 0.1);
+
+    /* Legacy variable aliases during incremental sweep */
+    --pl-plum: var(--pf-accent);
+    --pl-plum-deep: #1E1B4B;
+    --pl-mint: #10B981;
+    --pl-emerald: var(--pf-success);
+    --pl-crimson: var(--pf-danger);
+    --apple-canvas: var(--pf-canvas);
+    --apple-surface: var(--pf-surface);
+    --apple-ink: var(--pf-ink);
+    --apple-muted: var(--pf-muted);
   }
 
   html.dark {
-    --apple-canvas: #0D0914;
-    --apple-surface: #181024;
-    --apple-ink: #F5F3F8;
-    --apple-muted: #A9A2B8;
+    --pf-canvas: #0F1117;
+    --pf-surface: #171A23;
+    --pf-surface-subtle: #1F2430;
+    --pf-ink: #F3F4F6;
+    --pf-muted: #9CA3AF;
+    --pf-border: rgba(255, 255, 255, 0.09);
+    --pf-border-strong: rgba(255, 255, 255, 0.18);
+
+    --pf-accent: #818CF8;
+    --pf-accent-hover: #A5B4FC;
+    --pf-accent-ink: #0F1117;
+    --pf-accent-soft: rgba(129, 140, 248, 0.14);
+
+    --pf-success: #34D399;
+    --pf-success-soft: rgba(52, 211, 153, 0.14);
+    --pf-warning: #FBBF24;
+    --pf-warning-soft: rgba(251, 191, 36, 0.14);
+    --pf-danger: #FB7185;
+    --pf-danger-soft: rgba(251, 113, 133, 0.14);
+
+    --apple-canvas: var(--pf-canvas);
+    --apple-surface: var(--pf-surface);
+    --apple-ink: var(--pf-ink);
+    --apple-muted: var(--pf-muted);
   }
 
   html {
-    background-color: var(--apple-canvas);
+    background-color: var(--pf-canvas);
+    color: var(--pf-ink);
+    font-size: calc(16px * var(--prowessify-font-scale, 1));
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--apple-canvas);
-    color: var(--apple-ink);
+    background-color: var(--pf-canvas);
+    color: var(--pf-ink);
+    line-height: 1.55;
     overscroll-behavior-y: contain;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.022em;
     text-wrap: balance;
   }
 
   .font-mono, .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  *:focus-visible {
+    outline: 2px solid var(--pf-accent);
+    outline-offset: 2px;
+  }
 }
 
-/* Apple + Premier League Surface Primitives */
+/* Unified Surface Primitives */
+.pf-card,
 .apple-card {
-  background-color: var(--apple-surface);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  background-color: var(--pf-surface);
+  border: 1px solid var(--pf-border);
   border-radius: 1.25rem;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 1px 2px rgba(15, 17, 23, 0.04);
 }
 
+html.dark .pf-card,
 html.dark .apple-card {
-  border-color: rgba(255, 255, 255, 0.09);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
+  border-color: var(--pf-border);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.32);
 }
 
+.pf-hero-surface,
 .pl-hero-surface {
-  background: linear-gradient(135deg, #37003C 0%, #240028 65%, #19001C 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #1E1B4B 0%, #27245E 58%, #312E81 100%);
+  color: #FFFFFF;
   border-radius: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+.pf-glass,
 .apple-glass {
-  background-color: rgba(255, 255, 255, 0.84);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  background-color: rgba(246, 245, 241, 0.86);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
 }
 
+html.dark .pf-glass,
 html.dark .apple-glass {
-  background-color: rgba(20, 14, 30, 0.86);
+  background-color: rgba(15, 17, 23, 0.86);
 }
 
 .apple-glass-plum {
-  background-color: rgba(55, 0, 60, 0.92);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  background-color: rgba(30, 27, 75, 0.94);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
 }
 
 .ease-apple {
@@ -92,22 +151,25 @@ html.dark .apple-glass {
 
 /* Accessibility & Inclusivity Modes */
 .a11y-high-contrast {
-  background-color: #ffffff !important;
+  --pf-canvas: #FFFFFF;
+  --pf-surface: #FFFFFF;
+  --pf-surface-subtle: #F3F4F6;
+  --pf-ink: #020617;
+  --pf-muted: #1E293B;
+  --pf-border: #0F172A;
+  --pf-border-strong: #020617;
+  background-color: #FFFFFF !important;
   color: #020617 !important;
 }
 
 .a11y-high-contrast * {
-  border-color: #0f172a !important;
+  border-color: #0F172A !important;
 }
 
 .a11y-dyslexia {
   letter-spacing: 0.035em;
   word-spacing: 0.1em;
   line-height: 1.75;
-}
-
-html {
-  font-size: calc(16px * var(--prowessify-font-scale, 1));
 }
 
 html[data-reduced-motion="true"] *,
@@ -119,11 +181,12 @@ html[data-reduced-motion="true"] *::after {
   scroll-behavior: auto !important;
 }
 
+html[data-low-bandwidth="true"] .pf-glass,
 html[data-low-bandwidth="true"] .apple-glass,
 html[data-low-bandwidth="true"] .apple-glass-plum {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background-color: #ffffff !important;
+  background-color: var(--pf-surface) !important;
 }
 
 html[data-low-bandwidth="true"] img {
@@ -139,11 +202,18 @@ html[data-low-bandwidth="true"] img {
   }
   body.printing-transcript .transcript-modal-backdrop {
     position: static !important;
-    background: #ffffff !important;
+    background: #FFFFFF !important;
     padding: 0 !important;
     overflow: visible !important;
   }
   body.printing-transcript .transcript-sheet {
+    background: #FFFFFF !important;
+    color: #16181D !important;
+    --pf-surface: #FFFFFF;
+    --pf-surface-subtle: #F3F4F6;
+    --pf-ink: #16181D;
+    --pf-muted: #5C626E;
+    --pf-border: rgba(22, 24, 29, 0.12);
     box-shadow: none !important;
     border: none !important;
     max-width: 100% !important;
@@ -151,6 +221,6 @@ html[data-low-bandwidth="true"] img {
     overflow: visible !important;
   }
   body {
-    background: #ffffff !important;
+    background: #FFFFFF !important;
   }
 }

@@ -137,13 +137,15 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="pl-hero-surface p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="pf-hero-surface p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#00FF85]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
             Curriculum Playbook &amp; Offline Vault
           </p>
-          <h2 className="text-2xl font-bold text-white mt-1">Educational Resource Library</h2>
-          <p className="text-sm text-white/75 mt-1 max-w-2xl">
+          <h2 className="text-2xl font-semibold text-white mt-1">
+            Educational Resource Library
+          </h2>
+          <p className="text-sm text-white/80 mt-1 max-w-2xl">
             Curriculum-aligned notes, past papers, practice sets, and offline study packs across CBC, 8-4-4, IGCSE, and IB.
           </p>
         </div>
@@ -155,7 +157,7 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
               hapticSelection();
               setShowAddForm((v) => !v);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] bg-[#00FF85] text-[#240028] text-xs font-bold rounded-xl hover:bg-[#34ffa0] transition-colors cursor-pointer self-start whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] bg-white text-[#1E1B4B] text-xs font-semibold rounded-xl hover:bg-white/90 transition-colors cursor-pointer self-start whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
             {showAddForm ? 'Close Form' : 'Publish Resource'}
@@ -165,10 +167,10 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
 
       {formNotice && (
         <div
-          className={`p-4 rounded-2xl text-sm flex items-center justify-between gap-3 ${
+          className={`p-4 rounded-2xl text-sm flex items-center justify-between gap-3 border ${
             formNotice.type === 'error'
-              ? 'bg-[#E90052]/10 border border-[#E90052]/25 text-[#A6003A]'
-              : 'bg-[#047857]/10 border border-[#047857]/25 text-[#047857]'
+              ? 'bg-[var(--pf-danger-soft)] border-[var(--pf-danger)]/25 text-[var(--pf-danger)]'
+              : 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/25 text-[var(--pf-success)]'
           }`}
         >
           <span>{formNotice.message}</span>
@@ -183,46 +185,46 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
       )}
 
       {showAddForm && (
-        <form onSubmit={handleCreateResource} className="apple-card p-6 space-y-4">
-          <h3 className="text-sm font-bold text-[#1D1D1F]">Add Curriculum Resource</h3>
+        <form onSubmit={handleCreateResource} className="pf-card p-6 space-y-4">
+          <h3 className="text-sm font-semibold text-[var(--pf-ink)]">Add Curriculum Resource</h3>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6E6E73] mb-1">Title</label>
+              <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1">Title</label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., CBC Grade 10 Algebra Problem Set"
-                className="w-full px-3.5 py-2.5 text-sm border border-black/[0.12] rounded-xl bg-white"
+                className="w-full px-3.5 py-2.5 text-sm border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6E6E73] mb-1">Subject</label>
+              <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1">Subject</label>
               <input
                 type="text"
                 required
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-black/[0.12] rounded-xl bg-white"
+                className="w-full px-3.5 py-2.5 text-sm border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6E6E73] mb-1">Grade Band</label>
+              <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1">Grade Band</label>
               <input
                 type="text"
                 required
                 value={gradeBand}
                 onChange={(e) => setGradeBand(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-black/[0.12] rounded-xl bg-white"
+                className="w-full px-3.5 py-2.5 text-sm border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6E6E73] mb-1">Curriculum</label>
+              <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1">Curriculum</label>
               <select
                 value={curriculum}
                 onChange={(e) => setCurriculum(e.target.value as LearningResource['curriculum'])}
-                className="w-full px-3.5 py-2.5 text-sm border border-black/[0.12] rounded-xl bg-white"
+                className="w-full px-3.5 py-2.5 text-sm border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)]"
               >
                 <option value="CBC">CBC</option>
                 <option value="8-4-4">8-4-4</option>
@@ -232,11 +234,11 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6E6E73] mb-1">Resource Type</label>
+              <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1">Resource Type</label>
               <select
                 value={resourceType}
                 onChange={(e) => setResourceType(e.target.value as LearningResource['resourceType'])}
-                className="w-full px-3.5 py-2.5 text-sm border border-black/[0.12] rounded-xl bg-white"
+                className="w-full px-3.5 py-2.5 text-sm border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)]"
               >
                 <option value="Study Notes">Study Notes</option>
                 <option value="Past Paper">Past Paper</option>
@@ -246,18 +248,18 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
               </select>
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6E6E73] mb-1">Short Summary</label>
+              <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1">Short Summary</label>
               <input
                 type="text"
                 required
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-black/[0.12] rounded-xl bg-white"
+                className="w-full px-3.5 py-2.5 text-sm border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)]"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#6E6E73] mb-1">
+            <label className="block text-xs font-medium text-[var(--pf-muted)] mb-1">
               Study Notes / Revision Content
             </label>
             <textarea
@@ -265,14 +267,14 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
               rows={4}
               value={contentMarkdown}
               onChange={(e) => setContentMarkdown(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm border border-black/[0.12] rounded-xl bg-white"
+              className="w-full px-3.5 py-2.5 text-sm border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)]"
             />
           </div>
           <div className="flex justify-end">
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2.5 min-h-[44px] bg-[#37003C] text-white text-xs font-semibold rounded-xl hover:bg-[#240028] disabled:opacity-60 cursor-pointer"
+              className="px-5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 cursor-pointer"
             >
               {saving ? 'Publishing...' : 'Save to Library'}
             </button>
@@ -281,15 +283,15 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
       )}
 
       {/* Search & Filter Bar */}
-      <div className="apple-card p-4 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+      <div className="pf-card p-4 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#6E6E73] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[var(--pf-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search notes, subjects, past papers..."
-            className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-black/[0.1] rounded-xl bg-[#F5F5F7]/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#37003C]/30"
+            className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] focus:bg-[var(--pf-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--pf-accent)]/30"
           />
         </div>
 
@@ -298,7 +300,7 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
             value={curriculumFilter}
             onChange={(e) => setCurriculumFilter(e.target.value)}
             aria-label="Filter by curriculum"
-            className="px-3.5 py-2.5 text-xs font-medium border border-black/[0.1] rounded-xl bg-white text-[#1D1D1F]"
+            className="px-3.5 py-2.5 text-xs font-medium border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface)] text-[var(--pf-ink)]"
           >
             <option value="ALL">All Curricula</option>
             <option value="CBC">CBC</option>
@@ -312,7 +314,7 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
             aria-label="Filter by type"
-            className="px-3.5 py-2.5 text-xs font-medium border border-black/[0.1] rounded-xl bg-white text-[#1D1D1F]"
+            className="px-3.5 py-2.5 text-xs font-medium border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface)] text-[var(--pf-ink)]"
           >
             <option value="ALL">All Formats</option>
             <option value="Study Notes">Study Notes</option>
@@ -322,7 +324,7 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
             <option value="Video Lesson">Video Lesson</option>
           </select>
 
-          <span className="text-xs text-[#6E6E73] font-mono tabular-nums px-2">
+          <span className="text-xs text-[var(--pf-muted)] font-mono tabular-nums px-2">
             {offlineSavedIds.length} offline
           </span>
         </div>
@@ -332,10 +334,10 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
       <div className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-3">
           {filtered.length === 0 ? (
-            <div className="apple-card p-10 text-center space-y-2">
-              <BookOpen className="w-6 h-6 text-[#6E6E73] mx-auto" />
-              <p className="text-sm font-semibold text-[#1D1D1F]">No resources match your filter</p>
-              <p className="text-xs text-[#6E6E73]">
+            <div className="pf-card p-10 text-center space-y-2">
+              <BookOpen className="w-6 h-6 text-[var(--pf-muted)] mx-auto" />
+              <p className="text-sm font-semibold text-[var(--pf-ink)]">No resources match your filter</p>
+              <p className="text-xs text-[var(--pf-muted)]">
                 Try clearing filters or ask an educator to publish a study pack.
               </p>
             </div>
@@ -346,8 +348,8 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
               return (
                 <div
                   key={item.id}
-                  className={`apple-card p-5 transition-all ease-apple ${
-                    isSelected ? 'ring-2 ring-[#37003C]' : 'hover:border-black/[0.14]'
+                  className={`pf-card p-5 transition-all duration-200 ${
+                    isSelected ? 'ring-2 ring-[var(--pf-accent)]' : 'hover:border-[var(--pf-border-strong)]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-4">
@@ -359,8 +361,8 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
                       }}
                       className="text-left flex-1 cursor-pointer"
                     >
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E6E73] mb-1">
-                        <span className="font-semibold text-[#37003C]">{item.curriculum}</span>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--pf-muted)] mb-1">
+                        <span className="font-semibold text-[var(--pf-accent)]">{item.curriculum}</span>
                         <span aria-hidden="true">·</span>
                         <span>{item.resourceType}</span>
                         <span aria-hidden="true">·</span>
@@ -370,16 +372,16 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
                         {auditMap[item.id] && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="font-semibold text-[#047857]">
+                            <span className="font-semibold text-[var(--pf-success)]">
                               {auditMap[item.id].isOpenOerFree ? 'Open OER · KES 0' : `KES ${auditMap[item.id].estimatedCostKes}`}
                             </span>
                           </>
                         )}
                       </div>
-                      <h3 className="text-base font-bold text-[#1D1D1F]">{item.title}</h3>
-                      <p className="text-sm text-[#6E6E73] mt-1">{item.summary}</p>
+                      <h3 className="text-base font-semibold text-[var(--pf-ink)]">{item.title}</h3>
+                      <p className="text-sm text-[var(--pf-muted)] mt-1">{item.summary}</p>
                       {auditMap[item.id] && (
-                        <p className="text-[11px] text-[#6E6E73] mt-1.5">
+                        <p className="text-xs text-[var(--pf-muted)] mt-1.5">
                           Formats: {auditMap[item.id].multimodalFormats.join(', ')} ·{' '}
                           {auditMap[item.id].issuesFound.length === 0
                             ? 'Accessibility Verified'
@@ -393,8 +395,8 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
                       onClick={() => toggleOfflineSave(item)}
                       className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-xl border transition-colors shrink-0 cursor-pointer ${
                         savedOffline
-                          ? 'bg-[#047857]/10 border-[#047857]/25 text-[#047857]'
-                          : 'bg-[#F5F5F7] border-black/[0.08] text-[#1D1D1F] hover:bg-black/[0.06]'
+                          ? 'bg-[var(--pf-success-soft)] border-[var(--pf-success)]/25 text-[var(--pf-success)]'
+                          : 'bg-[var(--pf-surface-subtle)] border-[var(--pf-border)] text-[var(--pf-ink)] hover:border-[var(--pf-border-strong)]'
                       }`}
                     >
                       {savedOffline ? (
@@ -417,11 +419,11 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
         </div>
 
         <div className="lg:col-span-5">
-          <div className="apple-card p-6 sticky top-24">
+          <div className="pf-card p-6 sticky top-24">
             {selectedResource ? (
               <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-black/[0.06]">
-                  <div className="text-xs text-[#6E6E73]">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--pf-border)]">
+                  <div className="text-xs text-[var(--pf-muted)]">
                     {selectedResource.curriculum} · {selectedResource.subject} ·{' '}
                     {selectedResource.gradeBand}
                   </div>
@@ -437,7 +439,7 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
                           window.speechSynthesis.speak(utter);
                         }
                       }}
-                      className="text-xs text-[#047857] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs text-[var(--pf-success)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Volume2 className="w-3.5 h-3.5" />
                       Listen
@@ -446,7 +448,7 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
                       <button
                         type="button"
                         onClick={() => toggleOfflineSave(selectedResource)}
-                        className="text-xs text-[#E90052] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        className="text-xs text-[var(--pf-danger)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         Remove
@@ -454,11 +456,11 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
                     )}
                   </div>
                 </div>
-                <h3 className="text-lg font-bold text-[#1D1D1F]">{selectedResource.title}</h3>
-                <p className="text-sm text-[#6E6E73]">{selectedResource.summary}</p>
+                <h3 className="text-lg font-semibold text-[var(--pf-ink)]">{selectedResource.title}</h3>
+                <p className="text-sm text-[var(--pf-muted)]">{selectedResource.summary}</p>
                 {auditMap[selectedResource.id] && (
-                  <div className="p-3 rounded-xl bg-[#047857]/8 border border-[#047857]/20 text-xs space-y-1">
-                    <div className="flex items-center justify-between font-semibold text-[#047857]">
+                  <div className="p-3 rounded-xl bg-[var(--pf-success-soft)] border border-[var(--pf-success)]/20 text-xs space-y-1">
+                    <div className="flex items-center justify-between font-semibold text-[var(--pf-success)]">
                       <span className="inline-flex items-center gap-1">
                         <ShieldCheck className="w-3.5 h-3.5" />
                         Accessibility &amp; OER Audit
@@ -467,26 +469,26 @@ export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({
                         {auditMap[selectedResource.id].isOpenOerFree ? 'Free Open OER (KES 0)' : `KES ${auditMap[selectedResource.id].estimatedCostKes}`}
                       </span>
                     </div>
-                    <p className="text-[#1D1D1F]/80">{auditMap[selectedResource.id].readabilitySummary}</p>
-                    <p className="text-[11px] text-[#6E6E73]">
+                    <p className="text-[var(--pf-ink)]">{auditMap[selectedResource.id].readabilitySummary}</p>
+                    <p className="text-xs text-[var(--pf-muted)]">
                       Multimodal Formats: {auditMap[selectedResource.id].multimodalFormats.join(' · ')}
                     </p>
                     {auditMap[selectedResource.id].issuesFound.length > 0 && (
-                      <p className="text-[11px] text-amber-800">
+                      <p className="text-xs text-[var(--pf-warning)]">
                         Structure Audit: {auditMap[selectedResource.id].issuesFound.join('; ')}
                       </p>
                     )}
                   </div>
                 )}
-                <div className="p-4 bg-[#F5F5F7] rounded-2xl text-sm text-[#1D1D1F] whitespace-pre-wrap leading-relaxed">
+                <div className="p-4 bg-[var(--pf-surface-subtle)] rounded-2xl text-sm text-[var(--pf-ink)] whitespace-pre-wrap leading-relaxed">
                   {selectedResource.contentMarkdown}
                 </div>
               </div>
             ) : (
               <div className="py-12 text-center space-y-2">
-                <BookOpen className="w-6 h-6 text-[#6E6E73] mx-auto" />
-                <p className="text-sm font-semibold text-[#1D1D1F]">Select a resource to read</p>
-                <p className="text-xs text-[#6E6E73]">
+                <BookOpen className="w-6 h-6 text-[var(--pf-muted)] mx-auto" />
+                <p className="text-sm font-semibold text-[var(--pf-ink)]">Select a resource to read</p>
+                <p className="text-xs text-[var(--pf-muted)]">
                   Resources saved offline remain accessible even without an active internet connection.
                 </p>
               </div>
