@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  BookOpen,
   Compass,
   ExternalLink,
   Film,
   Globe,
   GraduationCap,
+  Info,
   Loader2,
   MessageSquare,
   Mic,
@@ -25,10 +27,10 @@ import type {
 } from '../types/prowessify';
 
 type ChatModelId =
-  | 'gemini-4-hydrogen'
-  | 'gemini-4-carbon'
-  | 'gemini-4-neon'
-  | 'gemini-3.1-flash-lite';
+  | 'prowessify-edu-core-v1'
+  | 'prowessify-edu-mid-14b'
+  | 'prowessify-edu-fast-8b'
+  | 'prowessify-local-hybrid-v1';
 
 type ChatbotRoleId =
   | 'socratic_stem'
@@ -48,6 +50,41 @@ interface TutorMessage {
   sources?: GroundedSource[];
 }
 
+interface TutorEngineStatus {
+  inferenceConfigured: boolean;
+  hostedAiConfigured: boolean;
+  hostedModelId: string;
+  sttConfigured: boolean;
+  activeModelId: string;
+  executionMode: string;
+}
+
+interface BrowserSpeechRecognitionResultEvent {
+  results: ArrayLike<{ 0: { transcript: string } }>;
+}
+
+interface BrowserSpeechRecognitionInstance {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: BrowserSpeechRecognitionResultEvent) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type BrowserSpeechRecognitionCtor = new () => BrowserSpeechRecognitionInstance;
+
+function getBrowserSpeechRecognition(): BrowserSpeechRecognitionCtor | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as Window & {
+    SpeechRecognition?: BrowserSpeechRecognitionCtor;
+    webkitSpeechRecognition?: BrowserSpeechRecognitionCtor;
+  };
+  return win.SpeechRecognition || win.webkitSpeechRecognition || null;
+}
+
 function isSafeHttpUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
@@ -57,18 +94,53 @@ function isSafeHttpUrl(rawUrl: string): boolean {
   }
 }
 
-const CHAT_MODEL_OPTIONS: { id: ChatModelId; label: string; summary: string }[] = [
-  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', summary: 'General Tutor & Search' },
-  { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon', summary: 'Deep Reasoning' },
-  { id: 'gemini-4-neon', label: 'Gemini 4 Neon', summary: 'Complex STEM' },
-  { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite', summary: 'Fast Revision' },
-];
+function renderFormattedText(text: string): React.ReactNode {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={i} className="font-semibold text-[var(--pf-ink)]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return (
+        <em key={i} className="italic opacity-90">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    return <React.Fragment key={i}>{part}</React.Fragment>;
+  });
+}
+
+function formatTutorEngineLabel(modelUsed?: string): string {
+  if (!modelUsed) return '';
+  if (modelUsed === 'prowessify-local-hybrid-v1') return 'Local Tutor';
+  if (modelUsed === 'gemini-3.5-flash-lite') return 'Fast Live AI';
+  if (modelUsed === 'gemini-helium') return 'Live AI';
+  if (modelUsed.startsWith('prowessify-edu-')) return 'Study Tutor';
+  return modelUsed;
+}
 
 const CHATBOT_ROLE_OPTIONS: { id: ChatbotRoleId; label: string }[] = [
   { id: 'socratic_stem', label: 'Socratic STEM Mentor' },
   { id: 'writing_coach', label: 'Academic Writing Coach' },
   { id: 'exam_strategist', label: 'Exam & Rubric Strategist' },
   { id: 'holistic_counselor', label: 'Study Behavior Advisor' },
+];
+
+const SUBJECT_PRESETS = [
+  'Mathematics',
+  'Physics',
+  'Chemistry',
+  'Biology',
+  'English',
+  'Computer Science',
+  'Critical Thinking',
+  'History',
+  'Geography',
 ];
 
 interface AiTutorPanelProps {
@@ -84,20 +156,21 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
 }) => {
   const [mode, setMode] = useState<'explain' | 'exercise' | 'revise' | 'quiz'>('explain');
   const [subject, setSubject] = useState(suggestedSubject || 'Mathematics');
-  const [selectedModel, setSelectedModel] = useState<ChatModelId>('gemini-4-hydrogen');
+  const [selectedModel, setSelectedModel] = useState<ChatModelId>('prowessify-local-hybrid-v1');
   const [chatbotRole, setChatbotRole] = useState<ChatbotRoleId>('socratic_stem');
-  const [useSearchGrounding, setUseSearchGrounding] = useState(false);
+  const [useSearchGrounding, setUseSearchGrounding] = useState(true);
+  const [engineStatus, setEngineStatus] = useState<TutorEngineStatus | null>(null);
 
   const [question, setQuestion] = useState('');
   const buildWelcomeMessage = (): TutorMessage => ({
     role: 'assistant',
-    text: `Hello ${student.fullName.split(' ')[0]}. I adapt explanations to your ${student.learningStyle} learning style and ${student.curriculum} curriculum. Choose a mode, persona, or model above—or use voice input—to begin.`,
-    modelUsed: selectedModel,
+    text: `Hi ${student.fullName.split(' ')[0]}! I'm ready to help with **${student.curriculum} · ${suggestedSubject || 'Mathematics'}**, adapted for your ${student.learningStyle} style.\n\nTry asking a topic, pasting a math equation like *"solve 2x + 4 = 10"*, or tapping one of the quick starters on the right.`,
   });
 
   const [messages, setMessages] = useState<TutorMessage[]>([buildWelcomeMessage()]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
 
   const [isRecording, setIsRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
@@ -105,6 +178,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+  const recognitionRef = useRef<BrowserSpeechRecognitionInstance | null>(null);
   const timerRef = useRef<number | null>(null);
 
   const [showVideoStudio, setShowVideoStudio] = useState(false);
@@ -124,12 +198,59 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
   const threadEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    let active = true;
+    fetch(resolveApiUrl('/api/intelligence/status'), {
+      credentials: 'include',
+      headers: getClientSessionHeaders(),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        const st = data.status && typeof data.status === 'object' ? data.status : data;
+        const inferenceConfigured = Boolean(st.inferenceConfigured);
+        const hostedAiConfigured = Boolean(st.hostedAiConfigured);
+        const hostedModelId = typeof st.hostedModelId === 'string' ? st.hostedModelId : '';
+        const sttConfigured = Boolean(st.sttConfigured);
+        const activeModelId =
+          typeof st.activeModelId === 'string'
+            ? st.activeModelId
+            : 'prowessify-local-hybrid-v1';
+        setEngineStatus({
+          inferenceConfigured,
+          hostedAiConfigured,
+          hostedModelId,
+          sttConfigured,
+          activeModelId,
+          executionMode: String(st.executionMode || 'local_deterministic_hybrid'),
+        });
+        if (inferenceConfigured || hostedAiConfigured) {
+          setSelectedModel('prowessify-edu-core-v1');
+        } else {
+          setSelectedModel('prowessify-local-hybrid-v1');
+        }
+      })
+      .catch(() => {
+        // Silently default to local mode indicator if status fetch fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages, loading]);
 
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearInterval(timerRef.current);
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // ignore
+        }
+      }
       if (mediaStreamRef.current) {
         mediaStreamRef.current.getTracks().forEach((track) => track.stop());
       }
@@ -149,10 +270,78 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
 
   const handleToggleRecording = async () => {
     setError(null);
+    setVoiceNote(null);
+
     if (isRecording) {
       hapticNav();
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // ignore
+        }
+        recognitionRef.current = null;
+        stopRecordingCleanup();
+        setIsRecording(false);
+        return;
+      }
       mediaRecorderRef.current?.stop();
       setIsRecording(false);
+      return;
+    }
+
+    // If self-hosted STT is NOT attached, use instant browser dictation when supported
+    if (!engineStatus?.sttConfigured) {
+      const RecognitionCtor = getBrowserSpeechRecognition();
+      if (RecognitionCtor) {
+        try {
+          hapticNav();
+          const recognition = new RecognitionCtor();
+          recognition.lang = language === 'sw' ? 'sw-KE' : language === 'fr' ? 'fr-FR' : 'en-US';
+          recognition.interimResults = false;
+          recognition.maxAlternatives = 1;
+          recognition.onresult = (event) => {
+            const transcript = event.results?.[0]?.[0]?.transcript?.trim() || '';
+            if (transcript) {
+              hapticSuccess();
+              setQuestion((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+              setVoiceNote('Transcribed with browser dictation.');
+            }
+          };
+          recognition.onerror = (event) => {
+            hapticError();
+            setError(
+              event.error === 'not-allowed'
+                ? 'Microphone permission was blocked. Allow microphone access in your browser to use voice input.'
+                : 'Browser dictation could not hear speech. Please try again or type your question.'
+            );
+            setIsRecording(false);
+            stopRecordingCleanup();
+            recognitionRef.current = null;
+          };
+          recognition.onend = () => {
+            setIsRecording(false);
+            stopRecordingCleanup();
+            recognitionRef.current = null;
+          };
+          recognitionRef.current = recognition;
+          setRecordingSeconds(0);
+          setIsRecording(true);
+          setVoiceNote('Listening using browser dictation...');
+          timerRef.current = window.setInterval(() => setRecordingSeconds((s) => s + 1), 1000);
+          recognition.start();
+          return;
+        } catch {
+          recognitionRef.current = null;
+          stopRecordingCleanup();
+          setIsRecording(false);
+        }
+      }
+
+      hapticError();
+      setVoiceNote(
+        'Voice transcription server is not connected yet and this browser does not support built-in dictation. You can type your question directly below.'
+      );
       return;
     }
 
@@ -254,27 +443,61 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     }
   };
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!question.trim() || loading) return;
+  const sendMessageText = async (rawText: string, overrideMode?: typeof mode) => {
+    const userMsg = rawText.trim();
+    if (!userMsg || loading) return;
 
-    const userMsg = question.trim();
+    const activeMode = overrideMode || mode;
+    if (overrideMode) setMode(overrideMode);
     setQuestion('');
     setError(null);
+    setVoiceNote(null);
 
     const priorHistory = messages.map((m) => ({ role: m.role, text: m.text }));
     setMessages((prev) => [...prev, { role: 'user', text: userMsg }]);
     setLoading(true);
 
+    const sanitizeSources = (raw: unknown): GroundedSource[] =>
+      Array.isArray(raw)
+        ? raw.filter(
+            (s: unknown): s is GroundedSource =>
+              Boolean(
+                s &&
+                  typeof s === 'object' &&
+                  'uri' in s &&
+                  typeof (s as GroundedSource).uri === 'string' &&
+                  (isSafeHttpUrl((s as GroundedSource).uri) ||
+                    (s as GroundedSource).uri.startsWith('#curriculum-kb-'))
+              )
+          )
+        : [];
+
+    let placeholderAdded = false;
+    let receivedAnyDelta = false;
+    const updateLastAssistant = (updater: (prev: TutorMessage) => TutorMessage) => {
+      setMessages((prev) => {
+        if (prev.length === 0) return prev;
+        const idx = prev.length - 1;
+        const target = prev[idx];
+        if (!target || target.role !== 'assistant') return prev;
+        const next = prev.slice();
+        next[idx] = updater(target);
+        return next;
+      });
+    };
+
     try {
       const resp = await fetch(resolveApiUrl('/api/ai/tutor'), {
         method: 'POST',
         credentials: 'include',
-        headers: getClientSessionHeaders(),
+        headers: {
+          ...getClientSessionHeaders(),
+          Accept: 'text/event-stream, application/json',
+        },
         body: JSON.stringify({
           studentId: student.id,
           student,
-          mode,
+          mode: activeMode,
           subject,
           question: userMsg,
           history: priorHistory,
@@ -282,10 +505,19 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
           model: selectedModel,
           chatbotRole,
           useSearchGrounding,
+          stream: true,
         }),
       });
-      const data = await resp.json();
+
+      const contentType = resp.headers.get('content-type') || '';
+
       if (!resp.ok) {
+        let data: { error?: string; code?: string } = {};
+        try {
+          data = await resp.json();
+        } catch {
+          data = {};
+        }
         if (resp.status === 412 || data.code === 'PARENTAL_CONSENT_REQUIRED') {
           throw new Error(
             'Parental Consent Required: A linked Parent/Guardian must grant data consent before using the AI Tutor.'
@@ -293,19 +525,104 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         }
         throw new Error(data.error || 'Tutor request failed.');
       }
-      const safeSources: GroundedSource[] = Array.isArray(data.sources)
-        ? data.sources.filter(
-            (s: unknown): s is GroundedSource =>
-              Boolean(
-                s &&
-                  typeof s === 'object' &&
-                  'uri' in s &&
-                  typeof (s as GroundedSource).uri === 'string' &&
-                  isSafeHttpUrl((s as GroundedSource).uri)
-              )
-          )
-        : [];
 
+      if (contentType.includes('text/event-stream') && resp.body) {
+        placeholderAdded = true;
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', text: '', modelUsed: undefined, sources: [] },
+        ]);
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let streamError: string | null = null;
+
+        const handleBlock = (rawBlock: string) => {
+          const lines = rawBlock.split('\n');
+          let eventName = 'message';
+          const dataLines: string[] = [];
+          for (const line of lines) {
+            if (line.startsWith('event:')) {
+              eventName = line.slice(6).trim();
+            } else if (line.startsWith('data:')) {
+              dataLines.push(line.slice(5).trimStart());
+            }
+          }
+          if (dataLines.length === 0) return;
+          const payloadStr = dataLines.join('\n');
+          let payload: Record<string, unknown>;
+          try {
+            payload = JSON.parse(payloadStr) as Record<string, unknown>;
+          } catch {
+            return;
+          }
+
+          if (eventName === 'meta') {
+            const safeSources = sanitizeSources(payload.sources);
+            const metaModel =
+              typeof payload.modelUsed === 'string' ? payload.modelUsed : undefined;
+            updateLastAssistant((msg) => ({
+              ...msg,
+              modelUsed: metaModel || msg.modelUsed,
+              sources: safeSources.length > 0 ? safeSources : msg.sources,
+            }));
+          } else if (eventName === 'delta') {
+            const chunk = typeof payload.text === 'string' ? payload.text : '';
+            if (chunk) {
+              if (!receivedAnyDelta) {
+                receivedAnyDelta = true;
+                setLoading(false);
+              }
+              updateLastAssistant((msg) => ({
+                ...msg,
+                text: `${msg.text}${chunk}`,
+              }));
+            }
+          } else if (eventName === 'done') {
+            const finalReply =
+              typeof payload.reply === 'string' ? payload.reply : undefined;
+            const finalModel =
+              typeof payload.modelUsed === 'string' ? payload.modelUsed : selectedModel;
+            const finalSources = sanitizeSources(payload.sources);
+            updateLastAssistant((msg) => ({
+              ...msg,
+              text: finalReply !== undefined ? finalReply : msg.text,
+              modelUsed: finalModel,
+              sources: finalSources,
+            }));
+          } else if (eventName === 'error') {
+            streamError =
+              typeof payload.error === 'string'
+                ? payload.error
+                : 'Unable to reach AI Tutor.';
+          }
+        };
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const blocks = buffer.split('\n\n');
+          buffer = blocks.pop() ?? '';
+          for (const block of blocks) {
+            if (block.trim()) handleBlock(block);
+          }
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) {
+          handleBlock(buffer);
+        }
+
+        if (streamError) {
+          throw new Error(streamError);
+        }
+        hapticSuccess();
+        return;
+      }
+
+      const data = await resp.json();
+      const safeSources = sanitizeSources(data.sources);
       setMessages((prev) => [
         ...prev,
         {
@@ -317,6 +634,15 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
       ]);
       hapticSuccess();
     } catch (err: unknown) {
+      if (placeholderAdded && !receivedAnyDelta) {
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          if (last && last.role === 'assistant' && !last.text) {
+            return prev.slice(0, -1);
+          }
+          return prev;
+        });
+      }
       hapticError();
       setError(err instanceof Error ? err.message : 'Unable to reach AI Tutor.');
     } finally {
@@ -324,9 +650,15 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     }
   };
 
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await sendMessageText(question);
+  };
+
   const handleResetChat = () => {
     hapticSelection();
     setError(null);
+    setVoiceNote(null);
     setMessages([buildWelcomeMessage()]);
   };
 
@@ -391,118 +723,327 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
   };
 
+  const latestSources = [...messages]
+    .reverse()
+    .find((m) => m.role === 'assistant' && m.sources && m.sources.length > 0)?.sources || [];
+
+  const quickPrompts: { label: string; prompt: string; targetMode?: typeof mode }[] = [
+    { label: 'Solve 2x + 4 = 10', prompt: 'solve 2x + 4 = 10', targetMode: 'explain' },
+    { label: 'Explain photosynthesis', prompt: 'Explain photosynthesis', targetMode: 'explain' },
+    { label: "Newton's 2nd law", prompt: "Explain Newton's laws of motion", targetMode: 'explain' },
+    { label: `Quiz me on ${subject}`, prompt: `Quiz me on ${subject}`, targetMode: 'quiz' },
+    { label: `5-day study plan`, prompt: `Give me a study plan for ${subject}`, targetMode: 'revise' },
+    { label: 'What can you do?', prompt: 'What can you do?' },
+  ];
+
+  const isLocalEngine =
+    !engineStatus?.inferenceConfigured && !engineStatus?.hostedAiConfigured;
+
   return (
     <div className="space-y-6">
-      <div className="pf-card p-6 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--pf-border)]">
-          <div>
-            <h3 className="text-lg font-semibold text-[var(--pf-ink)]">Adaptive AI Study Tutor</h3>
-            <p className="text-xs text-[var(--pf-muted)] mt-0.5">
-              Tailored to {student.curriculum} · {student.learningStyle} · {student.gradeLevel}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 p-1 bg-[var(--pf-surface-subtle)] rounded-xl">
-              {(
-                [
-                  ['explain', 'Explain'],
-                  ['exercise', 'Exercises'],
-                  ['revise', 'Revise'],
-                  ['quiz', 'Quick Quiz'],
-                ] as const
-              ).map(([val, label]) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => {
-                    hapticSelection();
-                    setMode(val);
-                  }}
-                  className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                    mode === val
-                      ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] shadow-sm'
-                      : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT MAIN COLUMN: Conversation Workspace */}
+        <div className="lg:col-span-8 pf-card p-5 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--pf-border)]">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-lg font-semibold text-[var(--pf-ink)]">Study Tutor</h3>
+                <span
+                  className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                    isLocalEngine
+                      ? 'bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] border-[var(--pf-border-strong)]'
+                      : 'bg-[var(--pf-success-soft)] text-[var(--pf-success)] border-[var(--pf-success)]/30'
                   }`}
                 >
-                  {label}
+                  {isLocalEngine
+                    ? 'Offline Local Mode'
+                    : engineStatus?.inferenceConfigured
+                      ? 'Self-Hosted AI Live'
+                      : 'Live AI Connected'}
+                </span>
+              </div>
+              <p className="text-xs text-[var(--pf-muted)] mt-0.5">
+                {student.curriculum} · {student.gradeLevel} · {student.learningStyle}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                list="tutor-subject-list"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                aria-label="Tutor Subject"
+                placeholder="Subject"
+                className="px-3 py-2 text-xs font-medium border border-[var(--pf-border)] rounded-xl w-36 bg-[var(--pf-surface)] text-[var(--pf-ink)]"
+              />
+              <datalist id="tutor-subject-list">
+                {SUBJECT_PRESETS.map((preset) => (
+                  <option key={preset} value={preset} />
+                ))}
+              </datalist>
+
+              <button
+                type="button"
+                onClick={handleResetChat}
+                title="Start a fresh conversation"
+                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-[var(--pf-ink)] hover:border-[var(--pf-border-strong)] cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                New Chat
+              </button>
+            </div>
+          </div>
+
+          {/* Mode Selector */}
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl w-fit">
+            {(
+              [
+                ['explain', 'Explain'],
+                ['exercise', 'Exercises'],
+                ['revise', 'Revise'],
+                ['quiz', 'Quick Quiz'],
+              ] as const
+            ).map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => {
+                  hapticSelection();
+                  setMode(val);
+                }}
+                className={`px-3.5 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                  mode === val
+                    ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] shadow-sm'
+                    : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* Conversation Thread */}
+          <div className="space-y-3 min-h-[260px] max-h-[460px] overflow-y-auto pr-1">
+            {messages
+              .filter((m) => m.role !== 'assistant' || m.text.length > 0)
+              .map((m, idx) => (
+              <div
+                key={idx}
+                className={`p-4 rounded-2xl text-sm whitespace-pre-wrap leading-relaxed ${
+                  m.role === 'user'
+                    ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] ml-6 sm:ml-14'
+                    : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] mr-4 sm:mr-10 border border-[var(--pf-border)]'
+                }`}
+              >
+                <div
+                  className={`flex items-center justify-between gap-2 text-[11px] font-medium mb-1.5 ${
+                    m.role === 'user' ? 'opacity-80' : 'text-[var(--pf-muted)]'
+                  }`}
+                >
+                  <span>
+                    {m.role === 'user' ? student.fullName.split(' ')[0] : 'Prowessify Tutor'}
+                  </span>
+                  {m.role === 'assistant' && m.modelUsed && (
+                    <span className="text-[10px] text-[var(--pf-muted)]">
+                      {formatTutorEngineLabel(m.modelUsed)}
+                    </span>
+                  )}
+                </div>
+                <div>{m.role === 'assistant' ? renderFormattedText(m.text) : m.text}</div>
+
+                {m.sources && m.sources.length > 0 && (
+                  <div className="mt-3 pt-2.5 border-t border-[var(--pf-border)] space-y-1">
+                    <p className="text-[11px] font-semibold text-[var(--pf-muted)] uppercase tracking-wide">
+                      Curriculum References
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {m.sources.map((src, sIdx) =>
+                        isSafeHttpUrl(src.uri) ? (
+                          <a
+                            key={`${src.uri}-${sIdx}`}
+                            href={src.uri}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs text-[var(--pf-accent)] font-medium underline underline-offset-2"
+                          >
+                            <span>{src.title}</span>
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                          </a>
+                        ) : (
+                          <span
+                            key={`${src.uri}-${sIdx}`}
+                            className="inline-flex items-center gap-1 text-xs text-[var(--pf-accent)] font-medium"
+                          >
+                            <BookOpen className="w-3 h-3 shrink-0" />
+                            <span>{src.title}</span>
+                          </span>
+                        )
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+            {loading && !messages[messages.length - 1]?.text && (
+              <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-sm text-[var(--pf-muted)] mr-8 flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-[var(--pf-accent)] shrink-0" />
+                <span>Thinking through your {subject} question...</span>
+              </div>
+            )}
+            <div ref={threadEndRef} />
+          </div>
+
+          {!student.parentalConsentVerified && (
+            <div className="p-3 bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/25 rounded-xl text-xs text-[var(--pf-warning)] font-medium">
+              Parental Consent Required: AI Tutoring &amp; Video synthesis stay locked until a linked Parent/Guardian grants consent.
+            </div>
+          )}
+
+          {voiceNote && (
+            <div className="p-3 bg-[var(--pf-accent-soft)] border border-[var(--pf-border-strong)] rounded-xl text-xs text-[var(--pf-ink)] flex items-start gap-2">
+              <Info className="w-4 h-4 text-[var(--pf-accent)] shrink-0 mt-0.5" />
+              <span>{voiceNote}</span>
+            </div>
+          )}
+
+          {error && (
+            <div className="p-3 bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 rounded-xl text-xs text-[var(--pf-danger)] font-medium">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSend} className="flex flex-col sm:flex-row gap-2.5 pt-2">
+            <div className="flex flex-1 gap-2">
+              <button
+                type="button"
+                onClick={handleToggleRecording}
+                disabled={transcribing || loading}
+                title={
+                  isRecording
+                    ? 'Stop voice input'
+                    : engineStatus?.sttConfigured
+                      ? 'Record voice question'
+                      : 'Dictate question using browser microphone'
+                }
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[44px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  isRecording
+                    ? 'bg-[var(--pf-danger)] text-white border-[var(--pf-danger)]'
+                    : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border-[var(--pf-border)] hover:border-[var(--pf-border-strong)]'
+                } disabled:opacity-50`}
+              >
+                {isRecording ? (
+                  <>
+                    <Square className="w-3.5 h-3.5 fill-current" />
+                    <span className="font-mono tabular-nums">{formatDuration(recordingSeconds)}</span>
+                  </>
+                ) : transcribing ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Transcribing...</span>
+                  </>
+                ) : (
+                  <>
+                    <Mic className="w-4 h-4" />
+                    <span className="hidden sm:inline">Voice</span>
+                  </>
+                )}
+              </button>
+
+              <input
+                type="text"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder={
+                  mode === 'exercise'
+                    ? `Try a ${subject} problem or ask for practice...`
+                    : `Ask about ${subject}, solve an equation, or type "quiz me"...`
+                }
+                className="flex-1 px-4 py-2.5 min-h-[44px] text-sm border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface)] text-[var(--pf-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--pf-accent)]/30"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || transcribing || !question.trim()}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-sm font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Send className="w-4 h-4" />
+              Send
+            </button>
+          </form>
+        </div>
+
+        {/* RIGHT SIDEBAR: Quick Starters, Tutor Settings, Engine Status & Sources */}
+        <aside className="lg:col-span-4 space-y-4">
+          {/* Quick Starters */}
+          <div className="pf-card p-5 space-y-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--pf-muted)]">
+              Try Asking
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+              {quickPrompts.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    hapticSelection();
+                    void sendMessageText(item.prompt, item.targetMode);
+                  }}
+                  className="text-left px-3.5 py-2.5 text-xs font-semibold text-[var(--pf-ink)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl hover:border-[var(--pf-accent)] hover:text-[var(--pf-accent)] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {item.label}
                 </button>
               ))}
             </div>
-
-            <input
-              type="text"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              aria-label="Tutor Subject"
-              placeholder="Subject"
-              className="px-3.5 py-2 text-xs border border-[var(--pf-border)] rounded-xl w-36 bg-[var(--pf-surface)] text-[var(--pf-ink)]"
-            />
-
-            <button
-              type="button"
-              onClick={() => {
-                hapticSelection();
-                setShowVideoStudio((v) => !v);
-              }}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[36px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                showVideoStudio
-                  ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] border-[var(--pf-accent)]'
-                  : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border-[var(--pf-border)] hover:border-[var(--pf-border-strong)]'
-              }`}
-            >
-              <Film className="w-3.5 h-3.5" />
-              Video Studio
-            </button>
-          </div>
-        </div>
-
-        {/* Multi-Model Routing, Persona & Search Grounding Bar */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 bg-[var(--pf-surface-subtle)] rounded-2xl items-end">
-          <div className="md:col-span-4">
-            <label
-              htmlFor="tutor-model-select"
-              className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--pf-muted)] mb-1"
-            >
-              Reasoning Model
-            </label>
-            <select
-              id="tutor-model-select"
-              value={useSearchGrounding ? 'gemini-4-hydrogen' : selectedModel}
-              disabled={useSearchGrounding}
-              onChange={(e) => setSelectedModel(e.target.value as ChatModelId)}
-              className="w-full px-3 py-2 text-xs border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface)] text-[var(--pf-ink)] disabled:opacity-60"
-            >
-              {CHAT_MODEL_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label} · {opt.summary}
-                </option>
-              ))}
-            </select>
           </div>
 
-          <div className="md:col-span-4">
-            <label
-              htmlFor="tutor-role-select"
-              className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--pf-muted)] mb-1"
-            >
-              Tutor Persona
-            </label>
-            <select
-              id="tutor-role-select"
-              value={chatbotRole}
-              onChange={(e) => setChatbotRole(e.target.value as ChatbotRoleId)}
-              className="w-full px-3 py-2 text-xs border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface)] text-[var(--pf-ink)]"
-            >
-              {CHATBOT_ROLE_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Tutor Controls */}
+          <div className="pf-card p-5 space-y-4">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--pf-muted)]">
+              Tutor Settings
+            </h4>
 
-          <div className="md:col-span-4 flex items-center justify-between gap-2">
+            <div>
+              <label
+                htmlFor="tutor-role-select"
+                className="block text-[11px] font-semibold text-[var(--pf-ink)] mb-1"
+              >
+                Teaching Style
+              </label>
+              <select
+                id="tutor-role-select"
+                value={chatbotRole}
+                onChange={(e) => setChatbotRole(e.target.value as ChatbotRoleId)}
+                className="w-full px-3 py-2 text-xs border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface)] text-[var(--pf-ink)]"
+              >
+                {CHATBOT_ROLE_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] space-y-1">
+              <p className="text-[11px] font-semibold text-[var(--pf-ink)]">
+                Active Engine:{' '}
+                {engineStatus?.inferenceConfigured
+                  ? 'Self-Hosted Server'
+                  : engineStatus?.hostedAiConfigured
+                    ? 'Hosted Live AI'
+                    : 'Local Offline Tutor'}
+              </p>
+              <p className="text-[11px] text-[var(--pf-muted)] leading-relaxed">
+                {engineStatus?.inferenceConfigured
+                  ? 'Connected to your custom inference server with curriculum notes and safety rules.'
+                  : engineStatus?.hostedAiConfigured
+                    ? 'Fast streaming hosted AI paired with your curriculum notes and safety rules. Student chats are not stored for training.'
+                    : 'Runs locally with built-in math steps, syllabus notes, and quizzes—no external AI server connected.'}
+              </p>
+            </div>
+
             <button
               type="button"
               onClick={() => {
@@ -510,151 +1051,50 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                 setUseSearchGrounding((v) => !v);
               }}
               aria-pressed={useSearchGrounding}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap ${
+              className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
                 useSearchGrounding
-                  ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] border-[var(--pf-accent)]'
-                  : 'bg-[var(--pf-surface)] text-[var(--pf-ink)] border-[var(--pf-border)] hover:border-[var(--pf-border-strong)]'
+                  ? 'bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] border-[var(--pf-border-strong)]'
+                  : 'bg-[var(--pf-surface)] text-[var(--pf-muted)] border-[var(--pf-border)] hover:text-[var(--pf-ink)]'
               }`}
             >
               <Globe className="w-3.5 h-3.5" />
-              {useSearchGrounding ? 'Web Search: On' : 'Web Search: Off'}
+              {useSearchGrounding ? 'Curriculum Notes: On' : 'Curriculum Notes: Off'}
             </button>
 
             <button
               type="button"
-              onClick={handleResetChat}
-              title="Reset conversation"
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] text-[var(--pf-ink)] hover:border-[var(--pf-border-strong)] cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              New Chat
-            </button>
-          </div>
-        </div>
-
-        {/* Thread */}
-        <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
-          {messages.map((m, idx) => (
-            <div
-              key={idx}
-              className={`p-4 rounded-2xl text-sm whitespace-pre-wrap leading-relaxed ${
-                m.role === 'user'
-                  ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] ml-6 sm:ml-12'
-                  : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] mr-6 sm:mr-12 border border-[var(--pf-border)]'
+              onClick={() => {
+                hapticSelection();
+                setShowVideoStudio((v) => !v);
+              }}
+              className={`w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
+                showVideoStudio
+                  ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] border-[var(--pf-accent)]'
+                  : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border-[var(--pf-border)] hover:border-[var(--pf-border-strong)]'
               }`}
             >
-              <div
-                className={`flex items-center justify-between gap-2 text-[11px] font-medium mb-1 ${
-                  m.role === 'user' ? 'opacity-80' : 'text-[var(--pf-muted)]'
-                }`}
-              >
-                <span>{m.role === 'user' ? student.fullName.split(' ')[0] : 'Prowessify AI Tutor'}</span>
-                {m.role === 'assistant' && m.modelUsed && (
-                  <span className="font-mono text-[10px] text-[var(--pf-muted)]">{m.modelUsed}</span>
-                )}
-              </div>
-              <div>{m.text}</div>
+              <Film className="w-3.5 h-3.5" />
+              {showVideoStudio ? 'Hide Video Studio' : 'Open Video Studio'}
+            </button>
+          </div>
 
-              {m.sources && m.sources.length > 0 && (
-                <div className="mt-3 pt-2.5 border-t border-[var(--pf-border)] space-y-1">
-                  <p className="text-[11px] font-semibold text-[var(--pf-muted)] uppercase tracking-wide">
-                    Verified Web Sources
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {m.sources.map((src, sIdx) => (
-                      <a
-                        key={`${src.uri}-${sIdx}`}
-                        href={src.uri}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-[var(--pf-accent)] font-medium underline underline-offset-2"
-                      >
-                        <span>{src.title}</span>
-                        <ExternalLink className="w-3 h-3 shrink-0" />
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          ))}
-          {loading && (
-            <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-sm text-[var(--pf-muted)] mr-8 flex items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin text-[var(--pf-accent)] shrink-0" />
-              <span>
-                Preparing {useSearchGrounding ? 'web-grounded ' : ''}explanation adapted for{' '}
-                {student.learningStyle}...
-              </span>
+          {/* Sources matched from the latest turn */}
+          {latestSources.length > 0 && (
+            <div className="pf-card p-5 space-y-2.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--pf-muted)]">
+                Matched Syllabus Notes
+              </h4>
+              <ul className="space-y-1.5 text-xs text-[var(--pf-ink)]">
+                {latestSources.map((src, i) => (
+                  <li key={`${src.uri}-${i}`} className="flex items-start gap-2">
+                    <BookOpen className="w-3.5 h-3.5 text-[var(--pf-accent)] shrink-0 mt-0.5" />
+                    <span>{src.title}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
-          <div ref={threadEndRef} />
-        </div>
-
-        {!student.parentalConsentVerified && (
-          <div className="p-3 bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/25 rounded-xl text-xs text-[var(--pf-warning)] font-medium">
-            Parental Consent Required: External AI Tutoring &amp; Video synthesis are locked until a linked Parent/Guardian grants consent.
-          </div>
-        )}
-
-        {error && (
-          <div className="p-3 bg-[var(--pf-danger-soft)] border border-[var(--pf-danger)]/25 rounded-xl text-xs text-[var(--pf-danger)] font-medium">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSend} className="flex flex-col sm:flex-row gap-2.5 pt-2">
-          <div className="flex flex-1 gap-2">
-            <button
-              type="button"
-              onClick={handleToggleRecording}
-              disabled={transcribing || loading}
-              title={isRecording ? 'Stop voice recording' : 'Record voice question'}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[44px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                isRecording
-                  ? 'bg-[var(--pf-danger)] text-white border-[var(--pf-danger)]'
-                  : 'bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border-[var(--pf-border)] hover:border-[var(--pf-border-strong)]'
-              } disabled:opacity-50`}
-            >
-              {isRecording ? (
-                <>
-                  <Square className="w-3.5 h-3.5 fill-current" />
-                  <span className="font-mono tabular-nums">{formatDuration(recordingSeconds)}</span>
-                </>
-              ) : transcribing ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Transcribing...</span>
-                </>
-              ) : (
-                <>
-                  <Mic className="w-4 h-4" />
-                  <span className="hidden sm:inline">Voice</span>
-                </>
-              )}
-            </button>
-
-            <input
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder={
-                mode === 'exercise'
-                  ? `Request practice exercises on ${subject}...`
-                  : `Ask a question about ${subject} or use Voice...`
-              }
-              className="flex-1 px-4 py-2.5 min-h-[44px] text-sm border border-[var(--pf-border)] rounded-xl bg-[var(--pf-surface)] text-[var(--pf-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--pf-accent)]/30"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading || transcribing || !question.trim()}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-sm font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Send className="w-4 h-4" />
-            Send
-          </button>
-        </form>
+        </aside>
       </div>
 
       {showVideoStudio && (
@@ -689,6 +1129,10 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/25 text-xs text-[var(--pf-ink)]">
+            Video generation requires a connected self-hosted video renderer server (<span className="font-mono">PROWESSIFY_VIDEO_URL</span>). If none is attached in this environment, the server will report that it is currently offline.
           </div>
 
           <form onSubmit={handleGenerateVideo} className="space-y-3">

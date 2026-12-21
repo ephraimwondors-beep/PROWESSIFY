@@ -1,0 +1,10 @@
+model: Qwen/Qwen3-32B-AWQ
+quantization: awq
+dtype: auto
+max-model-len: 32768
+gpu-memory-utilization: 0.90
+served-model-name:
+  - Qwen/Qwen3-32B
+  - prowessify-edu-core-v1
+disable-log-requests: true
+uvicorn-log-level: warning

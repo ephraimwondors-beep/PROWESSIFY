@@ -70,14 +70,18 @@ tmp/
 temp/
 *.tmp
 
-# Native Android / Gradle build outputs
+# Native Android / Gradle build & Capacitor generated web assets
 android/.gradle/
 android/build/
 android/app/build/
 android/captures/
 android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
 
-# Reassembled/downloaded runtime release binaries (keep chunked/source manifest only if tracked)
+# Release binaries and split installer packages (distributed via GitHub Releases / RELEASE_ARTIFACTS_DIR)
+server/packages/
 server/downloads/*.apk
 server/downloads/*.exe
 server/downloads/*.tmp

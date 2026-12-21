@@ -323,7 +323,7 @@ export function mapConceptExplanationRow(row: Record<string, unknown>): ConceptE
     visualAnalogy: String(row.visual_analogy),
     followUpQuestion: String(row.follow_up_question || "") || undefined,
     followUpAnswer: String(row.follow_up_answer || "") || undefined,
-    modelUsed: String(row.model_used || "gemini-4-hydrogen"),
+    modelUsed: String(row.model_used || "prowessify-edu-core-v1"),
     createdAt: String(row.created_at),
   };
 }

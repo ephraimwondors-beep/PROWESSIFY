@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Express } from 'express';
 import {
+  loadFirebaseProjectConfig,
   setFirebaseTokenVerifierForTests,
   type VerifiedFirebaseToken,
 } from '../server/firebaseAuth.ts';
@@ -558,4 +559,39 @@ describe('Firebase Auth, Identity Bridge, Security Centre & Lifecycle Governance
     expect(afterDelCheck.status).toBe(401);
     expect(legacyStudentToken).toBeTruthy();
   });
+
+  it('ignores container placeholder env values (6767/676767) for Firebase config and TOTP status', async () => {
+    const prevVars = {
+      FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID,
+      VITE_FIREBASE_PROJECT_ID: process.env.VITE_FIREBASE_PROJECT_ID,
+      VITE_FIREBASE_API_KEY: process.env.VITE_FIREBASE_API_KEY,
+      VITE_FIREBASE_AUTH_DOMAIN: process.env.VITE_FIREBASE_AUTH_DOMAIN,
+      VITE_FIREBASE_FIRESTORE_DATABASE_ID: process.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID,
+      DEVELOPER_TOTP_SECRET: process.env.DEVELOPER_TOTP_SECRET,
+    };
+
+    process.env.FIREBASE_PROJECT_ID = '676767';
+    process.env.VITE_FIREBASE_PROJECT_ID = '676767';
+    process.env.VITE_FIREBASE_API_KEY = '676767';
+    process.env.VITE_FIREBASE_AUTH_DOMAIN = '676767';
+    process.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID = '676767';
+    process.env.DEVELOPER_TOTP_SECRET = '676767';
+
+    try {
+      const fbCfg = loadFirebaseProjectConfig();
+      expect(fbCfg.projectId).not.toBe('676767');
+      expect(fbCfg.projectId).toBe('essential-computing-pmn89');
+      expect(fbCfg.firestoreDatabaseId).toBe('ai-studio-968a3ca1-a187-40ef-9a48-40de906ed7a2');
+
+      const bootStatus = await request(app).get('/api/developer/bootstrap-status');
+      expect(bootStatus.status).toBe(200);
+      expect(bootStatus.body.hasTotp).toBe(false);
+    } finally {
+      for (const [k, v] of Object.entries(prevVars)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
 });
+

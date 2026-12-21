@@ -31,13 +31,11 @@ import {
   X,
 } from 'lucide-react';
 import {
-  fetchGuestExploreShowcase,
   fetchPublicImpact,
   fetchRoadmapVotes,
   listInstitutions,
   recordAuthFunnelStage,
   toggleRoadmapVote,
-  type GuestExploreShowcase,
   type PublicImpactMetrics,
   type RegisterAccountInput,
 } from '../lib/apiClient';
@@ -91,6 +89,7 @@ interface PublicAuthViewProps {
   themeMode: ThemePreference;
   onToggleTheme: () => void;
   onNavigateDeveloper: () => void;
+  onEnterGuestMode: () => Promise<void> | void;
 }
 
 const INPUT_CLASS =
@@ -122,6 +121,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
   themeMode,
   onToggleTheme,
   onNavigateDeveloper,
+  onEnterGuestMode,
 }) => {
   const [mode, setMode] = useState<'welcome' | 'login' | 'register' | 'action_link'>('welcome');
   const [loginMethod, setLoginMethod] = useState<'email' | 'phone'>('email');
@@ -147,10 +147,8 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [stemImgFailed, setStemImgFailed] = useState(false);
 
-  // Guest Explore & Legal Modals
-  const [showGuestModal, setShowGuestModal] = useState(false);
-  const [guestShowcase, setGuestShowcase] = useState<GuestExploreShowcase | null>(null);
-  const [guestLoading, setGuestLoading] = useState(false);
+  // Interactive Guest Sandbox & Legal Modal
+  const [enteringGuest, setEnteringGuest] = useState(false);
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
 
   // Login form & Phone OTP & Password Reset modal
@@ -239,21 +237,21 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
     }
   };
 
-  const handleOpenGuestExplore = async () => {
+  const handleEnterGuest = async () => {
     hapticSelection();
-    setShowGuestModal(true);
-    if (!guestShowcase) {
-      setGuestLoading(true);
-      try {
-        const data = await fetchGuestExploreShowcase();
-        setGuestShowcase(data);
-      } catch {
-        setGuestShowcase(null);
-      } finally {
-        setGuestLoading(false);
-      }
+    setEnteringGuest(true);
+    try {
+      await onEnterGuestMode();
+    } finally {
+      setEnteringGuest(false);
     }
   };
+
+  useEffect(() => {
+    if (authError && typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [authError]);
 
   // Registration shared fields
   const [firstName, setFirstName] = useState('');
@@ -606,11 +604,12 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => void handleOpenGuestExplore()}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[var(--pf-ink)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl hover:border-[var(--pf-border-strong)] cursor-pointer whitespace-nowrap"
+              disabled={busy || enteringGuest}
+              onClick={() => void handleEnterGuest()}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[var(--pf-accent)] bg-[var(--pf-accent-soft)] border border-[var(--pf-accent)]/25 rounded-xl hover:border-[var(--pf-accent)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Compass className="w-3.5 h-3.5 text-[var(--pf-accent)]" />
-              Guest Explore
+              <Compass className="w-3.5 h-3.5" />
+              {enteringGuest ? 'Opening...' : 'Guest'}
             </button>
             <button
               type="button"
@@ -716,17 +715,20 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                       </span>
                       Continue with Google
                     </button>
-                  </div>
 
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--pf-muted)]">
                     <button
                       type="button"
-                      onClick={() => void handleOpenGuestExplore()}
-                      className="inline-flex items-center gap-1.5 font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
+                      disabled={busy || enteringGuest}
+                      onClick={() => void handleEnterGuest()}
+                      className="inline-flex items-center gap-2 px-5 py-3.5 min-h-[48px] text-sm font-semibold text-[var(--pf-accent)] bg-[var(--pf-accent-soft)] border border-[var(--pf-accent)]/25 rounded-xl hover:border-[var(--pf-accent)] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      <Compass className="w-3.5 h-3.5" />
-                      Explore PROWESSIFY as Guest
+                      <Compass className="w-4 h-4" />
+                      {enteringGuest ? 'Opening Sandbox...' : 'Enter as Guest'}
                     </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--pf-muted)]">
+                    <span>Explore live sample workspace without signing in</span>
                     <span aria-hidden="true">·</span>
                     <button
                       type="button"
@@ -1668,19 +1670,30 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
               </div>
             )}
 
-            <p className="text-xs text-center text-[var(--pf-muted)]">
-              New to Prowessify?{' '}
+            <div className="pt-2 border-t border-[var(--pf-border)] space-y-2.5">
               <button
                 type="button"
-                onClick={() => {
-                  setMode('register');
-                  setCategory(null);
-                }}
-                className="text-[var(--pf-accent)] font-semibold hover:underline cursor-pointer"
+                disabled={busy || enteringGuest}
+                onClick={() => void handleEnterGuest()}
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 min-h-[44px] px-4 text-xs font-semibold text-[var(--pf-accent)] bg-[var(--pf-accent-soft)] border border-[var(--pf-accent)]/25 rounded-xl hover:border-[var(--pf-accent)] disabled:opacity-50 transition-colors cursor-pointer"
               >
-                Create an account
+                <Compass className="w-4 h-4" />
+                {enteringGuest ? 'Opening Guest Sandbox...' : 'Explore as Guest (No Login Needed)'}
               </button>
-            </p>
+              <p className="text-xs text-center text-[var(--pf-muted)]">
+                New to Prowessify?{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('register');
+                    setCategory(null);
+                  }}
+                  className="text-[var(--pf-accent)] font-semibold hover:underline cursor-pointer"
+                >
+                  Create an account
+                </button>
+              </p>
+            </div>
           </div>
         )}
 
@@ -2395,6 +2408,20 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
                 </div>
               </form>
             )}
+            <div className="pt-4 border-t border-[var(--pf-border)] flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-[var(--pf-muted)]">
+                Want to preview the workspace before creating an account?
+              </span>
+              <button
+                type="button"
+                disabled={busy || enteringGuest}
+                onClick={() => void handleEnterGuest()}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] text-xs font-semibold text-[var(--pf-accent)] bg-[var(--pf-accent-soft)] border border-[var(--pf-accent)]/25 rounded-xl hover:border-[var(--pf-accent)] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Compass className="w-4 h-4" />
+                {enteringGuest ? 'Opening Sandbox...' : 'Enter as Guest'}
+              </button>
+            </div>
           </div>
         )}
       </main>
@@ -2425,7 +2452,7 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
         aria-label="Mobile quick actions"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 pf-glass border-t border-[var(--pf-border)] pb-safe"
       >
-        <div className="grid grid-cols-3 gap-1 px-2 py-1.5">
+        <div className="grid grid-cols-4 gap-1 px-2 py-1.5">
           <button
             type="button"
             onClick={() => {
@@ -2441,6 +2468,15 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
           >
             <Home className="w-4 h-4 mb-0.5" />
             Home
+          </button>
+          <button
+            type="button"
+            disabled={busy || enteringGuest}
+            onClick={() => void handleEnterGuest()}
+            className="flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold text-[var(--pf-accent)] cursor-pointer disabled:opacity-50"
+          >
+            <Compass className="w-4 h-4 mb-0.5" />
+            Guest
           </button>
           <button
             type="button"
@@ -2475,128 +2511,6 @@ export const PublicAuthView: React.FC<PublicAuthViewProps> = ({
           </button>
         </div>
       </nav>
-
-      {/* GUEST EXPLORE SHOWCASE MODAL */}
-      {showGuestModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="guest-explore-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowGuestModal(false);
-          }}
-        >
-          <div className="w-full max-w-2xl pf-card p-6 sm:p-7 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[var(--pf-accent-soft)] text-[var(--pf-accent)] flex items-center justify-center shrink-0">
-                  <Compass className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 id="guest-explore-title" className="text-lg font-bold text-[var(--pf-ink)]">
-                    Guest Workspace Preview
-                  </h3>
-                  <p className="text-xs text-[var(--pf-muted)]">
-                    Read-only sample holistic learner record and platform metrics
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Close guest explore dialog"
-                onClick={() => setShowGuestModal(false)}
-                className="p-2 rounded-xl text-[var(--pf-muted)] hover:bg-[var(--pf-surface-subtle)] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {guestLoading ? (
-              <div className="py-10 text-center text-sm text-[var(--pf-muted)]">
-                Loading live sample learner showcase...
-              </div>
-            ) : guestShowcase ? (
-              <div className="space-y-4">
-                <p className="text-xs text-[var(--pf-muted)] leading-relaxed">
-                  {guestShowcase.notice}
-                </p>
-                <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-bold text-[var(--pf-ink)]">
-                      {guestShowcase.sampleLearner.alias}
-                    </p>
-                    <p className="text-xs text-[var(--pf-muted)]">
-                      {guestShowcase.sampleLearner.gradeLevel} · {guestShowcase.sampleLearner.learningStyle}
-                    </p>
-                  </div>
-                  <div className="text-right font-mono">
-                    <p className="text-lg font-bold text-[var(--pf-success)] tabular-nums">
-                      {guestShowcase.stats.verifiedInstitutions} Schools
-                    </p>
-                    <p className="text-[11px] text-[var(--pf-muted)]">
-                      {guestShowcase.stats.supportedCurricula.join(', ')}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-3">
-                  {guestShowcase.sampleLearner.holisticIndices.map((idxItem) => (
-                    <div
-                      key={idxItem.dimension}
-                      className="p-3.5 rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] flex items-center justify-between"
-                    >
-                      <span className="text-xs font-medium text-[var(--pf-ink)]">
-                        {idxItem.dimension}
-                      </span>
-                      <span className="text-xs font-mono font-bold text-[var(--pf-accent)] tabular-nums">
-                        {idxItem.score}%
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="space-y-1.5">
-                  <p className="text-xs font-semibold text-[var(--pf-ink)]">Platform Highlights</p>
-                  <ul className="space-y-1 text-xs text-[var(--pf-muted)]">
-                    {guestShowcase.highlights.map((h) => (
-                      <li key={h} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[var(--pf-success)] shrink-0 mt-0.5" />
-                        <span>{h}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            ) : (
-              <p className="text-sm text-[var(--pf-muted)]">
-                Explore CBC, 8-4-4, IGCSE, and IB tracking, Socratic AI coaching, and verified teacher portfolios by creating a free learner or guardian account.
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[var(--pf-border)]">
-              <button
-                type="button"
-                onClick={() => setShowGuestModal(false)}
-                className="px-4 py-2.5 min-h-[42px] text-xs font-semibold text-[var(--pf-muted)] hover:text-[var(--pf-ink)] cursor-pointer"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowGuestModal(false);
-                  setMode('register');
-                  setCategory(null);
-                }}
-                className="px-5 py-2.5 min-h-[42px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
-              >
-                Create Your Account
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* LEGAL POLICY MODAL */}
       {legalDoc && (

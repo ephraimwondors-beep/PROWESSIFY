@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import type { Express, Request, Response } from "express";
@@ -425,11 +426,17 @@ export function ensureDownloadPackagesReady(): {
   exePath: string;
   fullElectronExePath: string | null;
 } {
-  const downloadsDir = resolveReleaseCacheDir();
+  let downloadsDir = resolveReleaseCacheDir();
   const legacyDownloadsDir = path.join(ROOT_DIR, "server", "downloads");
   const packagesDir = path.join(ROOT_DIR, "server", "packages");
   const releaseWinDir = path.join(ROOT_DIR, "release-win");
-  if (!fs.existsSync(downloadsDir)) {
+  try {
+    if (!fs.existsSync(downloadsDir)) {
+      fs.mkdirSync(downloadsDir, { recursive: true });
+    }
+    fs.accessSync(downloadsDir, fs.constants.W_OK | fs.constants.R_OK);
+  } catch {
+    downloadsDir = path.join(os.tmpdir(), "prowessify-downloads");
     fs.mkdirSync(downloadsDir, { recursive: true });
   }
 
@@ -784,7 +791,11 @@ export function registerReleaseRoutes(app: Express): void {
   });
 
   app.get("/api/app/android-apk", (req, res) => {
-    const externalBase = process.env.RELEASE_DOWNLOAD_BASE_URL?.trim().replace(/\/+$/, "");
+    const rawExternal = process.env.RELEASE_DOWNLOAD_BASE_URL?.trim() || "";
+    const externalBase =
+      rawExternal === "6767" || rawExternal === "676767"
+        ? ""
+        : rawExternal.replace(/\/+$/, "");
     if (externalBase && /^https:\/\//i.test(externalBase)) {
       res.setHeader("Cache-Control", "no-store");
       res.redirect(302, `${externalBase}/Prowessify.apk`);
@@ -808,7 +819,11 @@ export function registerReleaseRoutes(app: Express): void {
   });
 
   app.get("/api/app/windows-exe", (req, res) => {
-    const externalBase = process.env.RELEASE_DOWNLOAD_BASE_URL?.trim().replace(/\/+$/, "");
+    const rawExternal = process.env.RELEASE_DOWNLOAD_BASE_URL?.trim() || "";
+    const externalBase =
+      rawExternal === "6767" || rawExternal === "676767"
+        ? ""
+        : rawExternal.replace(/\/+$/, "");
     if (externalBase && /^https:\/\//i.test(externalBase)) {
       res.setHeader("Cache-Control", "no-store");
       res.redirect(302, `${externalBase}/Prowessify-Windows.exe`);
@@ -920,7 +935,7 @@ export function registerReleaseRoutes(app: Express): void {
     });
   });
 
-  // Release artifact download by release ID (only serves verified files in server/downloads)
+  // Release artifact download by release ID (only serves verified files from RELEASE_ARTIFACTS_DIR or data/downloads)
   app.get("/api/releases/download/:id", (req, res) => {
     const row = db
       .prepare("SELECT * FROM app_releases WHERE id = ? AND artifact_verified = 1 AND channel != 'developer'")

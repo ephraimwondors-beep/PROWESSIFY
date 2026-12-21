@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, session, shell } = require('electron');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -20,6 +20,66 @@ const MIME_TYPES = {
 };
 
 let staticServer = null;
+
+function probeLoopbackJson(urlString) {
+  return new Promise((resolve) => {
+    try {
+      const parsed = new URL(urlString);
+      if (parsed.hostname !== '127.0.0.1' && parsed.hostname !== 'localhost') {
+        resolve(null);
+        return;
+      }
+      const req = http.get(
+        {
+          hostname: parsed.hostname,
+          port: Number(parsed.port),
+          path: parsed.pathname,
+          timeout: 1500,
+        },
+        (res) => {
+          let raw = '';
+          res.on('data', (chunk) => {
+            if (raw.length < 32768) raw += chunk;
+          });
+          res.on('end', () => {
+            if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
+              try {
+                resolve(JSON.parse(raw));
+              } catch {
+                resolve({});
+              }
+            } else {
+              resolve(null);
+            }
+          });
+        }
+      );
+      req.on('error', () => resolve(null));
+      req.on('timeout', () => {
+        req.destroy();
+        resolve(null);
+      });
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+ipcMain.handle('prowessify:probe-local-inference', async () => {
+  const [ollamaRes, llamaRes] = await Promise.all([
+    probeLoopbackJson('http://127.0.0.1:11434/api/tags'),
+    probeLoopbackJson('http://127.0.0.1:8080/health'),
+  ]);
+  const models = Array.isArray(ollamaRes?.models)
+    ? ollamaRes.models.map((m) => String(m?.name || '')).filter(Boolean).slice(0, 12)
+    : [];
+  return {
+    ollamaAvailable: Boolean(ollamaRes),
+    llamaCppAvailable: Boolean(llamaRes),
+    models,
+    probedAt: new Date().toISOString(),
+  };
+});
 
 function startStaticServer(distDir) {
   return new Promise((resolve, reject) => {

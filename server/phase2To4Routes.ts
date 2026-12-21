@@ -1,11 +1,9 @@
 import type { Express } from "express";
-import { Type } from "@google/genai";
 import { clip, db, insertAuditLog, mapResourceRow, newId, nowIso } from "./db.ts";
 import {
-  getAiClient,
   sanitizePromptText,
-  wrapUntrustedBlock,
 } from "./ai.ts";
+import { translateStudyPassage } from "./intelligence/tutor.ts";
 import {
   CAREER_DAY_SCENARIOS,
   READING_PASSAGES,
@@ -30,6 +28,7 @@ import {
   requireAuth,
   type AuthedRequest,
 } from "./security.ts";
+import { getGuestSampleCommunityBundle } from "./guestSample.ts";
 import { parseStringArray } from "./validation.ts";
 import type {
   AcademicDiscussion,
@@ -1660,6 +1659,9 @@ export function registerPhase2To4Routes(app: Express): void {
     const student = getStudentById(req.params.id);
     if (!student) return res.status(404).json({ error: "Student not found." });
     if (!canUserAccessStudent(user, student)) return res.status(403).json({ error: "Forbidden." });
+    if (user.isGuest) {
+      return res.json(getGuestSampleCommunityBundle());
+    }
     return res.json(loadCommunityEquityBundle(user, student));
   });
 
@@ -2055,7 +2057,7 @@ export function registerPhase2To4Routes(app: Express): void {
     return res.json(loadCommunityEquityBundle(user, student));
   });
 
-  // F51: Multilingual Content Translator (Consent-gated Gemini)
+  // F51: Multilingual Content Translator (Consent-gated PROWESSIFY Intelligence)
   app.post("/api/students/:id/community-equity/translate", requireAuth, async (req: AuthedRequest, res) => {
     const user = req.authUser!;
     const student = getStudentById(req.params.id);
@@ -2064,7 +2066,7 @@ export function registerPhase2To4Routes(app: Express): void {
     if (!hasGrantedParentalConsent(student)) {
       return res.status(412).json({
         code: "PARENTAL_CONSENT_REQUIRED",
-        error: "Parental or guardian consent is required before external AI translation runs.",
+        error: "Parental or guardian consent is required before AI translation runs.",
       });
     }
     const rl = consumeRateLimit({ key: `translate:${user.uid}`, maxAttempts: 30, windowMs: 15 * 60_000 });
@@ -2076,26 +2078,12 @@ export function registerPhase2To4Routes(app: Express): void {
     if (!sourceText || !targetLanguage) {
       return res.status(400).json({ error: "Provide sourceText and targetLanguage (en, sw, fr)." });
     }
-    const langLabel = targetLanguage === "sw" ? "Kiswahili" : targetLanguage === "fr" ? "French" : "English";
     try {
-      const ai = getAiClient();
-      const response = await ai.models.generateContent({
-        model: "gemini-4-hydrogen",
-        contents: `Translate the following educational study text accurately into ${langLabel}, preserving technical mathematical/scientific terms clearly:\n${wrapUntrustedBlock("source_passage", sourceText)}`,
-        config: {
-          systemInstruction: "You are an academic educational translator. Output strictly JSON { \"translatedText\": \"...\" }. Do not invent content.",
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              translatedText: { type: Type.STRING },
-            },
-            required: ["translatedText"],
-          },
-        },
+      const result = await translateStudyPassage({
+        sourceText,
+        targetLanguage,
       });
-      const parsed = JSON.parse((response.text ?? "{}").trim()) as { translatedText?: string };
-      const translatedText = clip(parsed.translatedText, 4000);
+      const translatedText = clip(result.translatedText, 4000);
       if (!translatedText) throw new Error("Empty translation received.");
 
       db.prepare(

@@ -13,6 +13,8 @@ import {
   Edit3,
   ExternalLink,
   FileText,
+  Home,
+  MessageSquare,
   Plus,
   Printer,
   RefreshCw,
@@ -95,6 +97,7 @@ import { GrowthCalendarPanel } from './GrowthCalendarPanel';
 import { GrowthNewsletterPanel } from './GrowthNewsletterPanel';
 import { GrowthRoadmapPanel } from './GrowthRoadmapPanel';
 import { LearningLabsPanel } from './LearningLabsPanel';
+import { IntelligenceWorkspacePanel } from './learning/IntelligenceWorkspacePanel';
 import { PeerMentorshipPanel } from './PeerMentorshipPanel';
 import { SkillsPortfolioPanel } from './SkillsPortfolioPanel';
 import { StudentSpotlightPanel } from './StudentSpotlightPanel';
@@ -111,19 +114,14 @@ type StudentTab =
   | 'overview'
   | 'academics'
   | 'learning_labs'
-  | 'practice_studio'
-  | 'opportunities'
-  | 'community'
-  | 'growth_mastery'
-  | 'classroom'
+  | 'intelligence'
   | 'extracurriculars'
   | 'portfolio'
-  | 'circles'
-  | 'mentorship'
-  | 'challenges'
+  | 'careers'
+  | 'community'
+  | 'classroom'
   | 'ai'
   | 'tutor'
-  | 'careers'
   | 'comms';
 
 interface StudentWorkspaceProps {
@@ -157,20 +155,32 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedInvite, setCopiedInvite] = useState(false);
 
-  const isOwner = student.ownerUid === currentUser.uid;
+  const [learningHubSection, setLearningHubSection] = useState<'labs' | 'practice'>('labs');
+  const [careerHubSection, setCareerHubSection] = useState<'pathways' | 'opportunities'>('pathways');
+  const [communityHubSection, setCommunityHubSection] = useState<
+    'equity' | 'circles' | 'mentorship' | 'challenges'
+  >('equity');
+  const [aiHubSection, setAiHubSection] = useState<'report' | 'growth_mastery'>('report');
+
+  const isGuest = Boolean(currentUser.isGuest);
+  const isOwner = !isGuest && student.ownerUid === currentUser.uid;
   const isTeacher =
-    student.linkedTeacherUids.includes(currentUser.uid) ||
-    currentUser.role === 'teacher' ||
-    currentUser.role === 'school_admin' ||
-    currentUser.role === 'platform_owner';
+    !isGuest &&
+    (student.linkedTeacherUids.includes(currentUser.uid) ||
+      currentUser.role === 'teacher' ||
+      currentUser.role === 'school_admin' ||
+      currentUser.role === 'platform_owner');
   const isVerifiedEducator =
-    currentUser.role === 'platform_owner' ||
-    (currentUser.verificationStatus === 'verified' &&
-      ((currentUser.role === 'teacher' && student.linkedTeacherUids.includes(currentUser.uid)) ||
-        (currentUser.role === 'school_admin' &&
-          Boolean(currentUser.institutionId) &&
-          student.institutionId === currentUser.institutionId)));
-  const isParent = student.linkedParentUids.includes(currentUser.uid) || currentUser.role === 'parent';
+    !isGuest &&
+    (currentUser.role === 'platform_owner' ||
+      (currentUser.verificationStatus === 'verified' &&
+        ((currentUser.role === 'teacher' && student.linkedTeacherUids.includes(currentUser.uid)) ||
+          (currentUser.role === 'school_admin' &&
+            Boolean(currentUser.institutionId) &&
+            student.institutionId === currentUser.institutionId))));
+  const isParent =
+    !isGuest && (student.linkedParentUids.includes(currentUser.uid) || currentUser.role === 'parent');
+  const canModify = !isGuest && (isOwner || isTeacher);
 
   // Edit profile state
   const [editingProfile, setEditingProfile] = useState(false);
@@ -593,7 +603,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
     if (!student.parentalConsentVerified) {
       hapticError();
       setAiError(
-        'Parental Consent Required: A linked Parent/Guardian must grant data consent before external Gemini AI holistic reports can be generated.'
+        'Parental Consent Required: A linked Parent/Guardian must grant data consent before PROWESSIFY Intelligence holistic reports can be generated.'
       );
       return;
     }
@@ -632,6 +642,47 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         throw new Error(data.error || 'AI analysis failed.');
       }
 
+      if (isGuest) {
+        const transientReport: AiDevelopmentReport = {
+          id: `guest_report_${Date.now()}`,
+          studentId: student.id,
+          studentOwnerUid: student.ownerUid,
+          authorizedUids: [currentUser.uid],
+          audience,
+          generatedByUid: currentUser.uid,
+          createdAt: new Date().toISOString(),
+          overallPotentialIndex: Number(data.overallPotentialIndex ?? metrics.overallHolisticIndex),
+          academicIndex: Number(data.academicIndex ?? metrics.academicAverage),
+          practicalCreativeIndex: Number(data.practicalCreativeIndex ?? metrics.practicalCreativeScore),
+          leadershipSocialIndex: Number(data.leadershipSocialIndex ?? metrics.leadershipSocialScore),
+          consistencyIndex: Number(data.consistencyIndex ?? metrics.consistencyScore),
+          executiveSummary: String(data.executiveSummary || ''),
+          learningStyleInsight: String(data.learningStyleInsight || ''),
+          hiddenStrengths: Array.isArray(data.hiddenStrengths) ? data.hiddenStrengths : [],
+          learningPatterns: Array.isArray(data.learningPatterns) ? data.learningPatterns : [],
+          recurringWeaknesses: Array.isArray(data.recurringWeaknesses) ? data.recurringWeaknesses : [],
+          anomaliesDetected: Array.isArray(data.anomaliesDetected) ? data.anomaliesDetected : [],
+          predictedDifficulties: Array.isArray(data.predictedDifficulties) ? data.predictedDifficulties : [],
+          personalizedStrategies: Array.isArray(data.personalizedStrategies) ? data.personalizedStrategies : [],
+          parentTeacherGuidance: String(data.parentTeacherGuidance || ''),
+          recommendedCareers: Array.isArray(data.recommendedCareers) ? data.recommendedCareers : [],
+          advisoryDisclaimer: String(
+            data.advisoryDisclaimer || 'Sandbox preview only — not saved to persistent learner database.'
+          ),
+          modelUsed: data.modelUsed,
+          dataSufficiency: data.dataSufficiency,
+          limitations: Array.isArray(data.limitations) ? data.limitations : [],
+          inputSummary: data.inputSummary,
+          reviewStatus: 'pending_review',
+        };
+        setAiReports((prev) => [transientReport, ...prev]);
+        setActiveTab('ai');
+        setAiHubSection('report');
+        showSuccess('Generated live holistic AI report in Guest Sandbox (not saved to database).');
+        hapticSuccess();
+        return;
+      }
+
       await saveAiReport(student.id, {
         audience,
         ...data,
@@ -643,6 +694,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       });
       await loadBundle();
       setActiveTab('ai');
+      setAiHubSection('report');
       hapticSuccess();
     } catch (err: unknown) {
       hapticError();
@@ -711,25 +763,79 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
     setTimeout(() => setCopiedInvite(false), 2200);
   };
 
-  const tabs: { id: StudentTab; label: string }[] = [
-    { id: 'overview', label: t(language, 'tabOverview') },
-    { id: 'academics', label: t(language, 'tabAcademics') },
-    { id: 'learning_labs', label: 'Learning Labs' },
-    { id: 'practice_studio', label: 'Practice Studio' },
-    { id: 'opportunities', label: 'Opportunities' },
-    { id: 'community', label: 'Community & Equity' },
-    { id: 'growth_mastery', label: 'Growth & Mastery' },
-    ...(student.institutionId ? [{ id: 'classroom' as const, label: 'School Classroom' }] : []),
-    { id: 'extracurriculars', label: t(language, 'tabExtracurriculars') },
-    { id: 'portfolio', label: t(language, 'tabPortfolio') },
-    { id: 'circles', label: 'Study Circles' },
-    { id: 'mentorship', label: 'Peer Mentorship' },
-    { id: 'challenges', label: 'Global Challenges' },
-    { id: 'ai', label: t(language, 'tabAiInsights') },
-    { id: 'tutor', label: t(language, 'tabTutor') },
-    { id: 'careers', label: t(language, 'tabCareers') },
-    { id: 'comms', label: t(language, 'tabComms') },
+  type StudentHubId = 'home' | 'study' | 'ai_hub' | 'growth' | 'connect';
+
+  const workspaceHubs: {
+    id: StudentHubId;
+    label: string;
+    shortLabel: string;
+    description: string;
+    icon: React.FC<{ className?: string }>;
+    tabs: { id: StudentTab; label: string }[];
+  }[] = [
+    {
+      id: 'home',
+      label: 'Home',
+      shortLabel: 'Home',
+      description: 'Progress overview & academic records',
+      icon: Home,
+      tabs: [
+        { id: 'overview', label: t(language, 'tabOverview') },
+        { id: 'academics', label: t(language, 'tabAcademics') },
+      ],
+    },
+    {
+      id: 'study',
+      label: 'Study',
+      shortLabel: 'Study',
+      description: 'Labs, practice exercises & mastery tracking',
+      icon: BookOpen,
+      tabs: [
+        { id: 'learning_labs', label: 'Labs & Practice' },
+        { id: 'intelligence', label: 'Mastery Engine' },
+      ],
+    },
+    {
+      id: 'ai_hub',
+      label: 'AI Tutor',
+      shortLabel: 'Tutor',
+      description: 'Study tutor, reports & growth studio',
+      icon: Sparkles,
+      tabs: [
+        { id: 'tutor', label: t(language, 'tabTutor') },
+        { id: 'ai', label: t(language, 'tabAiInsights') },
+      ],
+    },
+    {
+      id: 'growth',
+      label: 'Growth',
+      shortLabel: 'Growth',
+      description: 'Talents, portfolio goals & career paths',
+      icon: Compass,
+      tabs: [
+        { id: 'extracurriculars', label: t(language, 'tabExtracurriculars') },
+        { id: 'portfolio', label: t(language, 'tabPortfolio') },
+        { id: 'careers', label: t(language, 'tabCareers') },
+      ],
+    },
+    {
+      id: 'connect',
+      label: 'Connect',
+      shortLabel: 'Connect',
+      description: 'Community circles, messages & classroom',
+      icon: MessageSquare,
+      tabs: [
+        { id: 'community', label: 'Community & Circles' },
+        { id: 'comms', label: t(language, 'tabComms') },
+        ...(student.institutionId && !isGuest
+          ? [{ id: 'classroom' as const, label: 'School Classroom' }]
+          : []),
+      ],
+    },
   ];
+
+  const activeHub =
+    workspaceHubs.find((hub) => hub.tabs.some((tab) => tab.id === activeTab)) || workspaceHubs[0];
 
   const totalDeepWorkMinutes = focusSessions.reduce((sum, s) => sum + s.durationMinutes, 0);
   const deepWorkHours = (totalDeepWorkMinutes / 60).toFixed(1);
@@ -756,7 +862,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
   return (
     <>
-      <div className="space-y-6 transcript-hide-on-print">
+      <div className="space-y-6 pb-24 md:pb-6 transcript-hide-on-print">
       {/* Student Identity Hero */}
       <div className="pf-hero-surface p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-lg no-print">
         <div className="space-y-2">
@@ -774,120 +880,128 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             {student.bio || 'Holistic student development portfolio and progress record.'}
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-white/75">
-            <span className="inline-flex flex-wrap items-center gap-2">
-              <span>Link Code:</span>
-              <button
-                type="button"
-                onClick={copyLinkCode}
-                className="font-mono font-bold text-white hover:text-emerald-300 inline-flex items-center gap-1 cursor-pointer"
-              >
-                {student.linkCode || 'REVOKED'}
-                {student.linkCode && <Copy className="w-3 h-3" />}
-                {copiedCode && <span className="text-emerald-300 ml-1">Copied</span>}
-              </button>
-              {student.linkCodeExpiresAt && student.linkCode && (
-                <span className="text-[11px] text-white/60">
-                  (exp {new Date(student.linkCodeExpiresAt).toLocaleDateString()})
-                </span>
-              )}
-              {(isOwner || isParent || isTeacher) && (
-                <>
+            {isGuest ? (
+              <span className="inline-flex items-center gap-2 text-emerald-300 font-semibold">
+                Sample Learner Sandbox · Read-only records with interactive AI tools
+              </span>
+            ) : (
+              <>
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <span>Link Code:</span>
                   <button
                     type="button"
-                    disabled={linkActionBusy}
-                    onClick={async () => {
-                      setLinkActionBusy(true);
-                      try {
-                        await rotateStudentLinkCode(student.id);
-                        await onRefreshStudents();
-                        hapticSuccess();
-                        showSuccess('Student Link Code rotated with a fresh 14-day expiry.');
-                      } catch (err) {
-                        hapticError();
-                        showError(err, 'Unable to rotate Link Code.');
-                      } finally {
-                        setLinkActionBusy(false);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] text-white cursor-pointer disabled:opacity-50"
-                    title="Generate a new 8-character Link Code and invalidate previous codes"
+                    onClick={copyLinkCode}
+                    className="font-mono font-bold text-white hover:text-emerald-300 inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <RefreshCw className="w-2.5 h-2.5" />
-                    Rotate Code
+                    {student.linkCode || 'REVOKED'}
+                    {student.linkCode && <Copy className="w-3 h-3" />}
+                    {copiedCode && <span className="text-emerald-300 ml-1">Copied</span>}
                   </button>
-                  {student.linkCode && (
+                  {student.linkCodeExpiresAt && student.linkCode && (
+                    <span className="text-[11px] text-white/60">
+                      (exp {new Date(student.linkCodeExpiresAt).toLocaleDateString()})
+                    </span>
+                  )}
+                  {(isOwner || isParent || isTeacher) && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={linkActionBusy}
+                        onClick={async () => {
+                          setLinkActionBusy(true);
+                          try {
+                            await rotateStudentLinkCode(student.id);
+                            await onRefreshStudents();
+                            hapticSuccess();
+                            showSuccess('Student Link Code rotated with a fresh 14-day expiry.');
+                          } catch (err) {
+                            hapticError();
+                            showError(err, 'Unable to rotate Link Code.');
+                          } finally {
+                            setLinkActionBusy(false);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] text-white cursor-pointer disabled:opacity-50"
+                        title="Generate a new 8-character Link Code and invalidate previous codes"
+                      >
+                        <RefreshCw className="w-2.5 h-2.5" />
+                        Rotate Code
+                      </button>
+                      {student.linkCode && (
+                        <button
+                          type="button"
+                          disabled={linkActionBusy}
+                          onClick={async () => {
+                            setLinkActionBusy(true);
+                            try {
+                              await revokeStudentLinkCode(student.id);
+                              await onRefreshStudents();
+                              hapticSuccess();
+                              showSuccess('Active Link Codes revoked. Rotate anytime to issue a new code.');
+                            } catch (err) {
+                              hapticError();
+                              showError(err, 'Unable to revoke Link Code.');
+                            } finally {
+                              setLinkActionBusy(false);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 text-[11px] text-rose-200 cursor-pointer disabled:opacity-50"
+                          title="Revoke active Link Codes so no new guardians/teachers can link until rotated"
+                        >
+                          <Ban className="w-2.5 h-2.5" />
+                          Revoke
+                        </button>
+                      )}
+                    </>
+                  )}
+                </span>
+                {student.linkCode && (
+                  <>
+                    <span aria-hidden="true">·</span>
                     <button
                       type="button"
-                      disabled={linkActionBusy}
-                      onClick={async () => {
-                        setLinkActionBusy(true);
-                        try {
-                          await revokeStudentLinkCode(student.id);
-                          await onRefreshStudents();
-                          hapticSuccess();
-                          showSuccess('Active Link Codes revoked. Rotate anytime to issue a new code.');
-                        } catch (err) {
-                          hapticError();
-                          showError(err, 'Unable to revoke Link Code.');
-                        } finally {
-                          setLinkActionBusy(false);
-                        }
-                      }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 text-[11px] text-rose-200 cursor-pointer disabled:opacity-50"
-                      title="Revoke active Link Codes so no new guardians/teachers can link until rotated"
+                      onClick={copyParentInvite}
+                      className="text-white/90 hover:text-emerald-300 inline-flex items-center gap-1 cursor-pointer font-medium"
                     >
-                      <Ban className="w-2.5 h-2.5" />
-                      Revoke
+                      <Share2 className="w-3 h-3" />
+                      {copiedInvite ? 'Parent Invite Copied' : 'Copy Parent Invite'}
                     </button>
-                  )}
-                </>
-              )}
-            </span>
-            {student.linkCode && (
-              <>
+                  </>
+                )}
                 <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={copyParentInvite}
-                  className="text-white/90 hover:text-emerald-300 inline-flex items-center gap-1 cursor-pointer font-medium"
-                >
-                  <Share2 className="w-3 h-3" />
-                  {copiedInvite ? 'Parent Invite Copied' : 'Copy Parent Invite'}
-                </button>
-              </>
-            )}
-            <span aria-hidden="true">·</span>
-            <span
-              className={
-                student.parentalConsentVerified
-                  ? 'text-emerald-300 font-semibold'
-                  : 'text-amber-200 font-semibold'
-              }
-            >
-              {student.parentalConsentVerified
-                ? 'Parental Consent Verified'
-                : 'Consent Pending · AI Locked'}
-            </span>
-            {(isParent || currentUser.role === 'platform_owner') && (
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await updateParentalConsent(student.id, {
-                      status: student.parentalConsentVerified ? 'withdrawn' : 'granted',
-                      consentVersion: 'v2026.1',
-                    });
-                    await onRefreshStudents();
-                    hapticSuccess();
-                  } catch (err) {
-                    hapticError();
-                    showError(err, 'Unable to update parental consent.');
+                <span
+                  className={
+                    student.parentalConsentVerified
+                      ? 'text-emerald-300 font-semibold'
+                      : 'text-amber-200 font-semibold'
                   }
-                }}
-                className="text-emerald-300 underline cursor-pointer"
-              >
-                {student.parentalConsentVerified ? 'Withdraw Consent' : 'Grant Consent'}
-              </button>
+                >
+                  {student.parentalConsentVerified
+                    ? 'Parental Consent Verified'
+                    : 'Consent Pending · AI Locked'}
+                </span>
+                {(isParent || currentUser.role === 'platform_owner') && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await updateParentalConsent(student.id, {
+                          status: student.parentalConsentVerified ? 'withdrawn' : 'granted',
+                          consentVersion: 'v2026.1',
+                        });
+                        await onRefreshStudents();
+                        hapticSuccess();
+                      } catch (err) {
+                        hapticError();
+                        showError(err, 'Unable to update parental consent.');
+                      }
+                    }}
+                    className="text-emerald-300 underline cursor-pointer"
+                  >
+                    {student.parentalConsentVerified ? 'Withdraw Consent' : 'Grant Consent'}
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -900,7 +1014,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             </p>
           </div>
 
-          {(isOwner || currentUser.role === 'school_admin' || currentUser.role === 'platform_owner') && (
+          {(isOwner || (!isGuest && (currentUser.role === 'school_admin' || currentUser.role === 'platform_owner'))) && (
             <button
               type="button"
               onClick={() => {
@@ -1053,25 +1167,74 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         </form>
       )}
 
-      {/* Segmented Workspace Tab Strip */}
-      <div className="flex items-center gap-1 p-1.5 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-2xl overflow-x-auto no-print">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => {
-              hapticNav();
-              setActiveTab(tab.id);
-            }}
-            className={`px-4 py-2.5 min-h-[42px] text-xs font-semibold rounded-xl transition-all duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === tab.id
-                ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
-                : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      {/* Primary 5-Hub Taskbar (Desktop) + Scoped Section Sub-Navigation */}
+      <div className="space-y-3 no-print">
+        <nav
+          aria-label="Workspace main sections"
+          className="hidden md:grid grid-cols-5 gap-2 p-1.5 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-2xl"
+        >
+          {workspaceHubs.map((hub) => {
+            const Icon = hub.icon;
+            const isActiveHub = activeHub.id === hub.id;
+            return (
+              <button
+                key={hub.id}
+                type="button"
+                onClick={() => {
+                  hapticNav();
+                  if (!isActiveHub) {
+                    setActiveTab(hub.tabs[0].id);
+                  }
+                }}
+                aria-current={isActiveHub ? 'page' : undefined}
+                className={`flex items-center gap-2.5 px-3.5 py-2.5 min-h-[52px] rounded-xl text-left transition-all duration-200 ease-out cursor-pointer ${
+                  isActiveHub
+                    ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm border border-[var(--pf-border)]'
+                    : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)] hover:bg-[var(--pf-surface)]/60 border border-transparent'
+                }`}
+              >
+                <span
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                    isActiveHub
+                      ? 'bg-[var(--pf-accent-soft)] text-[var(--pf-accent)]'
+                      : 'bg-[var(--pf-surface)] text-[var(--pf-muted)]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-bold leading-tight truncate">{hub.label}</span>
+                  <span className="block text-[11px] font-normal text-[var(--pf-muted)] truncate">
+                    {hub.tabs.length} views
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-1">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl w-fit max-w-full">
+            {activeHub.tabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  hapticNav();
+                  setActiveTab(tab.id);
+                }}
+                className={`px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-lg transition-all duration-200 ease-out whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeTab === tab.id
+                    ? 'bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] shadow-sm'
+                    : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-[var(--pf-muted)] hidden sm:block">{activeHub.description}</p>
+        </div>
       </div>
 
       {loadingBundle ? (
@@ -1380,7 +1543,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         type="button"
                         onClick={() => {
                           hapticNav();
-                          setActiveTab('circles');
+                          setActiveTab('community');
+                          setCommunityHubSection('circles');
                         }}
                         className="font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
                       >
@@ -1393,7 +1557,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         type="button"
                         onClick={() => {
                           hapticNav();
-                          setActiveTab('mentorship');
+                          setActiveTab('community');
+                          setCommunityHubSection('mentorship');
                         }}
                         className="font-semibold text-[var(--pf-success)] hover:underline cursor-pointer"
                       >
@@ -1406,7 +1571,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                         type="button"
                         onClick={() => {
                           hapticNav();
-                          setActiveTab('challenges');
+                          setActiveTab('community');
+                          setCommunityHubSection('challenges');
                         }}
                         className="font-semibold text-[var(--pf-accent)] hover:underline cursor-pointer"
                       >
@@ -2383,56 +2549,58 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     onCheckinsChanged={setGoalStreakCheckins}
                     onError={showError}
                   />
-                  <form
-                    onSubmit={handleAddGoal}
-                    className="space-y-3 pb-4 border-b border-[var(--pf-border)]"
-                  >
-                    <input
-                      type="text"
-                      required
-                      placeholder="Goal title (e.g., Master calculus integration)"
-                      value={goalTitle}
-                      onChange={(e) => setGoalTitle(e.target.value)}
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
-                    />
-                    <div className="grid grid-cols-2 gap-2">
-                      <select
-                        value={goalDim}
-                        onChange={(e) =>
-                          setGoalDim(e.target.value as DevelopmentGoal['dimension'])
-                        }
-                        className="px-3 py-2.5 min-h-[44px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
-                      >
-                        <option value="Academic Mastery">Academic Mastery</option>
-                        <option value="Practical & Creative">Practical &amp; Creative</option>
-                        <option value="Leadership & Collaboration">Leadership &amp; Collaboration</option>
-                        <option value="Extracurricular Consistency">Extracurricular Consistency</option>
-                      </select>
-                      <input
-                        type="date"
-                        required
-                        value={goalDue}
-                        onChange={(e) => setGoalDue(e.target.value)}
-                        className="px-3 py-2.5 min-h-[44px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
-                      />
-                    </div>
-                    <div className="flex gap-2">
+                  {canModify && (
+                    <form
+                      onSubmit={handleAddGoal}
+                      className="space-y-3 pb-4 border-b border-[var(--pf-border)]"
+                    >
                       <input
                         type="text"
                         required
-                        placeholder="Target metric (e.g., Score 80%+ on Term 3 mock)"
-                        value={goalMetric}
-                        onChange={(e) => setGoalMetric(e.target.value)}
-                        className="flex-1 px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
+                        placeholder="Goal title (e.g., Master calculus integration)"
+                        value={goalTitle}
+                        onChange={(e) => setGoalTitle(e.target.value)}
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                       />
-                      <button
-                        type="submit"
-                        className="px-4 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] shrink-0 cursor-pointer"
-                      >
-                        Add Goal
-                      </button>
-                    </div>
-                  </form>
+                      <div className="grid grid-cols-2 gap-2">
+                        <select
+                          value={goalDim}
+                          onChange={(e) =>
+                            setGoalDim(e.target.value as DevelopmentGoal['dimension'])
+                          }
+                          className="px-3 py-2.5 min-h-[44px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
+                        >
+                          <option value="Academic Mastery">Academic Mastery</option>
+                          <option value="Practical & Creative">Practical &amp; Creative</option>
+                          <option value="Leadership & Collaboration">Leadership &amp; Collaboration</option>
+                          <option value="Extracurricular Consistency">Extracurricular Consistency</option>
+                        </select>
+                        <input
+                          type="date"
+                          required
+                          value={goalDue}
+                          onChange={(e) => setGoalDue(e.target.value)}
+                          className="px-3 py-2.5 min-h-[44px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          required
+                          placeholder="Target metric (e.g., Score 80%+ on Term 3 mock)"
+                          value={goalMetric}
+                          onChange={(e) => setGoalMetric(e.target.value)}
+                          className="flex-1 px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
+                        />
+                        <button
+                          type="submit"
+                          className="px-4 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] shrink-0 cursor-pointer"
+                        >
+                          Add Goal
+                        </button>
+                      </div>
+                    </form>
+                  )}
 
                   {goals.length === 0 ? (
                     <p className="text-sm text-[var(--pf-muted)] py-6 text-center">No goals created yet.</p>
@@ -2459,22 +2627,24 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                               >
                                 {g.status === 'Completed' ? 'Completed' : `${g.progress}%`}
                               </span>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  try {
-                                    await deleteDevelopmentGoal(student.id, g.id);
-                                    await loadBundle();
-                                    hapticSelection();
-                                  } catch (err) {
-                                    showError(err, 'Unable to remove goal.');
-                                  }
-                                }}
-                                className="text-[var(--pf-muted)] hover:text-[var(--pf-danger)] p-1 cursor-pointer"
-                                aria-label={`Delete goal ${g.title}`}
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              {canModify && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    try {
+                                      await deleteDevelopmentGoal(student.id, g.id);
+                                      await loadBundle();
+                                      hapticSelection();
+                                    } catch (err) {
+                                      showError(err, 'Unable to remove goal.');
+                                    }
+                                  }}
+                                  className="text-[var(--pf-muted)] hover:text-[var(--pf-danger)] p-1 cursor-pointer"
+                                  aria-label={`Delete goal ${g.title}`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                             </div>
                           </div>
                           <input
@@ -2482,7 +2652,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                             min="0"
                             max="100"
                             step="10"
-                            disabled={g.status === 'Completed'}
+                            disabled={!canModify || g.status === 'Completed'}
                             value={g.progress}
                             onChange={async (e) => {
                               try {
@@ -2501,7 +2671,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                             aria-label={`Progress for ${g.title}`}
                             className="w-full accent-[var(--pf-accent)] cursor-pointer disabled:opacity-50"
                           />
-                          {g.status !== 'Completed' && (
+                          {canModify && g.status !== 'Completed' && (
                             <div className="flex items-center justify-end gap-2">
                               <button
                                 type="button"
@@ -2556,334 +2726,379 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           </div>
           )}
 
-          {/* TAB 5: AI ANALYSIS & PRINTABLE REPORT */}
+          {/* TAB 5: AI ANALYSIS, GROWTH MASTERY & PRINTABLE REPORT */}
           {activeTab === 'ai' && (
             <div className="space-y-6">
-              {!student.parentalConsentVerified && (
-                <div className="p-4 rounded-2xl bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/30 text-xs text-[var(--pf-ink)] space-y-1">
-                  <p className="font-bold text-[var(--pf-warning)]">Parental Consent Required for External AI Profiling</p>
-                  <p>
-                    New AI holistic reports are paused until a linked Parent/Guardian grants data consent in the Parent Portal.
-                  </p>
-                </div>
-              )}
-
-              {!latestReport ? (
-                <div className="pf-card p-12 text-center space-y-3">
-                  <Sparkles className="w-7 h-7 text-[var(--pf-accent)] mx-auto" />
-                  <h3 className="text-lg font-bold text-[var(--pf-ink)]">
-                    Generate Individual Development Report
-                  </h3>
-                  <p className="text-sm text-[var(--pf-muted)] max-w-lg mx-auto">
-                    Run Prowessify&apos;s Gemini AI Engine to analyze learning styles, detect anomalies, surface hidden strengths, predict difficulties, and build tailored strategies.
-                  </p>
+              <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl no-print w-fit">
+                {(
+                  [
+                    { id: 'report', label: 'AI Holistic Report' },
+                    { id: 'growth_mastery', label: 'Growth & Mastery Studio' },
+                  ] as const
+                ).map((sub) => (
                   <button
+                    key={sub.id}
                     type="button"
-                    onClick={handleRunAiAnalysis}
-                    disabled={runningAi || !student.parentalConsentVerified}
-                    className="px-5 py-3 min-h-[48px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-sm font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer"
+                    onClick={() => {
+                      hapticSelection();
+                      setAiHubSection(sub.id);
+                    }}
+                    className={`px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                      aiHubSection === sub.id
+                        ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                        : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
+                    }`}
                   >
-                    {runningAi
-                      ? 'Synthesizing Report...'
-                      : !student.parentalConsentVerified
-                        ? 'Awaiting Parental Consent'
-                        : 'Generate Holistic AI Report'}
+                    {sub.label}
                   </button>
-                </div>
-              ) : (
-                <div className="pf-card p-6 sm:p-8 space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--pf-border)]">
-                    <div className="flex items-center gap-4">
-                      <img
-                        src={reportCrestImg}
-                        alt="Prowessify Academic Crest"
-                        referrerPolicy="no-referrer"
-                        className="w-14 h-14 rounded-2xl object-cover border border-[var(--pf-border)]"
-                      />
-                      <div>
-                        <p className="text-xs font-semibold text-[var(--pf-accent)]">
-                          Prowessify Individual Development Report
-                        </p>
-                        <h3 className="text-xl font-bold text-[var(--pf-ink)]">{student.fullName}</h3>
-                        <p className="text-xs text-[var(--pf-muted)]">
-                          {student.curriculum} · {student.gradeLevel} · Audience: {latestReport.audience}
-                        </p>
-                      </div>
-                    </div>
+                ))}
+              </div>
 
-                    <div className="flex items-center gap-3 no-print">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          hapticNav();
-                          window.print();
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-semibold bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl hover:opacity-90 cursor-pointer"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        Print Report
-                      </button>
+              {aiHubSection === 'growth_mastery' ? (
+                <GrowthMasteryPanel
+                  student={student}
+                  metrics={metrics}
+                  academics={academics}
+                  extracurriculars={extracurriculars}
+                  goals={goals}
+                  careerMilestones={careerMilestones}
+                  skills={skills}
+                  focusSessions={focusSessions}
+                  portfolioItems={portfolioItems}
+                  latestReport={latestReport}
+                  latestNewsletter={newsletters[0] ?? null}
+                  onSuccess={showSuccess}
+                  onError={showError}
+                />
+              ) : (
+                <>
+                  {!student.parentalConsentVerified && (
+                    <div className="p-4 rounded-2xl bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/30 text-xs text-[var(--pf-ink)] space-y-1">
+                      <p className="font-bold text-[var(--pf-warning)]">Parental Consent Required for External AI Profiling</p>
+                      <p>
+                        New AI holistic reports are paused until a linked Parent/Guardian grants data consent in the Parent Portal.
+                      </p>
+                    </div>
+                  )}
+
+                  {!latestReport ? (
+                    <div className="pf-card p-12 text-center space-y-3">
+                      <Sparkles className="w-7 h-7 text-[var(--pf-accent)] mx-auto" />
+                      <h3 className="text-lg font-bold text-[var(--pf-ink)]">
+                        Generate Individual Development Report
+                      </h3>
+                      <p className="text-sm text-[var(--pf-muted)] max-w-lg mx-auto">
+                        Run PROWESSIFY Intelligence to analyze learning styles, detect anomalies, surface hidden strengths, predict difficulties, and build tailored strategies.
+                      </p>
                       <button
                         type="button"
                         onClick={handleRunAiAnalysis}
-                        disabled={runningAi}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] text-xs font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 cursor-pointer"
+                        disabled={runningAi || !student.parentalConsentVerified}
+                        className="px-5 py-3 min-h-[48px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-sm font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-50 cursor-pointer"
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        {runningAi ? 'Refreshing...' : 'Re-Run Analysis'}
+                        {runningAi
+                          ? 'Synthesizing Report...'
+                          : !student.parentalConsentVerified
+                            ? 'Awaiting Parental Consent'
+                            : 'Generate Holistic AI Report'}
                       </button>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="pf-card p-6 sm:p-8 space-y-6">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--pf-border)]">
+                        <div className="flex items-center gap-4">
+                          <img
+                            src={reportCrestImg}
+                            alt="Prowessify Academic Crest"
+                            referrerPolicy="no-referrer"
+                            className="w-14 h-14 rounded-2xl object-cover border border-[var(--pf-border)]"
+                          />
+                          <div>
+                            <p className="text-xs font-semibold text-[var(--pf-accent)]">
+                              Prowessify Individual Development Report
+                            </p>
+                            <h3 className="text-xl font-bold text-[var(--pf-ink)]">{student.fullName}</h3>
+                            <p className="text-xs text-[var(--pf-muted)]">
+                              {student.curriculum} · {student.gradeLevel} · Audience: {latestReport.audience}
+                            </p>
+                          </div>
+                        </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-                    <div className="p-4 rounded-2xl bg-[var(--pf-accent)] text-[var(--pf-accent-ink)]">
-                      <p className="text-[11px] opacity-80">Potential Index</p>
-                      <p className="text-xl font-bold font-mono tabular-nums">
-                        {latestReport.overallPotentialIndex}
-                      </p>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
-                      <p className="text-[11px] text-[var(--pf-muted)]">Academic</p>
-                      <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)]">
-                        {latestReport.academicIndex}
-                      </p>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
-                      <p className="text-[11px] text-[var(--pf-muted)]">Practical/Creative</p>
-                      <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)]">
-                        {latestReport.practicalCreativeIndex}
-                      </p>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
-                      <p className="text-[11px] text-[var(--pf-muted)]">Leadership</p>
-                      <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)]">
-                        {latestReport.leadershipSocialIndex}
-                      </p>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
-                      <p className="text-[11px] text-[var(--pf-muted)]">Consistency</p>
-                      <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)]">
-                        {latestReport.consistencyIndex}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-bold text-[var(--pf-ink)]">Executive Synthesis</h4>
-                    <p className="text-sm text-[var(--pf-ink)]/90 leading-relaxed">
-                      {latestReport.executiveSummary}
-                    </p>
-                    {latestReport.learningStyleInsight && (
-                      <p className="text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-2xl p-3.5 mt-2">
-                        <span className="font-semibold text-[var(--pf-ink)]">Learning Style &amp; Behaviour: </span>
-                        {latestReport.learningStyleInsight}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="grid md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <h4 className="text-sm font-bold text-[var(--pf-success)]">
-                        Hidden Strengths &amp; Exceptional Abilities
-                      </h4>
-                      <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
-                        {latestReport.hiddenStrengths.map((item, i) => (
-                          <li key={i}>· {item}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="space-y-2">
-                      <h4 className="text-sm font-bold text-[var(--pf-ink)]">Observed Learning Patterns</h4>
-                      <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
-                        {latestReport.learningPatterns.map((item, i) => (
-                          <li key={i}>· {item}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="space-y-2">
-                      <h4 className="text-sm font-bold text-[var(--pf-warning)]">
-                        Recurring Weaknesses &amp; Anomalies
-                      </h4>
-                      <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
-                        {[...latestReport.recurringWeaknesses, ...latestReport.anomaliesDetected].map(
-                          (item, i) => (
-                            <li key={i}>· {item}</li>
-                          )
-                        )}
-                      </ul>
-                    </div>
-
-                    <div className="space-y-2">
-                      <h4 className="text-sm font-bold text-[var(--pf-danger)]">Predicted Areas of Difficulty</h4>
-                      <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
-                        {latestReport.predictedDifficulties.map((item, i) => (
-                          <li key={i}>· {item}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-
-                  <div className="grid md:grid-cols-2 gap-6 pt-4 border-t border-[var(--pf-border)]">
-                    <div className="space-y-2">
-                      <h4 className="text-sm font-bold text-[var(--pf-accent)]">
-                        Personalized Learning Strategies
-                      </h4>
-                      <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
-                        {latestReport.personalizedStrategies.map((item, i) => (
-                          <li key={i}>· {item}</li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="space-y-3">
-                      <div>
-                        <h4 className="text-sm font-bold text-[var(--pf-ink)]">Parent &amp; Educator Guidance</h4>
-                        <p className="text-sm text-[var(--pf-muted)] mt-1 leading-relaxed">
-                          {latestReport.parentTeacherGuidance}
-                        </p>
+                        <div className="flex items-center gap-3 no-print">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              hapticNav();
+                              window.print();
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-semibold bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl hover:opacity-90 cursor-pointer"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            Print Report
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleRunAiAnalysis}
+                            disabled={runningAi}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] text-xs font-semibold bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] rounded-xl hover:bg-[var(--pf-accent-hover)] disabled:opacity-60 cursor-pointer"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            {runningAi ? 'Refreshing...' : 'Re-Run Analysis'}
+                          </button>
+                        </div>
                       </div>
-                      {latestReport.recommendedCareers && latestReport.recommendedCareers.length > 0 && (
-                        <div>
-                          <h4 className="text-xs font-bold text-[var(--pf-ink)]">Aligned Career Directions</h4>
-                          <p className="text-xs text-[var(--pf-accent)] font-medium mt-1">
-                            {latestReport.recommendedCareers.join(' · ')}
+
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                        <div className="p-4 rounded-2xl bg-[var(--pf-accent)] text-[var(--pf-accent-ink)]">
+                          <p className="text-[11px] opacity-80">Potential Index</p>
+                          <p className="text-xl font-bold font-mono tabular-nums">
+                            {latestReport.overallPotentialIndex}
                           </p>
                         </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="space-y-4 pt-4 border-t border-[var(--pf-border)]">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span
-                          className={`px-2.5 py-1 rounded-full font-semibold ${
-                            latestReport.reviewStatus === 'accepted'
-                              ? 'bg-[var(--pf-success-soft)] text-[var(--pf-success)]'
-                              : latestReport.reviewStatus === 'rejected'
-                                ? 'bg-[var(--pf-danger-soft)] text-[var(--pf-danger)]'
-                                : 'bg-[var(--pf-warning-soft)] text-[var(--pf-warning)]'
-                          }`}
-                        >
-                          {latestReport.reviewStatus === 'accepted'
-                            ? 'Verified & Accepted by Educator'
-                            : latestReport.reviewStatus === 'rejected'
-                              ? 'Educator Requested Revision'
-                              : 'Pending Educator Review'}
-                        </span>
-                        {latestReport.dataSufficiency && (
-                          <span className="px-2.5 py-1 rounded-full bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] font-medium">
-                            Data Sufficiency: {latestReport.dataSufficiency}
-                          </span>
-                        )}
-                        {latestReport.modelUsed && (
-                          <span className="font-mono text-[11px] text-[var(--pf-muted)]">
-                            Model: {latestReport.modelUsed}
-                          </span>
-                        )}
-                      </div>
-                      {latestReport.reviewedByName && (
-                        <span className="text-xs text-[var(--pf-muted)]">
-                          Reviewed by {latestReport.reviewedByName}
-                          {latestReport.reviewedAt
-                            ? ` on ${new Date(latestReport.reviewedAt).toLocaleDateString()}`
-                            : ''}
-                        </span>
-                      )}
-                    </div>
-
-                    {latestReport.reviewerNotes && (
-                      <div className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] text-xs">
-                        <span className="font-semibold">Educator Review Note: </span>
-                        {latestReport.reviewerNotes}
-                      </div>
-                    )}
-
-                    {latestReport.limitations && latestReport.limitations.length > 0 && (
-                      <div className="p-3 rounded-xl bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/25 text-xs text-[var(--pf-ink)] space-y-1">
-                        <p className="font-semibold text-[var(--pf-warning)]">Report Evidence Limitations</p>
-                        <ul className="space-y-0.5 text-[11px]">
-                          {latestReport.limitations.map((lim, i) => (
-                            <li key={i}>· {lim}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    {isVerifiedEducator && (
-                      <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] space-y-3 no-print">
-                        <p className="text-xs font-bold text-[var(--pf-ink)]">
-                          Verified Educator Report Sign-Off
-                        </p>
-                        <div className="flex flex-col sm:flex-row gap-2.5">
-                          <input
-                            type="text"
-                            value={reviewNotesDraft}
-                            onChange={(e) => setReviewNotesDraft(e.target.value)}
-                            placeholder="Add optional educator review comments for parent & student..."
-                            className="flex-1 px-3.5 py-2 min-h-[40px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
-                          />
-                          <button
-                            type="button"
-                            disabled={reviewBusy}
-                            onClick={async () => {
-                              setReviewBusy(true);
-                              try {
-                                await reviewAiReport(student.id, latestReport.id, {
-                                  reviewStatus: 'accepted',
-                                  reviewerNotes: reviewNotesDraft.trim(),
-                                });
-                                setReviewNotesDraft('');
-                                await loadBundle();
-                                hapticSuccess();
-                                showSuccess('AI report verified and accepted.');
-                              } catch (err) {
-                                hapticError();
-                                showError(err, 'Unable to record educator review.');
-                              } finally {
-                                setReviewBusy(false);
-                              }
-                            }}
-                            className="px-4 py-2 min-h-[40px] bg-[var(--pf-success)] text-white text-xs font-semibold rounded-xl hover:opacity-90 disabled:opacity-60 cursor-pointer whitespace-nowrap"
-                          >
-                            Accept Report
-                          </button>
-                          <button
-                            type="button"
-                            disabled={reviewBusy}
-                            onClick={async () => {
-                              setReviewBusy(true);
-                              try {
-                                await reviewAiReport(student.id, latestReport.id, {
-                                  reviewStatus: 'rejected',
-                                  reviewerNotes: reviewNotesDraft.trim(),
-                                });
-                                setReviewNotesDraft('');
-                                await loadBundle();
-                                hapticSuccess();
-                                showSuccess('AI report marked for revision.');
-                              } catch (err) {
-                                hapticError();
-                                showError(err, 'Unable to record educator review.');
-                              } finally {
-                                setReviewBusy(false);
-                              }
-                            }}
-                            className="px-4 py-2 min-h-[40px] bg-[var(--pf-danger-soft)] text-[var(--pf-danger)] border border-[var(--pf-danger)]/25 text-xs font-semibold rounded-xl hover:opacity-90 disabled:opacity-60 cursor-pointer whitespace-nowrap"
-                          >
-                            Request Revision
-                          </button>
+                        <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
+                          <p className="text-[11px] text-[var(--pf-muted)]">Academic</p>
+                          <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)]">
+                            {latestReport.academicIndex}
+                          </p>
+                        </div>
+                        <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
+                          <p className="text-[11px] text-[var(--pf-muted)]">Practical/Creative</p>
+                          <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)]">
+                            {latestReport.practicalCreativeIndex}
+                          </p>
+                        </div>
+                        <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
+                          <p className="text-[11px] text-[var(--pf-muted)]">Leadership</p>
+                          <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)]">
+                            {latestReport.leadershipSocialIndex}
+                          </p>
+                        </div>
+                        <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)]">
+                          <p className="text-[11px] text-[var(--pf-muted)]">Consistency</p>
+                          <p className="text-xl font-bold font-mono tabular-nums text-[var(--pf-ink)]">
+                            {latestReport.consistencyIndex}
+                          </p>
                         </div>
                       </div>
-                    )}
 
-                    <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs text-[var(--pf-muted)] flex items-start gap-2">
-                      <ShieldCheck className="w-4 h-4 text-[var(--pf-success)] shrink-0 mt-0.5" />
-                      <span>{latestReport.advisoryDisclaimer}</span>
+                      <div className="space-y-2">
+                        <h4 className="text-sm font-bold text-[var(--pf-ink)]">Executive Synthesis</h4>
+                        <p className="text-sm text-[var(--pf-ink)]/90 leading-relaxed">
+                          {latestReport.executiveSummary}
+                        </p>
+                        {latestReport.learningStyleInsight && (
+                          <p className="text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-2xl p-3.5 mt-2">
+                            <span className="font-semibold text-[var(--pf-ink)]">Learning Style &amp; Behaviour: </span>
+                            {latestReport.learningStyleInsight}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="grid md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <h4 className="text-sm font-bold text-[var(--pf-success)]">
+                            Hidden Strengths &amp; Exceptional Abilities
+                          </h4>
+                          <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
+                            {latestReport.hiddenStrengths.map((item, i) => (
+                              <li key={i}>· {item}</li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="space-y-2">
+                          <h4 className="text-sm font-bold text-[var(--pf-ink)]">Observed Learning Patterns</h4>
+                          <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
+                            {latestReport.learningPatterns.map((item, i) => (
+                              <li key={i}>· {item}</li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="space-y-2">
+                          <h4 className="text-sm font-bold text-[var(--pf-warning)]">
+                            Recurring Weaknesses &amp; Anomalies
+                          </h4>
+                          <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
+                            {[...latestReport.recurringWeaknesses, ...latestReport.anomaliesDetected].map(
+                              (item, i) => (
+                                <li key={i}>· {item}</li>
+                              )
+                            )}
+                          </ul>
+                        </div>
+
+                        <div className="space-y-2">
+                          <h4 className="text-sm font-bold text-[var(--pf-danger)]">Predicted Areas of Difficulty</h4>
+                          <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
+                            {latestReport.predictedDifficulties.map((item, i) => (
+                              <li key={i}>· {item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+
+                      <div className="grid md:grid-cols-2 gap-6 pt-4 border-t border-[var(--pf-border)]">
+                        <div className="space-y-2">
+                          <h4 className="text-sm font-bold text-[var(--pf-accent)]">
+                            Personalized Learning Strategies
+                          </h4>
+                          <ul className="space-y-1.5 text-sm text-[var(--pf-ink)]">
+                            {latestReport.personalizedStrategies.map((item, i) => (
+                              <li key={i}>· {item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div className="space-y-3">
+                          <div>
+                            <h4 className="text-sm font-bold text-[var(--pf-ink)]">Parent &amp; Educator Guidance</h4>
+                            <p className="text-sm text-[var(--pf-muted)] mt-1 leading-relaxed">
+                              {latestReport.parentTeacherGuidance}
+                            </p>
+                          </div>
+                          {latestReport.recommendedCareers && latestReport.recommendedCareers.length > 0 && (
+                            <div>
+                              <h4 className="text-xs font-bold text-[var(--pf-ink)]">Aligned Career Directions</h4>
+                              <p className="text-xs text-[var(--pf-accent)] font-medium mt-1">
+                                {latestReport.recommendedCareers.join(' · ')}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="space-y-4 pt-4 border-t border-[var(--pf-border)]">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span
+                              className={`px-2.5 py-1 rounded-full font-semibold ${
+                                latestReport.reviewStatus === 'accepted'
+                                  ? 'bg-[var(--pf-success-soft)] text-[var(--pf-success)]'
+                                  : latestReport.reviewStatus === 'rejected'
+                                    ? 'bg-[var(--pf-danger-soft)] text-[var(--pf-danger)]'
+                                    : 'bg-[var(--pf-warning-soft)] text-[var(--pf-warning)]'
+                              }`}
+                            >
+                              {latestReport.reviewStatus === 'accepted'
+                                ? 'Verified & Accepted by Educator'
+                                : latestReport.reviewStatus === 'rejected'
+                                  ? 'Educator Requested Revision'
+                                  : 'Pending Educator Review'}
+                            </span>
+                            {latestReport.dataSufficiency && (
+                              <span className="px-2.5 py-1 rounded-full bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] font-medium">
+                                Data Sufficiency: {latestReport.dataSufficiency}
+                              </span>
+                            )}
+                            {latestReport.modelUsed && (
+                              <span className="font-mono text-[11px] text-[var(--pf-muted)]">
+                                Model: {latestReport.modelUsed}
+                              </span>
+                            )}
+                          </div>
+                          {latestReport.reviewedByName && (
+                            <span className="text-xs text-[var(--pf-muted)]">
+                              Reviewed by {latestReport.reviewedByName}
+                              {latestReport.reviewedAt
+                                ? ` on ${new Date(latestReport.reviewedAt).toLocaleDateString()}`
+                                : ''}
+                            </span>
+                          )}
+                        </div>
+
+                        {latestReport.reviewerNotes && (
+                          <div className="p-3 rounded-xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] text-xs">
+                            <span className="font-semibold">Educator Review Note: </span>
+                            {latestReport.reviewerNotes}
+                          </div>
+                        )}
+
+                        {latestReport.limitations && latestReport.limitations.length > 0 && (
+                          <div className="p-3 rounded-xl bg-[var(--pf-warning-soft)] border border-[var(--pf-warning)]/25 text-xs text-[var(--pf-ink)] space-y-1">
+                            <p className="font-semibold text-[var(--pf-warning)]">Report Evidence Limitations</p>
+                            <ul className="space-y-0.5 text-[11px]">
+                              {latestReport.limitations.map((lim, i) => (
+                                <li key={i}>· {lim}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {isVerifiedEducator && (
+                          <div className="p-4 rounded-2xl bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] space-y-3 no-print">
+                            <p className="text-xs font-bold text-[var(--pf-ink)]">
+                              Verified Educator Report Sign-Off
+                            </p>
+                            <div className="flex flex-col sm:flex-row gap-2.5">
+                              <input
+                                type="text"
+                                value={reviewNotesDraft}
+                                onChange={(e) => setReviewNotesDraft(e.target.value)}
+                                placeholder="Add optional educator review comments for parent & student..."
+                                className="flex-1 px-3.5 py-2 min-h-[40px] text-xs bg-[var(--pf-surface)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
+                              />
+                              <button
+                                type="button"
+                                disabled={reviewBusy}
+                                onClick={async () => {
+                                  setReviewBusy(true);
+                                  try {
+                                    await reviewAiReport(student.id, latestReport.id, {
+                                      reviewStatus: 'accepted',
+                                      reviewerNotes: reviewNotesDraft.trim(),
+                                    });
+                                    setReviewNotesDraft('');
+                                    await loadBundle();
+                                    hapticSuccess();
+                                    showSuccess('AI report verified and accepted.');
+                                  } catch (err) {
+                                    hapticError();
+                                    showError(err, 'Unable to record educator review.');
+                                  } finally {
+                                    setReviewBusy(false);
+                                  }
+                                }}
+                                className="px-4 py-2 min-h-[40px] bg-[var(--pf-success)] text-white text-xs font-semibold rounded-xl hover:opacity-90 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                              >
+                                Accept Report
+                              </button>
+                              <button
+                                type="button"
+                                disabled={reviewBusy}
+                                onClick={async () => {
+                                  setReviewBusy(true);
+                                  try {
+                                    await reviewAiReport(student.id, latestReport.id, {
+                                      reviewStatus: 'rejected',
+                                      reviewerNotes: reviewNotesDraft.trim(),
+                                    });
+                                    setReviewNotesDraft('');
+                                    await loadBundle();
+                                    hapticSuccess();
+                                    showSuccess('AI report marked for revision.');
+                                  } catch (err) {
+                                    hapticError();
+                                    showError(err, 'Unable to record educator review.');
+                                  } finally {
+                                    setReviewBusy(false);
+                                  }
+                                }}
+                                className="px-4 py-2 min-h-[40px] bg-[var(--pf-danger-soft)] text-[var(--pf-danger)] border border-[var(--pf-danger)]/25 text-xs font-semibold rounded-xl hover:opacity-90 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                              >
+                                Request Revision
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="p-3.5 rounded-2xl bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] text-xs text-[var(--pf-muted)] flex items-start gap-2">
+                          <ShieldCheck className="w-4 h-4 text-[var(--pf-success)] shrink-0 mt-0.5" />
+                          <span>{latestReport.advisoryDisclaimer}</span>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -2897,111 +3112,178 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             />
           )}
 
-          {/* TAB 7: CAREERS & SCHOLARSHIPS */}
+          {/* TAB 7: CAREERS, MILESTONES & OPPORTUNITIES */}
           {activeTab === 'careers' && (
             <div className="space-y-6">
-              <CareerAiSimulationPanel student={student} language={language} />
-              <CareerMilestonesTimeline
-                studentId={student.id}
-                studentInterests={student.interests}
-                milestones={careerMilestones}
-                canEdit={isOwner || isTeacher}
-                onMilestonesChanged={setCareerMilestones}
-                onError={showError}
-              />
-              <CareerOpportunitiesPanel
-                student={student}
-                academics={academics}
-                extracurriculars={extracurriculars}
-                language={language}
-              />
+              <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl no-print w-fit">
+                {(
+                  [
+                    { id: 'pathways', label: 'Career Pathways & Milestones' },
+                    { id: 'opportunities', label: 'Opportunities & Decision Lab' },
+                  ] as const
+                ).map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => {
+                      hapticSelection();
+                      setCareerHubSection(sub.id);
+                    }}
+                    className={`px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                      careerHubSection === sub.id
+                        ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                        : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
+                    }`}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
+              </div>
+
+              {careerHubSection === 'opportunities' ? (
+                <OpportunitiesHubPanel student={student} currentUser={currentUser} />
+              ) : (
+                <>
+                  <CareerAiSimulationPanel student={student} language={language} />
+                  <CareerMilestonesTimeline
+                    studentId={student.id}
+                    studentInterests={student.interests}
+                    milestones={careerMilestones}
+                    canEdit={canModify}
+                    onMilestonesChanged={setCareerMilestones}
+                    onError={showError}
+                  />
+                  <CareerOpportunitiesPanel
+                    student={student}
+                    academics={academics}
+                    extracurriculars={extracurriculars}
+                    language={language}
+                  />
+                </>
+              )}
             </div>
           )}
 
-          {/* TAB 8: PEER-LED STUDY CIRCLES */}
-          {activeTab === 'circles' && (
-            <StudyCirclesPanel
-              student={student}
-              academics={academics}
-              onError={showError}
-            />
-          )}
-
-          {/* TAB 9: PEER MENTORSHIP */}
-          {activeTab === 'mentorship' && (
-            <PeerMentorshipPanel
-              student={student}
-              academics={academics}
-              onError={showError}
-            />
-          )}
-
-          {/* TAB 10: GLOBAL CHALLENGES */}
-          {activeTab === 'challenges' && (
-            <GlobalChallengesPanel
-              student={student}
-              currentUser={currentUser}
-              onError={showError}
-            />
-          )}
-
-          {/* LEARNING LABS (PHASE 1: ADAPTIVE PATH, SM-2, KNOWLEDGE LIBRARY, DIAGNOSTICS & ERROR JOURNAL) */}
+          {/* LEARNING LABS & PRACTICE STUDIO */}
           {activeTab === 'learning_labs' && (
-            <LearningLabsPanel
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl no-print w-fit">
+                {(
+                  [
+                    { id: 'labs', label: 'Adaptive Labs, Cards & Notes' },
+                    { id: 'practice', label: 'Practice Studio & PBL' },
+                  ] as const
+                ).map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => {
+                      hapticSelection();
+                      setLearningHubSection(sub.id);
+                    }}
+                    className={`px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                      learningHubSection === sub.id
+                        ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                        : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
+                    }`}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
+              </div>
+
+              {learningHubSection === 'practice' ? (
+                <PracticeStudioPanel
+                  student={student}
+                  currentUser={currentUser}
+                  onDataChanged={loadBundle}
+                />
+              ) : (
+                <LearningLabsPanel
+                  student={student}
+                  canEdit={canModify}
+                  isVerifiedEducator={isVerifiedEducator}
+                  onSuccess={showSuccess}
+                  onError={showError}
+                />
+              )}
+            </div>
+          )}
+
+          {/* PROWESSIFY INTELLIGENCE (BKT MASTERY, 6-STATE REASONING EVALUATOR, HYBRID RAG & OFFLINE PACK) */}
+          {activeTab === 'intelligence' && (
+            <IntelligenceWorkspacePanel
               student={student}
-              canEdit={isOwner || isTeacher}
+              canEdit={canModify}
               isVerifiedEducator={isVerifiedEducator}
+              isGuest={isGuest}
               onSuccess={showSuccess}
               onError={showError}
             />
           )}
 
-          {/* PRACTICE STUDIO (PHASE 2: SUBJECT WORKSPACES, PBL, SIMULATIONS, FINANCE, PRACTICAL) */}
-          {activeTab === 'practice_studio' && (
-            <PracticeStudioPanel
-              student={student}
-              currentUser={currentUser}
-              onDataChanged={loadBundle}
-            />
-          )}
-
-          {/* OPPORTUNITIES & FUTURE PREP (PHASE 3 & F85 DECISION SIMULATOR) */}
-          {activeTab === 'opportunities' && (
-            <OpportunitiesHubPanel student={student} currentUser={currentUser} />
-          )}
-
-          {/* COMMUNITY, CO-CREATION & INCLUSION (PHASE 4) */}
+          {/* COMMUNITY, CIRCLES, MENTORSHIP & CHALLENGES */}
           {activeTab === 'community' && (
-            <CommunityEquityPanel
-              student={student}
-              currentUser={currentUser}
-              isVerifiedEducator={isVerifiedEducator}
-              onSuccess={showSuccess}
-              onError={showError}
-            />
-          )}
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl no-print w-fit">
+                {(
+                  [
+                    { id: 'equity', label: 'Community & Inclusion' },
+                    { id: 'circles', label: 'Study Circles' },
+                    { id: 'mentorship', label: 'Peer Mentorship' },
+                    { id: 'challenges', label: 'Global Challenges' },
+                  ] as const
+                ).map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => {
+                      hapticSelection();
+                      setCommunityHubSection(sub.id);
+                    }}
+                    className={`px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                      communityHubSection === sub.id
+                        ? 'bg-[var(--pf-surface)] text-[var(--pf-accent)] shadow-sm'
+                        : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
+                    }`}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
+              </div>
 
-          {/* GROWTH & MASTERY (PHASE 6 & CUSTOM REPORT BUILDER) */}
-          {activeTab === 'growth_mastery' && (
-            <GrowthMasteryPanel
-              student={student}
-              metrics={metrics}
-              academics={academics}
-              extracurriculars={extracurriculars}
-              goals={goals}
-              careerMilestones={careerMilestones}
-              skills={skills}
-              focusSessions={focusSessions}
-              portfolioItems={portfolioItems}
-              latestReport={latestReport}
-              latestNewsletter={newsletters[0] ?? null}
-              onSuccess={showSuccess}
-              onError={showError}
-            />
+              {communityHubSection === 'circles' ? (
+                <StudyCirclesPanel
+                  student={student}
+                  academics={academics}
+                  onError={showError}
+                />
+              ) : communityHubSection === 'mentorship' ? (
+                <PeerMentorshipPanel
+                  student={student}
+                  academics={academics}
+                  onError={showError}
+                />
+              ) : communityHubSection === 'challenges' ? (
+                <GlobalChallengesPanel
+                  student={student}
+                  currentUser={currentUser}
+                  onError={showError}
+                />
+              ) : (
+                <CommunityEquityPanel
+                  student={student}
+                  currentUser={currentUser}
+                  isVerifiedEducator={isVerifiedEducator}
+                  onSuccess={showSuccess}
+                  onError={showError}
+                />
+              )}
+            </div>
           )}
 
           {/* SCHOOL CLASSROOM LIVE POLLS & ASSIGNMENTS (PHASE 5) */}
-          {activeTab === 'classroom' && (
+          {activeTab === 'classroom' && !isGuest && (
             <ClassroomInstitutionalPanel
               currentUser={currentUser}
               mode="student"
@@ -3039,79 +3321,91 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   )}
                 </div>
 
-                <form onSubmit={handleSendMessage} className="space-y-3 pt-3 border-t border-[var(--pf-border)]">
-                  <input
-                    type="text"
-                    required
-                    placeholder="Topic"
-                    value={msgTopic}
-                    onChange={(e) => setMsgTopic(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
-                  />
-                  <div className="flex gap-2">
+                {isGuest ? (
+                  <p className="text-xs text-[var(--pf-muted)] pt-3 border-t border-[var(--pf-border)]">
+                    Read-only in Guest Sandbox. Sign in or create a free account to message teachers and parents.
+                  </p>
+                ) : (
+                  <form onSubmit={handleSendMessage} className="space-y-3 pt-3 border-t border-[var(--pf-border)]">
                     <input
                       type="text"
                       required
-                      placeholder="Write a note to parent, teacher, or student..."
-                      value={msgBody}
-                      onChange={(e) => setMsgBody(e.target.value)}
-                      className="flex-1 px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
+                      placeholder="Topic"
+                      value={msgTopic}
+                      onChange={(e) => setMsgTopic(e.target.value)}
+                      className="w-full px-3.5 py-2.5 min-h-[42px] text-xs bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
                     />
-                    <button
-                      type="submit"
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      Send
-                    </button>
-                  </div>
-                </form>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        required
+                        placeholder="Write a note to parent, teacher, or student..."
+                        value={msgBody}
+                        onChange={(e) => setMsgBody(e.target.value)}
+                        className="flex-1 px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
+                      />
+                      <button
+                        type="submit"
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        Send
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
 
               <div className="lg:col-span-5 pf-card p-6 space-y-4">
                 <h3 className="text-base font-bold text-[var(--pf-ink)]">
                   Intervention &amp; Strategy Feedback
                 </h3>
-                <form
-                  onSubmit={handleAddFeedback}
-                  className="space-y-3 pb-4 border-b border-[var(--pf-border)]"
-                >
-                  <input
-                    type="text"
-                    required
-                    placeholder="Strategy or intervention evaluated"
-                    value={fbTitle}
-                    onChange={(e) => setFbTitle(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
-                  />
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
-                      Effectiveness Rating: <span className="font-mono font-bold">{fbRating}/5</span>
-                    </label>
-                    <input
-                      type="range"
-                      min="1"
-                      max="5"
-                      value={fbRating}
-                      onChange={(e) => setFbRating(Number(e.target.value))}
-                      className="w-full accent-[var(--pf-accent)] cursor-pointer"
-                    />
-                  </div>
-                  <textarea
-                    rows={2}
-                    required
-                    placeholder="Outcome observed..."
-                    value={fbSummary}
-                    onChange={(e) => setFbSummary(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
-                  />
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
+                {isGuest ? (
+                  <p className="text-xs text-[var(--pf-muted)] pb-4 border-b border-[var(--pf-border)]">
+                    Intervention evaluations are read-only in Guest Sandbox mode.
+                  </p>
+                ) : (
+                  <form
+                    onSubmit={handleAddFeedback}
+                    className="space-y-3 pb-4 border-b border-[var(--pf-border)]"
                   >
-                    Record Evaluation
-                  </button>
-                </form>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Strategy or intervention evaluated"
+                      value={fbTitle}
+                      onChange={(e) => setFbTitle(e.target.value)}
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
+                    />
+                    <div>
+                      <label className="block text-xs font-semibold text-[var(--pf-ink)] mb-1">
+                        Effectiveness Rating: <span className="font-mono font-bold">{fbRating}/5</span>
+                      </label>
+                      <input
+                        type="range"
+                        min="1"
+                        max="5"
+                        value={fbRating}
+                        onChange={(e) => setFbRating(Number(e.target.value))}
+                        className="w-full accent-[var(--pf-accent)] cursor-pointer"
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      required
+                      placeholder="Outcome observed..."
+                      value={fbSummary}
+                      onChange={(e) => setFbSummary(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm bg-[var(--pf-surface-subtle)] text-[var(--pf-ink)] border border-[var(--pf-border)] rounded-xl"
+                    />
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 min-h-[44px] bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold rounded-xl hover:bg-[var(--pf-accent-hover)] cursor-pointer"
+                    >
+                      Record Evaluation
+                    </button>
+                  </form>
+                )}
 
                 <div className="space-y-2.5 max-h-64 overflow-y-auto">
                   {feedback.length === 0 ? (
@@ -3353,6 +3647,39 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           </div>
         </div>
       )}
+      {/* Mobile Fixed 5-Hub Bottom Taskbar */}
+      <nav
+        aria-label="Student workspace taskbar"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 pf-glass border-t border-[var(--pf-border)] pb-safe no-print"
+      >
+        <div className="grid grid-cols-5 gap-1 px-1.5 py-1.5">
+          {workspaceHubs.map((hub) => {
+            const Icon = hub.icon;
+            const isActiveHub = activeHub.id === hub.id;
+            return (
+              <button
+                key={hub.id}
+                type="button"
+                onClick={() => {
+                  hapticNav();
+                  if (!isActiveHub) {
+                    setActiveTab(hub.tabs[0].id);
+                  }
+                }}
+                aria-current={isActiveHub ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center min-h-[50px] rounded-xl text-[11px] font-semibold transition-colors cursor-pointer ${
+                  isActiveHub
+                    ? 'text-[var(--pf-accent)] bg-[var(--pf-accent-soft)]'
+                    : 'text-[var(--pf-muted)] hover:text-[var(--pf-ink)]'
+                }`}
+              >
+                <Icon className="w-4 h-4 mb-0.5" />
+                <span className="truncate max-w-full px-0.5">{hub.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </>
   );
 };

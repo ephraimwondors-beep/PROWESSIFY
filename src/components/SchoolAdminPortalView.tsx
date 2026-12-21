@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   Building2,
@@ -54,7 +54,7 @@ export const SchoolAdminPortalView: React.FC<SchoolAdminPortalViewProps> = ({
   const [studentSearch, setStudentSearch] = useState('');
   const [studentCurriculum, setStudentCurriculum] = useState('ALL');
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
     try {
@@ -80,11 +80,11 @@ export const SchoolAdminPortalView: React.FC<SchoolAdminPortalViewProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentUser.institutionId, currentUser.institutionName, currentUser.uid, isVerifiedAdmin]);
 
   useEffect(() => {
-    loadData();
-  }, [currentUser.uid, currentUser.institutionId, currentUser.verificationStatus]);
+    void loadData();
+  }, [loadData]);
 
   const handleAddDepartment = async (e: React.FormEvent) => {
     e.preventDefault();

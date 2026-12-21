@@ -105,6 +105,7 @@ export interface UserAccount {
   displayName: string;
   photoUrl?: string;
   role: UserRole;
+  isGuest?: boolean;
   accountStatus: AccountStatus;
   accountState?: AccountState;
   verificationStatus: VerificationStatus;
@@ -2173,6 +2174,403 @@ export interface DeveloperReleaseDashboardData {
   totalDownloads: number;
   activeChannels: ReleaseChannel[];
 }
+
+// --- PROWESSIFY INTELLIGENCE TYPES ---
+
+export type IntelligenceExecutionMode =
+  | 'open_weight_http'
+  | 'hosted_gemini_api'
+  | 'local_deterministic_hybrid'
+  | 'test_adapter';
+
+export type InferenceProviderKind =
+  | 'vllm'
+  | 'tgi'
+  | 'ollama'
+  | 'llamacpp'
+  | 'gemini_hosted'
+  | 'local_hybrid'
+  | 'test_adapter';
+
+export type CognitiveDomain =
+  | 'mathematical_reasoning'
+  | 'critical_thinking'
+  | 'problem_solving'
+  | 'reading_comprehension'
+  | 'writing'
+  | 'scientific_reasoning'
+  | 'argument_construction'
+  | 'evidence_evaluation'
+  | 'conceptual_understanding'
+  | 'application';
+
+export type ReasoningClassification =
+  | 'correct_valid_reasoning'
+  | 'correct_flawed_or_lucky'
+  | 'incorrect_partial_valid'
+  | 'conceptual_misconception'
+  | 'arithmetic_or_execution_slip'
+  | 'valid_alternative_method';
+
+export interface OptionalIntelligenceServiceState {
+  configured: boolean;
+  enabled: boolean;
+  status: 'configured' | 'disabled' | 'invalid_url';
+  mode?: string;
+  modelId: string;
+  contract?: string;
+  message: string;
+}
+
+export interface IntelligenceStatusSummary {
+  executionMode: IntelligenceExecutionMode;
+  provider: InferenceProviderKind;
+  inferenceConfigured: boolean;
+  hostedAiConfigured?: boolean;
+  hostedModelId?: string;
+  sttConfigured: boolean;
+  embeddingsConfigured: boolean;
+  activeModelId: string;
+  edgeModelId: string;
+  circuitBreakerOpen: boolean;
+  consecutiveFailures: number;
+  lastError: string;
+  optionalServices?: {
+    inference: OptionalIntelligenceServiceState;
+    embeddings: OptionalIntelligenceServiceState;
+    stt: OptionalIntelligenceServiceState;
+  };
+}
+
+export interface CurriculumFactSnippet {
+  chunkId: string;
+  documentId: string;
+  title: string;
+  curriculum: CurriculumSystem | 'General';
+  subject: string;
+  topicKey: string;
+  gradeBand: string;
+  sourceUrl: string;
+  license: string;
+  verified: boolean;
+  score: number;
+  snippet: string;
+  label: '[Retrieved Curriculum Fact]';
+}
+
+export interface BktKnowledgeState {
+  studentId: string;
+  topicKey: string;
+  subject: string;
+  curriculum: string;
+  pKnow: number;
+  pTransit: number;
+  pSlip: number;
+  pGuess: number;
+  halfLifeDays: number;
+  retentionEstimate: number;
+  attemptsCount: number;
+  masteryLabel: 'Insufficient Evidence' | 'Emerging' | 'Developing' | 'Proficient' | 'Mastered';
+  evidenceSources: string[];
+  updatedAt: string;
+}
+
+export interface PrerequisiteGap {
+  targetTopic: string;
+  missingOrWeakPrereq: string;
+  prereqLabel: string;
+  prereqMastery: number | null;
+  reason: string;
+}
+
+export interface StudentKnowledgeSnapshot {
+  states: BktKnowledgeState[];
+  prerequisiteGaps: PrerequisiteGap[];
+  recommendedNextFocus: Array<{
+    topicKey: string;
+    subject: string;
+    recommendedDifficulty: 'foundational' | 'standard' | 'challenging';
+    rationale: string;
+  }>;
+  dataSufficiencyNote: string;
+}
+
+export interface ReasoningEvaluationRecord {
+  id: string;
+  studentId: string;
+  domain: CognitiveDomain;
+  promptOrTask: string;
+  studentWork: string;
+  answerStatus: 'correct' | 'partially_correct' | 'incorrect' | 'unverified';
+  reasoningClassification: ReasoningClassification;
+  masteryScore: number;
+  confidence: number;
+  strengths: string[];
+  gapsAndMisconceptions: string[];
+  nextLearningRecommendation: string;
+  evidenceCitations: string[];
+  aiGenerated: boolean;
+  executionMode: IntelligenceExecutionMode;
+  modelVersion: string;
+  limitationNote?: string;
+  challengeStatus: 'none' | 'challenged' | 'upheld' | 'overridden';
+  challengeReason?: string;
+  educatorOverride?: {
+    overrideClassification?: ReasoningClassification;
+    overrideMasteryScore?: number;
+    reviewerNotes?: string;
+    reviewedByUid?: string;
+    reviewedAt?: string;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OfflineEdgeRuntimeTarget {
+  platform: 'android_capacitor' | 'windows_electron' | 'web_pwa';
+  engine: string;
+  recommendedModel: string;
+  quantization: string;
+  approxDownloadMb: number;
+  minRamGb: number;
+  localEndpointDefault: string;
+  offlineCapabilities: string[];
+}
+
+export interface OfflineEdgeManifest {
+  edgeRuntimeTargets: OfflineEdgeRuntimeTarget[];
+  supportedFeaturesWithoutInternet: string[];
+  featuresRequiringServerSync: string[];
+}
+
+export interface OfflineCurriculumPack {
+  generatedAt: string;
+  curriculumFilter: string;
+  manifest: OfflineEdgeManifest;
+  kbSnippets: Array<{
+    documentId: string;
+    curriculum: string;
+    subject: string;
+    topicKey: string;
+    title: string;
+    content: string;
+  }>;
+  knowledgeStates: BktKnowledgeState[];
+  recommendedNextFocus: StudentKnowledgeSnapshot['recommendedNextFocus'];
+}
+
+export interface EducatorClassAnalytics {
+  institutionId: string;
+  studentsCount: number;
+  evaluationsAnalyzed: number;
+  misconceptionClusters: Array<{
+    classification: string;
+    domain: string;
+    count: number;
+    sampleMisconception: string;
+    suggestedIntervention: string;
+  }>;
+  differentiatedGroups: Array<{
+    groupName: string;
+    criterion: string;
+    studentCount: number;
+    recommendedInstruction: string;
+    aiGenerated: true;
+  }>;
+  advisoryNotice: string;
+}
+
+export interface RegisteredAiModel {
+  id: string;
+  family: string;
+  version: string;
+  parameterCount: string;
+  tier: 'edge' | 'fast' | 'mid' | 'primary' | 'auxiliary';
+  provider: InferenceProviderKind;
+  license: string;
+  status: 'registered' | 'staged' | 'active' | 'canary' | 'archived';
+  canaryPct: number;
+  deploymentRole: string;
+  config: Record<string, unknown>;
+  evalSummary: Record<string, unknown>;
+  updatedAt: string;
+}
+
+export interface RegisteredDataset {
+  id: string;
+  name: string;
+  category: string;
+  sourceUrl: string;
+  license: string;
+  complianceClass: 'training_eligible_commercial' | 'rag_reference_noncommercial_only' | 'excluded';
+  commercialTrainingAllowed: boolean;
+  attributionRequired: boolean;
+  splitPolicy: string;
+  version: string;
+  status: 'pending' | 'curated' | 'approved' | 'quarantined';
+  recordCount: number;
+  trainCount: number;
+  evalCount: number;
+  qualityScore: number;
+  provenance: Record<string, unknown>;
+  updatedAt: string;
+}
+
+export interface TrainingJobRecord {
+  id: string;
+  baseModel: string;
+  method: 'sft' | 'lora' | 'qlora' | 'dpo';
+  datasetVersion: string;
+  hyperparams: Record<string, unknown>;
+  status: 'queued' | 'ready_for_gpu' | 'completed' | 'failed' | 'promoted';
+  baselineMetrics: Record<string, unknown>;
+  evalMetrics: Record<string, unknown>;
+  promotedModelId: string;
+  notes: string;
+  createdAt: string;
+}
+
+export interface EvalRunRecord {
+  id: string;
+  modelVersion: string;
+  suiteName: string;
+  overallScorePct: number;
+  reasoningPct: number;
+  pedagogicalPct: number;
+  hallucinationRatePct: number;
+  calibrationError: number;
+  adversarialPassPct: number;
+  gatePassed: boolean;
+  details: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface DeploymentRuntimeConfig {
+  provider: InferenceProviderKind;
+  inferenceUrl: string;
+  sttUrl: string;
+  embeddingsUrl: string;
+  defaultModelId: string;
+  edgeModelId: string;
+  temperature: number;
+  maxTokens: number;
+  timeoutMs: number;
+  circuitBreakerFailureThreshold: number;
+  circuitBreakerCooldownMs: number;
+  enablePromptInjectionGuard: boolean;
+  enableClinicalGuard: boolean;
+  updatedAt?: string;
+}
+
+export interface ServiceHealthProbeResult {
+  configured: boolean;
+  enabled: boolean;
+  reachable: boolean;
+  status: 'healthy' | 'unreachable' | 'disabled';
+  endpoint: string;
+  latencyMs: number;
+  detail: string;
+}
+
+export interface EnvironmentValidationReportSummary {
+  productionMode: boolean;
+  requiredProductionSecrets: {
+    sessionSigningKey: { ready: boolean; source: 'env' | 'runtime_file' | 'test_ephemeral' };
+    totpEncryption: { ready: boolean; source: 'env' | 'runtime_file' | 'test_ephemeral' };
+    previousTotpEncryption: { configured: boolean; status: 'active_rotation' | 'unset' };
+  };
+  optionalRecoverySecret: {
+    developerRecoveryToken: {
+      configured: boolean;
+      source: 'env' | 'runtime_file' | 'unset';
+      status: 'configured' | 'not_configured';
+      message: string;
+    };
+  };
+  optionalServices: {
+    inferenceService: {
+      envVar: 'PROWESSIFY_INFERENCE_URL';
+      configured: boolean;
+      enabled: boolean;
+      status: 'configured' | 'disabled' | 'invalid_url';
+      message: string;
+    };
+    embeddingsService: {
+      envVar: 'PROWESSIFY_EMBEDDINGS_URL';
+      configured: boolean;
+      enabled: boolean;
+      status: 'configured' | 'disabled' | 'invalid_url';
+      message: string;
+    };
+    sttService: {
+      envVar: 'PROWESSIFY_STT_URL';
+      configured: boolean;
+      enabled: boolean;
+      status: 'configured' | 'disabled' | 'invalid_url';
+      message: string;
+    };
+  };
+  warnings: string[];
+}
+
+export interface DeveloperAiOverview {
+  inferenceStatus: IntelligenceStatusSummary;
+  deployment: DeploymentRuntimeConfig;
+  optionalServices?: IntelligenceStatusSummary['optionalServices'];
+  environmentValidation?: EnvironmentValidationReportSummary;
+  models: RegisteredAiModel[];
+  datasets: RegisteredDataset[];
+  trainingJobs: TrainingJobRecord[];
+  evalRuns: EvalRunRecord[];
+  kbDocsCount: number;
+  edgeManifest: OfflineEdgeManifest;
+  performance: {
+    totalCalls: number;
+    avgLatencyMs: number;
+    totalTokensIn: number;
+    totalTokensOut: number;
+    totalCostUsd: number;
+    errorCount: number;
+    injectionFlags: number;
+    localHybridCalls: number;
+    moduleBreakdown: Array<{ module: string; calls: number; avgLatencyMs: number }>;
+    recentLogs: Array<{
+      id: string;
+      task_type: string;
+      module_routed: string;
+      model_id: string;
+      provider: string;
+      offline_mode: number;
+      prompt_injection_flagged: number;
+      latency_ms: number;
+      tokens_in: number;
+      tokens_out: number;
+      cost_estimate_usd: number;
+      schema_valid: number;
+      outcome: string;
+      error_code: string;
+      created_at: string;
+    }>;
+  };
+}
+
+export interface DesktopLocalInferenceProbe {
+  ollamaAvailable: boolean;
+  llamaCppAvailable: boolean;
+  models: string[];
+  probedAt: string;
+}
+
+declare global {
+  interface Window {
+    prowessifyDesktop?: {
+      isDesktopApp: boolean;
+      platform: string;
+      probeLocalInference?: () => Promise<DesktopLocalInferenceProbe>;
+    };
+  }
+}
+
 
 
 

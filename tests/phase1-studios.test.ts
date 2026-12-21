@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Express } from 'express';
-import type { GoogleGenAI } from '@google/genai';
+import type { InferenceTestAdapter } from '../server/intelligence/modelClient.ts';
 
 const tmpDbPath = path.join(os.tmpdir(), `prowessify-studios-test-${crypto.randomUUID()}.db`);
 process.env.DATABASE_PATH = tmpDbPath;
@@ -13,12 +13,12 @@ process.env.SESSION_SECRET = 'test-phase1-studios-secret-key-min-32!';
 
 let app: Express;
 let studios: typeof import('../server/phase1Studios.ts');
-let setAiClientFactoryForTesting: (factory: (() => GoogleGenAI) | null) => void;
+let setInferenceAdapterForTesting: (adapter: InferenceTestAdapter | null) => void;
 let capturedPrompts: string[] = [];
 
 beforeAll(async () => {
-  const aiMod = await import('../server/ai.ts');
-  setAiClientFactoryForTesting = aiMod.setAiClientFactoryForTesting;
+  const modelClientMod = await import('../server/intelligence/modelClient.ts');
+  setInferenceAdapterForTesting = modelClientMod.setInferenceAdapterForTesting;
   studios = await import('../server/phase1Studios.ts');
 
   const mod = await import('../server.ts');
@@ -27,11 +27,11 @@ beforeAll(async () => {
 
 beforeEach(() => {
   capturedPrompts = [];
-  setAiClientFactoryForTesting(null);
+  setInferenceAdapterForTesting(null);
 });
 
 afterAll(() => {
-  setAiClientFactoryForTesting(null);
+  setInferenceAdapterForTesting(null);
   for (const suffix of ['', '-wal', '-shm']) {
     const file = `${tmpDbPath}${suffix}`;
     if (fs.existsSync(file)) {
@@ -188,37 +188,33 @@ describe('Phase 1 Studios Integration (F04, F05, F12, F13)', () => {
       .send({ code: linkCode, linkAs: 'teacher' });
 
     // --- F04: Concept Explainer + Alternative Angle + Follow-up ---
-    setAiClientFactoryForTesting(() =>
-      ({
-        models: {
-          generateContent: async (args: { contents: string }) => {
-            const promptText = String(args.contents);
-            capturedPrompts.push(promptText);
-            if (promptText.includes('targeted follow-up question')) {
-              return {
-                text: JSON.stringify({
-                  answer: 'Because squaring any real number is zero or positive, the minimum occurs right where the squared bracket vanishes.',
-                }),
-              };
-            }
-            return {
-              text: JSON.stringify({
-                intuitiveExplanation: promptText.includes('COMPLETELY DIFFERENT analogy')
-                  ? 'Think of shifting a parabolic satellite dish left or right until its focal point rests directly over the origin.'
-                  : 'Think of balancing a symmetric arch so its highest or lowest point sits cleanly at the center.',
-                stepByStepBreakdown: [
-                  'Group the x-squared and x terms together.',
-                  'Halve the linear coefficient and square it.',
-                  'Add and subtract that square to keep the equation balanced.',
-                ],
-                advancedTreatment: 'In general, ax^2 + bx + c = a(x + b/2a)^2 + (c - b^2/4a).',
-                visualAnalogy: 'A geometric square missing one small corner tile.',
-              }),
-            };
-          },
-        },
-      }) as unknown as GoogleGenAI
-    );
+    setInferenceAdapterForTesting({
+      generate: async (req) => {
+        const promptText = req.messages.map((m) => m.content).join('\n');
+        capturedPrompts.push(promptText);
+        if (promptText.includes('targeted follow-up question')) {
+          return {
+            text: JSON.stringify({
+              answer: 'Because squaring any real number is zero or positive, the minimum occurs right where the squared bracket vanishes.',
+            }),
+          };
+        }
+        return {
+          text: JSON.stringify({
+            intuitiveExplanation: promptText.includes('COMPLETELY DIFFERENT analogy')
+              ? 'Think of shifting a parabolic satellite dish left or right until its focal point rests directly over the origin.'
+              : 'Think of balancing a symmetric arch so its highest or lowest point sits cleanly at the center.',
+            stepByStepBreakdown: [
+              'Group the x-squared and x terms together.',
+              'Halve the linear coefficient and square it.',
+              'Add and subtract that square to keep the equation balanced.',
+            ],
+            advancedTreatment: 'In general, ax^2 + bx + c = a(x + b/2a)^2 + (c - b^2/4a).',
+            visualAnalogy: 'A geometric square missing one small corner tile.',
+          }),
+        };
+      },
+    });
 
     const explainRes1 = await request(app)
       .post(`/api/students/${studentId}/learning-studios/explain`)
@@ -254,25 +250,21 @@ describe('Phase 1 Studios Integration (F04, F05, F12, F13)', () => {
     expect(followUpRes.body.explanation.followUpAnswer).toContain('squared bracket vanishes');
 
     // --- F05: Question Generator (Structural MC Rejection -> Valid Generation -> Attempt -> Educator Approval) ---
-    setAiClientFactoryForTesting(() =>
-      ({
-        models: {
-          generateContent: async () => ({
-            text: JSON.stringify({
-              questions: [
-                {
-                  prompt: 'Malformed MC without options',
-                  options: ['Only One'],
-                  correctAnswer: 'Only One',
-                  explanation: 'Invalid MC',
-                  markingCriteria: ['1 mark'],
-                },
-              ],
-            }),
-          }),
-        },
-      }) as unknown as GoogleGenAI
-    );
+    setInferenceAdapterForTesting({
+      generate: async () => ({
+        text: JSON.stringify({
+          questions: [
+            {
+              prompt: 'Malformed MC without options',
+              options: ['Only One'],
+              correctAnswer: 'Only One',
+              explanation: 'Invalid MC',
+              markingCriteria: ['1 mark'],
+            },
+          ],
+        }),
+      }),
+    });
 
     const badMcRes = await request(app)
       .post(`/api/students/${studentId}/learning-studios/questions/generate`)
@@ -286,25 +278,21 @@ describe('Phase 1 Studios Integration (F04, F05, F12, F13)', () => {
       });
     expect(badMcRes.status).toBe(502);
 
-    setAiClientFactoryForTesting(() =>
-      ({
-        models: {
-          generateContent: async () => ({
-            text: JSON.stringify({
-              questions: [
-                {
-                  prompt: 'Solve for x: 3x - 7 = 11',
-                  options: ['x = 4', 'x = 6', 'x = 8', 'x = 18'],
-                  correctAnswer: 'x = 6',
-                  explanation: 'Add 7 to both sides to get 3x = 18, then divide by 3.',
-                  markingCriteria: ['Add 7 correctly', 'Divide by 3 to isolate x'],
-                },
-              ],
-            }),
-          }),
-        },
-      }) as unknown as GoogleGenAI
-    );
+    setInferenceAdapterForTesting({
+      generate: async () => ({
+        text: JSON.stringify({
+          questions: [
+            {
+              prompt: 'Solve for x: 3x - 7 = 11',
+              options: ['x = 4', 'x = 6', 'x = 8', 'x = 18'],
+              correctAnswer: 'x = 6',
+              explanation: 'Add 7 to both sides to get 3x = 18, then divide by 3.',
+              markingCriteria: ['Add 7 correctly', 'Divide by 3 to isolate x'],
+            },
+          ],
+        }),
+      }),
+    });
 
     const genQRes = await request(app)
       .post(`/api/students/${studentId}/learning-studios/questions/generate`)

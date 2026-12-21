@@ -1,4 +1,3 @@
-import { GoogleGenAI } from "@google/genai";
 import {
   clip,
   db,
@@ -18,6 +17,12 @@ import {
   getStudentById,
   hasGrantedParentalConsent,
 } from "./security.ts";
+import {
+  getGuestSampleStudentBundle,
+  GUEST_SAMPLE_STUDENT,
+  GUEST_SAMPLE_STUDENT_ID,
+} from "./guestSample.ts";
+import { ALLOWED_PROWESSIFY_MODELS } from "./intelligence/config.ts";
 import type {
   AcademicRecord,
   AiDataSufficiency,
@@ -33,18 +38,9 @@ import type {
   UserAccount,
 } from "../src/types/prowessify.ts";
 
-export const ALLOWED_CHAT_MODELS = new Set([
-  "gemini-4-hydrogen",
-  "gemini-4-carbon",
-  "gemini-4-neon",
-  "gemini-3.1-flash-lite",
-]);
+export const ALLOWED_CHAT_MODELS = ALLOWED_PROWESSIFY_MODELS;
 
-export const ALLOWED_ANALYSIS_MODELS = new Set([
-  "gemini-4-hydrogen",
-  "gemini-4-carbon",
-  "gemini-3.1-flash-lite",
-]);
+export const ALLOWED_ANALYSIS_MODELS = ALLOWED_PROWESSIFY_MODELS;
 
 export const ALLOWED_AUDIO_MIME_TYPES = new Set([
   "audio/webm",
@@ -59,30 +55,6 @@ export const ALLOWED_AUDIO_MIME_TYPES = new Set([
 export const NON_CLINICAL_ADVISORY_NOTICE =
   "Advisory educational guidance only — not a clinical, medical, or psychological diagnosis. Educator and guardian review is required before formal academic placement or intervention.";
 
-let testAiClientFactory: (() => GoogleGenAI) | null = null;
-
-export function setAiClientFactoryForTesting(factory: (() => GoogleGenAI) | null): void {
-  testAiClientFactory = factory;
-}
-
-export function getAiClient(): GoogleGenAI {
-  if (testAiClientFactory) {
-    return testAiClientFactory();
-  }
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY is not configured in environment secrets.");
-  }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        "User-Agent": "aistudio-build",
-      },
-    },
-  });
-}
-
 export function resolveAllowedModel(
   requested: unknown,
   fallback: string,
@@ -93,7 +65,7 @@ export function resolveAllowedModel(
     if (allowedSet.has(trimmed)) return trimmed;
   }
   if (allowedSet.has(fallback)) return fallback;
-  return "gemini-4-hydrogen";
+  return "prowessify-edu-core-v1";
 }
 
 export function sanitizePromptText(raw: unknown, maxLen = 1200): string {
@@ -139,6 +111,24 @@ export function loadAuthorizedStudentContext(
 ):
   | { ok: true; context: AuthorizedStudentContext }
   | { ok: false; status: number; error: string; code?: string } {
+  if (user.isGuest && studentId === GUEST_SAMPLE_STUDENT_ID) {
+    const sampleBundle = getGuestSampleStudentBundle();
+    return {
+      ok: true,
+      context: {
+        student: { ...GUEST_SAMPLE_STUDENT },
+        academics: sampleBundle.academics,
+        extracurriculars: sampleBundle.extracurriculars,
+        goals: sampleBundle.goals,
+        portfolioItems: sampleBundle.portfolioItems,
+        skills: sampleBundle.skills,
+        habits: sampleBundle.habits,
+        focusSessions: sampleBundle.focusSessions,
+        careerMilestones: sampleBundle.careerMilestones,
+        checkins: sampleBundle.goalStreakCheckins,
+      },
+    };
+  }
   const student = getStudentById(studentId);
   if (!student) {
     return { ok: false, status: 404, error: "Student profile not found." };
@@ -365,7 +355,7 @@ export function buildCareerPayload(ctx: AuthorizedStudentContext) {
   };
 }
 
-export async function callGeminiWithTimeoutAndRetry<T>(
+export async function callInferenceWithTimeoutAndRetry<T>(
   operation: () => Promise<T>,
   opts: { timeoutMs?: number; maxRetries?: number } = {}
 ): Promise<T> {
@@ -441,6 +431,6 @@ export function enforceNonClinicalLanguage<T>(value: T): T {
 }
 
 export function getConfiguredAnalysisModel(modelOverride?: unknown): string {
-  const cfgModel = getDeveloperConfig().aiModel || "gemini-4-hydrogen";
+  const cfgModel = getDeveloperConfig().aiModel || "prowessify-edu-core-v1";
   return resolveAllowedModel(modelOverride, cfgModel, ALLOWED_ANALYSIS_MODELS);
 }

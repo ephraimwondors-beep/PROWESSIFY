@@ -1,0 +1,57 @@
+services:
+  prowessify-vllm:
+    image: vllm/vllm-openai:v0.7.3
+    container_name: prowessify-vllm
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - HUGGING_FACE_HUB_TOKEN=${HUGGING_FACE_HUB_TOKEN:-}
+      - VLLM_API_KEY=${PROWESSIFY_INFERENCE_API_KEY:-}
+    command:
+      - "--model"
+      - "Qwen/Qwen3-32B-AWQ"
+      - "--quantization"
+      - "awq"
+      - "--max-model-len"
+      - "32768"
+      - "--gpu-memory-utilization"
+      - "0.90"
+      - "--enable-auto-tool-choice"
+      - "--tool-call-parser"
+      - "hermes"
+    volumes:
+      - huggingface_cache:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  prowessify-embeddings:
+    image: ghcr.io/huggingface/text-embeddings-inference:1.6
+    container_name: prowessify-embeddings
+    restart: unless-stopped
+    ports:
+      - "8001:80"
+    command:
+      - "--model-id"
+      - "BAAI/bge-m3"
+      - "--dtype"
+      - "float16"
+    volumes:
+      - huggingface_cache:/data
+
+  prowessify-stt:
+    image: fedirz/faster-whisper-server:latest-cpu
+    container_name: prowessify-stt
+    restart: unless-stopped
+    ports:
+      - "8002:8000"
+    environment:
+      - WHISPER__MODEL=Systran/faster-whisper-small
+
+volumes:
+  huggingface_cache:

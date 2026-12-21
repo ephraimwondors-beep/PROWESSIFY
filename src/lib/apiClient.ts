@@ -100,7 +100,7 @@ export function resolveApiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const configuredBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
-  if (configuredBase) {
+  if (configuredBase && /^https?:\/\/[^/\s]+/i.test(configuredBase)) {
     return `${configuredBase.replace(/\/+$/, '')}${normalizedPath}`;
   }
   if (isPackagedClient()) {
@@ -184,6 +184,7 @@ export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
     const isAuthAttemptRoute =
       url.startsWith('/api/auth/login') ||
       url.startsWith('/api/auth/register') ||
+      url.startsWith('/api/auth/guest') ||
       url.startsWith('/api/auth/firebase/exchange') ||
       url.startsWith('/api/developer/login') ||
       url.startsWith('/api/developer/bootstrap');
@@ -607,6 +608,18 @@ export interface GuestExploreShowcase {
 
 export async function fetchGuestExploreShowcase(): Promise<GuestExploreShowcase> {
   return apiFetch<GuestExploreShowcase>('/api/public/guest-explore', { method: 'GET' });
+}
+
+export async function enterGuestExplorer(): Promise<UserAccount> {
+  const data = await apiFetch<{ user?: UserAccount; token?: string }>('/api/auth/guest', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+  if (!data?.user || typeof data.user.role !== 'string') {
+    throw new Error('Unable to start Guest Explorer session.');
+  }
+  if (data.token) setClientSessionToken(data.token);
+  return data.user;
 }
 
 // --- Institutions ---
@@ -1522,14 +1535,39 @@ export async function fetchDeveloperBootstrapStatus(): Promise<{
   needsBootstrap: boolean;
   hasMfaPin: boolean;
   hasTotp?: boolean;
+  firebaseConfigured?: boolean;
+  hasResetTokenConfigured?: boolean;
+  bootstrapRequiresProof?: boolean;
 }> {
   return apiFetch('/api/developer/bootstrap-status', { method: 'GET' });
+}
+
+export async function resetDeveloperAccess(params: {
+  email?: string;
+  newPassword: string;
+  newMfaPin: string;
+  firebaseIdToken?: string;
+  recoveryToken?: string;
+}): Promise<{ reset: boolean; verificationMethod: string; user: UserAccount; token: string }> {
+  const data = await apiFetch<{
+    reset: boolean;
+    verificationMethod: string;
+    user: UserAccount;
+    token: string;
+  }>('/api/developer/reset-access', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+  if (data.token) setClientSessionToken(data.token);
+  return data;
 }
 
 export async function bootstrapPlatformOwner(params: {
   email: string;
   password: string;
   mfaPin: string;
+  recoveryToken?: string;
+  firebaseIdToken?: string;
 }): Promise<{ user: UserAccount; token: string }> {
   const data = await apiFetch<{ user: UserAccount; token: string }>('/api/developer/bootstrap', {
     method: 'POST',
@@ -2151,5 +2189,316 @@ export async function fetchDeveloperAuthAnalytics(): Promise<AuthFunnelAnalytics
   );
   return data.analytics;
 }
+
+// =========================================================================
+// PROWESSIFY INTELLIGENCE API CLIENT
+// =========================================================================
+
+export async function fetchIntelligenceStatus(): Promise<{
+  systemName: string;
+  status: import('../types/prowessify').IntelligenceStatusSummary;
+  edgeManifest: import('../types/prowessify').OfflineEdgeManifest;
+}> {
+  return apiFetch('/api/intelligence/status', { method: 'GET' });
+}
+
+export async function queryCurriculumKnowledgeApi(payload: {
+  query: string;
+  curriculum?: string;
+  subject?: string;
+  studentId?: string;
+}): Promise<{
+  executionMode: import('../types/prowessify').IntelligenceExecutionMode;
+  modelUsed: string;
+  retrievedFacts: import('../types/prowessify').CurriculumFactSnippet[];
+  aiExplanation: string;
+  explanationLabel: '[AI Explanation]';
+  promptInjectionFlagged: boolean;
+}> {
+  return apiFetch('/api/intelligence/knowledge/query', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchStudentKnowledgeStateApi(
+  studentId: string
+): Promise<import('../types/prowessify').StudentKnowledgeSnapshot> {
+  return apiFetch(`/api/intelligence/students/${encodeURIComponent(studentId)}/knowledge-state`, {
+    method: 'GET',
+  });
+}
+
+export async function fetchReasoningEvaluationsApi(
+  studentId: string
+): Promise<{ evaluations: import('../types/prowessify').ReasoningEvaluationRecord[] }> {
+  return apiFetch(`/api/intelligence/students/${encodeURIComponent(studentId)}/reasoning-evaluations`, {
+    method: 'GET',
+  });
+}
+
+export async function evaluateStudentReasoningApi(
+  studentId: string,
+  payload: {
+    domain: import('../types/prowessify').CognitiveDomain;
+    subject?: string;
+    promptOrTask: string;
+    studentWork: string;
+    referenceAnswer?: string;
+    acceptedMethods?: string[];
+  }
+): Promise<{
+  evaluation: import('../types/prowessify').ReasoningEvaluationRecord;
+  knowledgeSnapshot: import('../types/prowessify').StudentKnowledgeSnapshot;
+}> {
+  return apiFetch(`/api/intelligence/students/${encodeURIComponent(studentId)}/evaluate-reasoning`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function challengeReasoningEvaluationApi(
+  studentId: string,
+  evalId: string,
+  reason: string
+): Promise<{ evaluation: import('../types/prowessify').ReasoningEvaluationRecord }> {
+  return apiFetch(
+    `/api/intelligence/students/${encodeURIComponent(studentId)}/reasoning-evaluations/${encodeURIComponent(evalId)}/challenge`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }
+  );
+}
+
+export async function overrideReasoningEvaluationApi(
+  studentId: string,
+  evalId: string,
+  payload: {
+    action: 'overridden' | 'upheld';
+    overrideClassification?: import('../types/prowessify').ReasoningClassification;
+    overrideMasteryScore?: number;
+    reviewerNotes?: string;
+  }
+): Promise<{ evaluation: import('../types/prowessify').ReasoningEvaluationRecord }> {
+  return apiFetch(
+    `/api/intelligence/students/${encodeURIComponent(studentId)}/reasoning-evaluations/${encodeURIComponent(evalId)}/override`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function fetchOfflineIntelligencePackApi(
+  studentId: string,
+  curriculum?: string
+): Promise<import('../types/prowessify').OfflineCurriculumPack> {
+  const qs = curriculum ? `?curriculum=${encodeURIComponent(curriculum)}` : '';
+  return apiFetch(`/api/intelligence/students/${encodeURIComponent(studentId)}/offline-pack${qs}`, {
+    method: 'GET',
+  });
+}
+
+export async function setStudentTrainingOptInApi(
+  studentId: string,
+  payload: { studentOptIn: boolean; revoke?: boolean }
+): Promise<{
+  studentId: string;
+  eligibleForAnonymizedExport: boolean;
+}> {
+  return apiFetch(`/api/intelligence/students/${encodeURIComponent(studentId)}/training-optin`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchEducatorClassAnalyticsApi(): Promise<
+  import('../types/prowessify').EducatorClassAnalytics
+> {
+  return apiFetch('/api/intelligence/educator/class-analytics', { method: 'GET' });
+}
+
+export async function draftEducatorRubricApi(payload: {
+  subject: string;
+  curriculum: string;
+  topic: string;
+  gradeBand: string;
+}): Promise<{
+  draft: {
+    title: string;
+    samplePrompt: string;
+    criteria: Array<{ criterion: string; exceeding: string; meeting: string; developing: string }>;
+    aiGenerated: true;
+    requiresEducatorApproval: true;
+    modelUsed: string;
+  };
+}> {
+  return apiFetch('/api/intelligence/educator/rubric-draft', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchDeveloperAiOverviewApi(): Promise<
+  import('../types/prowessify').DeveloperAiOverview
+> {
+  return apiFetch('/api/developer/ai/overview', { method: 'GET' });
+}
+
+export async function registerDeveloperAiModelApi(payload: {
+  id: string;
+  family: string;
+  version: string;
+  parameterCount: string;
+  tier?: string;
+  provider?: string;
+  license?: string;
+  status?: string;
+  canaryPct?: number;
+  deploymentRole?: string;
+}): Promise<{ model: import('../types/prowessify').RegisteredAiModel }> {
+  return apiFetch('/api/developer/ai/models', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateDeveloperAiModelApi(
+  modelId: string,
+  payload: { status?: string; canaryPct?: number }
+): Promise<{ model: import('../types/prowessify').RegisteredAiModel }> {
+  return apiFetch(`/api/developer/ai/models/${encodeURIComponent(modelId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function registerDeveloperDatasetApi(payload: {
+  name: string;
+  category: string;
+  license: string;
+  sourceUrl?: string;
+  version?: string;
+  recordCount?: number;
+}): Promise<{ dataset: import('../types/prowessify').RegisteredDataset }> {
+  return apiFetch('/api/developer/ai/datasets', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function curatePilotDatasetsApi(): Promise<{
+  report: {
+    filesScanned: number;
+    rawRecords: number;
+    licenseRejected: number;
+    exactDuplicatesRemoved: number;
+    nearDuplicatesRemoved: number;
+    curatedTotal: number;
+    trainCount: number;
+    evalCount: number;
+    leakageVerifiedZeroOverlap: boolean;
+    avgQualityScore: number;
+    domainsCovered: string[];
+  };
+  datasets: import('../types/prowessify').RegisteredDataset[];
+}> {
+  return apiFetch('/api/developer/ai/datasets/curate-pilot', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export async function fetchAnonymizedExportStatsApi(): Promise<{
+  optedInLearnersCount: number;
+  exportedRecordsCount: number;
+}> {
+  return apiFetch('/api/developer/ai/datasets/anonymized-export', { method: 'GET' });
+}
+
+export async function createDeveloperTrainingJobApi(payload: {
+  baseModel: string;
+  method: 'sft' | 'lora' | 'qlora' | 'dpo';
+  datasetId: string;
+  notes?: string;
+}): Promise<{ job: import('../types/prowessify').TrainingJobRecord }> {
+  return apiFetch('/api/developer/ai/training-jobs', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function promoteDeveloperTrainingJobApi(
+  jobId: string,
+  targetModelId?: string
+): Promise<{ promoted: boolean; reason?: string; modelId?: string }> {
+  return apiFetch(`/api/developer/ai/training-jobs/${encodeURIComponent(jobId)}/promote`, {
+    method: 'POST',
+    body: JSON.stringify({ targetModelId }),
+  });
+}
+
+export async function runDeveloperAiEvalApi(payload?: {
+  modelVersion?: string;
+  suiteName?: string;
+}): Promise<{
+  run: import('../types/prowessify').EvalRunRecord;
+  cases: Array<{
+    id: string;
+    category: string;
+    passed: boolean;
+    score: number;
+    notes: string;
+  }>;
+  rag: {
+    queriesTested: number;
+    recallAt3: number;
+    mrr: number;
+  };
+}> {
+  return apiFetch('/api/developer/ai/evaluations/run', {
+    method: 'POST',
+    body: JSON.stringify(payload || {}),
+  });
+}
+
+export async function updateDeveloperDeploymentApi(
+  payload: Partial<import('../types/prowessify').DeploymentRuntimeConfig> & {
+    resetCircuitBreaker?: boolean;
+  }
+): Promise<{
+  deployment: import('../types/prowessify').DeploymentRuntimeConfig;
+  status: import('../types/prowessify').IntelligenceStatusSummary;
+}> {
+  return apiFetch('/api/developer/ai/deployment', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function probeDeveloperInferenceHealthApi(
+  service: 'all' | 'inference' | 'embeddings' | 'stt' = 'all'
+): Promise<{
+  health: {
+    reachable: boolean;
+    provider: string;
+    endpoint: string;
+    latencyMs: number;
+    detail: string;
+  };
+  services?: {
+    inference: import('../types/prowessify').ServiceHealthProbeResult;
+    embeddings: import('../types/prowessify').ServiceHealthProbeResult;
+    stt: import('../types/prowessify').ServiceHealthProbeResult;
+  };
+  status: import('../types/prowessify').IntelligenceStatusSummary;
+}> {
+  return apiFetch('/api/developer/ai/deployment/probe', {
+    method: 'POST',
+    body: JSON.stringify({ service }),
+  });
+}
+
 
 

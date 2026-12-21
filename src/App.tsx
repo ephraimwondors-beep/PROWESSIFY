@@ -36,6 +36,7 @@ import { hapticError, hapticNav, hapticSelection, hapticSuccess } from './lib/ha
 import {
   cancelAccountDeletion,
   createStudentProfile,
+  enterGuestExplorer,
   exchangeFirebaseToken,
   fetchCurrentSession,
   fetchSystemHealth,
@@ -215,6 +216,7 @@ function ProwessifyAppInner() {
     if (userAccount) {
       const optimistic = { ...userAccount, themeMode: nextTheme };
       setUserAccount(optimistic);
+      if (userAccount.isGuest) return;
       try {
         const saved = await updateUserProfileSettings({ themeMode: nextTheme });
         setUserAccount(saved);
@@ -435,6 +437,21 @@ function ProwessifyAppInner() {
     }
   };
 
+  const handleEnterGuestMode = async () => {
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const guestAccount = await enterGuestExplorer();
+      await applyAuthenticatedAccount(guestAccount);
+      hapticSuccess();
+    } catch (err: unknown) {
+      hapticError();
+      setAuthError(err instanceof Error ? err.message : 'Unable to start Guest Explorer session.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
   const handleSignOut = async () => {
     hapticNav();
     await logoutSession();
@@ -484,6 +501,7 @@ function ProwessifyAppInner() {
           onLoginWithEmail={handlePublicLoginEmail}
           onLoginWithGoogle={handlePublicLoginGoogle}
           onLoginWithFirebaseToken={handlePublicLoginFirebaseToken}
+          onEnterGuestMode={handleEnterGuestMode}
           onResetPassword={handleResetPassword}
           onRegister={handlePublicRegister}
           authError={authError}
@@ -529,23 +547,27 @@ function ProwessifyAppInner() {
   const language: SupportedLanguage = userAccount.preferredLanguage || 'en';
   const selectedStudent = students.find((s) => s.id === selectedStudentId) || students[0] || null;
 
-  const roleLabel =
-    userAccount.role === 'teacher' && userAccount.teacherLevel
+  const isGuestSession = Boolean(userAccount.isGuest);
+  const roleLabel = isGuestSession
+    ? 'Guest Explorer'
+    : userAccount.role === 'teacher' && userAccount.teacherLevel
       ? `Teacher · L${userAccount.teacherLevel}`
       : (userAccount.role || 'member').replace('_', ' ');
 
   const showEmailVerificationBanner =
+    !isGuestSession &&
     userAccount.role !== 'platform_owner' &&
     !userAccount.emailVerified &&
     !userAccount.phoneVerified &&
     !verifyBannerDismissed;
 
   const showOnboardingWizard =
-    forceShowOnboarding ||
-    (userAccount.role !== 'platform_owner' &&
-      !userAccount.onboardingCompleted &&
-      !userAccount.onboardingData?.skippedAt &&
-      !onboardingDismissed);
+    !isGuestSession &&
+    (forceShowOnboarding ||
+      (userAccount.role !== 'platform_owner' &&
+        !userAccount.onboardingCompleted &&
+        !userAccount.onboardingData?.skippedAt &&
+        !onboardingDismissed));
 
   return (
     <ErrorBoundary>
@@ -647,18 +669,20 @@ function ProwessifyAppInner() {
               >
                 {isDarkTheme ? <Sun className="w-4 h-4 text-[var(--pf-warning)]" /> : <Moon className="w-4 h-4" />}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  hapticNav();
-                  setSecurityTab('profile');
-                  setShowSecurityModal(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[var(--pf-ink)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl hover:border-[var(--pf-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-[var(--pf-accent)]" />
-                <span className="hidden sm:inline">Security &amp; Account</span>
-              </button>
+              {!isGuestSession && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapticNav();
+                    setSecurityTab('profile');
+                    setShowSecurityModal(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[var(--pf-ink)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl hover:border-[var(--pf-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-[var(--pf-accent)]" />
+                  <span className="hidden sm:inline">Security &amp; Account</span>
+                </button>
+              )}
               <PWAInstallButton onOpenDedicatedDownloads={() => setPublicView('downloads')} />
               <button
                 type="button"
@@ -666,13 +690,35 @@ function ProwessifyAppInner() {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[var(--pf-ink)] bg-[var(--pf-surface-subtle)] border border-[var(--pf-border)] rounded-xl hover:border-[var(--pf-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{t(language, 'signOut')}</span>
+                <span className="hidden sm:inline">
+                  {isGuestSession ? 'Exit Guest' : t(language, 'signOut')}
+                </span>
               </button>
             </div>
           </div>
         </header>
 
         <OfflineIndicator isOffline={isOffline} message={t(language, 'offlineBanner')} />
+
+        {isGuestSession && (
+          <div className="no-print bg-[var(--pf-accent-soft)] border-b border-[var(--pf-accent)]/25 px-4 py-2.5 text-xs text-[var(--pf-ink)]">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[var(--pf-accent)] shrink-0" />
+                <span>
+                  <strong>Guest Explorer Mode (Read-Only Sandbox):</strong> You are exploring Amara Kamau&apos;s sample workspace, BKT mastery profile, Curriculum RAG, and Reasoning Evaluator. No real user data is exposed and edits are disabled.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="px-3.5 py-1.5 rounded-lg bg-[var(--pf-accent)] text-[var(--pf-accent-ink)] text-xs font-semibold hover:bg-[var(--pf-accent-hover)] cursor-pointer whitespace-nowrap"
+              >
+                Create Free Account / Sign In
+              </button>
+            </div>
+          </div>
+        )}
 
         {activeIncidents.length > 0 && (
           <div className="no-print bg-[var(--pf-accent-soft)] border-b border-[var(--pf-accent)]/20 px-4 py-2 text-xs text-[var(--pf-ink)]">
@@ -874,7 +920,7 @@ function ProwessifyAppInner() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {userAccount.role !== 'platform_owner' && (
+              {!isGuestSession && userAccount.role !== 'platform_owner' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -894,7 +940,9 @@ function ProwessifyAppInner() {
                 onChange={async (e) => {
                   const nextLang = e.target.value as SupportedLanguage;
                   setUserAccount({ ...userAccount, preferredLanguage: nextLang });
-                  await updateUserPreferences({ preferredLanguage: nextLang });
+                  if (!isGuestSession) {
+                    await updateUserPreferences({ preferredLanguage: nextLang });
+                  }
                 }}
                 className="px-2.5 py-1.5 min-h-[36px] text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
               >
@@ -909,7 +957,9 @@ function ProwessifyAppInner() {
                 onChange={async (e) => {
                   const nextMode = e.target.value as AccessibilityMode;
                   setUserAccount({ ...userAccount, accessibilityMode: nextMode });
-                  await updateUserPreferences({ accessibilityMode: nextMode });
+                  if (!isGuestSession) {
+                    await updateUserPreferences({ accessibilityMode: nextMode });
+                  }
                 }}
                 className="px-2.5 py-1.5 min-h-[36px] text-xs bg-[var(--pf-surface)] border border-[var(--pf-border)] rounded-xl text-[var(--pf-ink)]"
               >
@@ -1187,7 +1237,8 @@ function ProwessifyAppInner() {
           )}
         </main>
 
-        {/* Mobile Bottom Thumb-Zone Navigation */}
+        {/* Mobile Bottom Thumb-Zone Navigation (hidden inside student studio where workspace taskbar owns the bottom bar) */}
+        {publicView !== 'student_studio' && (
         <nav
           aria-label="Workspace mobile navigation"
           className="md:hidden fixed bottom-0 inset-x-0 z-40 pf-glass border-t border-[var(--pf-border)] pb-safe no-print"
@@ -1217,11 +1268,7 @@ function ProwessifyAppInner() {
                   hapticNav();
                   setPublicView('student_studio');
                 }}
-                className={`flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer ${
-                  publicView === 'student_studio'
-                    ? 'text-[var(--pf-accent)] bg-[var(--pf-accent-soft)]'
-                    : 'text-[var(--pf-muted)]'
-                }`}
+                className="flex-1 flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-semibold cursor-pointer text-[var(--pf-muted)]"
               >
                 <Sparkles className="w-4 h-4 mb-0.5" />
                 {t(language, 'navDashboard')}
@@ -1269,6 +1316,7 @@ function ProwessifyAppInner() {
             </button>
           </div>
         </nav>
+        )}
 
         {/* Progressive Role Onboarding Wizard */}
         {showOnboardingWizard && (

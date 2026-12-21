@@ -137,6 +137,7 @@ function main() {
     upsertEnvFile(path.join(ROOT_DIR, ".env"), {
       SESSION_SECRET: state.sessionSecret,
       TOTP_ENCRYPTION_KEY: state.totpEncryptionKey,
+      ...(state.developerResetToken ? { DEVELOPER_RESET_TOKEN: state.developerResetToken } : {}),
     });
   }
 
@@ -144,10 +145,16 @@ function main() {
     JSON.stringify(
       {
         action: "setup",
-        keysReady: ["SESSION_SECRET", "TOTP_ENCRYPTION_KEY"],
+        keysReady: [
+          "SESSION_SECRET",
+          "TOTP_ENCRYPTION_KEY",
+          ...(state.developerResetToken ? ["DEVELOPER_RESET_TOKEN"] : []),
+        ],
         generatedKeys: state.generatedKeys,
+        optionalGeneratedKeys: state.optionalGeneratedKeys,
         sessionSecretSource: state.sessionSecretSource,
         totpKeySource: state.totpKeySource,
+        developerResetTokenSource: state.developerResetTokenSource,
         runtimeFilePath: state.runtimeFilePath
           ? path.relative(ROOT_DIR, state.runtimeFilePath)
           : null,

@@ -38,14 +38,17 @@ import {
   listInstitutions,
   loginDeveloperOwner,
   PLATFORM_OWNER_EMAIL,
+  resetDeveloperAccess,
   runDeveloperDbMaintenance,
   saveDeveloperConfig,
   setupDeveloperPin,
   verifyDeveloperPin,
   type PasswordResetRequestItem,
 } from '../lib/apiClient';
+import { firebaseSignInWithGoogle, isFirebaseConfigured } from '../lib/firebase';
 import { hapticError, hapticNav, hapticSelection, hapticSuccess } from '../lib/haptics';
 import { DeveloperEcosystemTabs } from './expansion/DeveloperEcosystemTabs';
+import { DeveloperAiConsole } from './DeveloperAiConsole';
 import {
   TEACHER_LEVEL_LABELS,
   type AuditLog,
@@ -81,7 +84,7 @@ interface AiTelemetrySnapshot {
   lastModelUsed: string;
   averageLatencyMs: number;
   serverUptimeSeconds: number;
-  geminiConfigured: boolean;
+  inferenceConfigured: boolean;
   recentErrors: { timestamp: string; endpoint: string; message: string }[];
 }
 
@@ -110,6 +113,9 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
     needsBootstrap: boolean;
     hasMfaPin: boolean;
     hasTotp?: boolean;
+    firebaseConfigured?: boolean;
+    hasResetTokenConfigured?: boolean;
+    bootstrapRequiresProof?: boolean;
   } | null>(null);
 
   // Auth / bootstrap form state
@@ -117,9 +123,20 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
   const [authPassword, setAuthPassword] = useState('');
   const [pinInput, setPinInput] = useState('');
   const [confirmPinInput, setConfirmPinInput] = useState('');
+  const [bootstrapRecoveryToken, setBootstrapRecoveryToken] = useState('');
   const [mfaMode, setMfaMode] = useState<'pin' | 'totp'>('pin');
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+
+  // Owner Password / MFA recovery drawer state (Gate 1 & Gate 2)
+  const [showOwnerReset, setShowOwnerReset] = useState(false);
+  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [resetConfirmPassword, setResetConfirmPassword] = useState('');
+  const [resetNewPin, setResetNewPin] = useState('');
+  const [resetConfirmPin, setResetConfirmPin] = useState('');
+  const [resetRecoveryToken, setResetRecoveryToken] = useState('');
+  const [resetOwnerBusy, setResetOwnerBusy] = useState(false);
+  const [resetOwnerError, setResetOwnerError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<DevTab>('overview');
   const [users, setUsers] = useState<UserAccount[]>([]);
@@ -164,7 +181,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
   const [newSchoolCountry] = useState('Kenya');
 
   const [aiThreshold, setAiThreshold] = useState<number>(65);
-  const [aiModelName, setAiModelName] = useState<string>('gemini-4-hydrogen');
+  const [aiModelName, setAiModelName] = useState<string>('prowessify-edu-core-v1');
   const [maintenanceMode, setMaintenanceMode] = useState<boolean>(false);
 
   const refreshBootstrapStatus = useCallback(async () => {
@@ -250,16 +267,25 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
       setAuthError('Security PIN confirmation does not match.');
       return;
     }
+    if (bootstrapStatus?.bootstrapRequiresProof && bootstrapRecoveryToken.trim().length < 16) {
+      hapticError();
+      setAuthError('Enter your configured server recovery token (at least 16 characters).');
+      return;
+    }
     setAuthBusy(true);
     try {
       const res = await bootstrapPlatformOwner({
         email: authEmail,
         password: authPassword,
         mfaPin: pinInput,
+        ...(bootstrapRecoveryToken.trim()
+          ? { recoveryToken: bootstrapRecoveryToken.trim() }
+          : {}),
       });
       setAuthPassword('');
       setPinInput('');
       setConfirmPinInput('');
+      setBootstrapRecoveryToken('');
       await onAuthenticated(res.user, true);
       hapticSuccess();
     } catch (err: unknown) {
@@ -334,6 +360,208 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
       setAuthBusy(false);
     }
   };
+
+  const validateOwnerResetInputs = (): string | null => {
+    if (resetNewPassword.length < 8) {
+      return 'New owner password must be at least 8 characters.';
+    }
+    if (resetNewPassword !== resetConfirmPassword) {
+      return 'New password and confirmation do not match.';
+    }
+    if (resetNewPin.length < 6) {
+      return 'New MFA Security PIN must be at least 6 characters.';
+    }
+    if (resetNewPin !== resetConfirmPin) {
+      return 'MFA Security PIN confirmation does not match.';
+    }
+    return null;
+  };
+
+  const clearOwnerResetForm = () => {
+    setShowOwnerReset(false);
+    setResetNewPassword('');
+    setResetConfirmPassword('');
+    setResetNewPin('');
+    setResetConfirmPin('');
+    setResetRecoveryToken('');
+    setResetOwnerError(null);
+  };
+
+  const handleOwnerGoogleReset = async () => {
+    const validationErr = validateOwnerResetInputs();
+    if (validationErr) {
+      hapticError();
+      setResetOwnerError(validationErr);
+      return;
+    }
+    setResetOwnerBusy(true);
+    setResetOwnerError(null);
+    try {
+      const { idToken, user } = await firebaseSignInWithGoogle(false);
+      if ((user.email || '').toLowerCase() !== PLATFORM_OWNER_EMAIL) {
+        throw new Error(`Signed-in Google account (${user.email || 'unknown'}) does not match ${PLATFORM_OWNER_EMAIL}.`);
+      }
+      const res = await resetDeveloperAccess({
+        email: PLATFORM_OWNER_EMAIL,
+        newPassword: resetNewPassword,
+        newMfaPin: resetNewPin,
+        firebaseIdToken: idToken,
+      });
+      clearOwnerResetForm();
+      await onAuthenticated(res.user, true);
+      hapticSuccess();
+    } catch (err: unknown) {
+      hapticError();
+      setResetOwnerError(err instanceof Error ? err.message : 'Unable to verify Google identity for owner reset.');
+    } finally {
+      setResetOwnerBusy(false);
+    }
+  };
+
+  const handleOwnerTokenReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const validationErr = validateOwnerResetInputs();
+    if (validationErr) {
+      hapticError();
+      setResetOwnerError(validationErr);
+      return;
+    }
+    if (resetRecoveryToken.trim().length < 16) {
+      hapticError();
+      setResetOwnerError('Enter your configured server DEVELOPER_RESET_TOKEN (at least 16 characters).');
+      return;
+    }
+    setResetOwnerBusy(true);
+    setResetOwnerError(null);
+    try {
+      const res = await resetDeveloperAccess({
+        email: PLATFORM_OWNER_EMAIL,
+        newPassword: resetNewPassword,
+        newMfaPin: resetNewPin,
+        recoveryToken: resetRecoveryToken.trim(),
+      });
+      clearOwnerResetForm();
+      await onAuthenticated(res.user, true);
+      hapticSuccess();
+    } catch (err: unknown) {
+      hapticError();
+      setResetOwnerError(err instanceof Error ? err.message : 'Recovery token rejected.');
+    } finally {
+      setResetOwnerBusy(false);
+    }
+  };
+
+  const renderOwnerRecoveryPanel = () => (
+    <div className="p-4 rounded-2xl bg-[#0F1117] border border-[#2A2F3D] space-y-3.5 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-bold text-white">Reset Platform Owner Password &amp; MFA</p>
+        <button
+          type="button"
+          onClick={() => {
+            setShowOwnerReset(false);
+            setResetOwnerError(null);
+          }}
+          className="text-white/60 hover:text-white cursor-pointer"
+        >
+          Cancel
+        </button>
+      </div>
+      <p className="text-[11px] text-white/65 leading-relaxed">
+        Sets a fresh password and MFA PIN for <span className="font-mono text-[#818CF8]">{PLATFORM_OWNER_EMAIL}</span>, clears any locked TOTP authenticator, and revokes older session tokens.
+      </p>
+
+      {resetOwnerError && (
+        <div className="p-2.5 rounded-xl bg-[#FB7185]/15 border border-[#FB7185]/40 text-[#FFB3CA]">
+          {resetOwnerError}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <div>
+          <label className="block text-[11px] text-white/75 mb-1">New Password (8+)</label>
+          <input
+            type="password"
+            minLength={8}
+            value={resetNewPassword}
+            onChange={(e) => setResetNewPassword(e.target.value)}
+            className="w-full px-3 py-2 min-h-[38px] bg-[#171A23] border border-[#2A2F3D] rounded-xl text-white"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] text-white/75 mb-1">Confirm Password</label>
+          <input
+            type="password"
+            minLength={8}
+            value={resetConfirmPassword}
+            onChange={(e) => setResetConfirmPassword(e.target.value)}
+            className="w-full px-3 py-2 min-h-[38px] bg-[#171A23] border border-[#2A2F3D] rounded-xl text-white"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] text-white/75 mb-1">New MFA PIN (6+)</label>
+          <input
+            type="password"
+            minLength={6}
+            value={resetNewPin}
+            onChange={(e) => setResetNewPin(e.target.value)}
+            className="w-full px-3 py-2 min-h-[38px] font-mono bg-[#171A23] border border-[#2A2F3D] rounded-xl text-white"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] text-white/75 mb-1">Confirm MFA PIN</label>
+          <input
+            type="password"
+            minLength={6}
+            value={resetConfirmPin}
+            onChange={(e) => setResetConfirmPin(e.target.value)}
+            className="w-full px-3 py-2 min-h-[38px] font-mono bg-[#171A23] border border-[#2A2F3D] rounded-xl text-white"
+          />
+        </div>
+      </div>
+
+      {isFirebaseConfigured && bootstrapStatus?.firebaseConfigured && (
+        <button
+          type="button"
+          disabled={resetOwnerBusy}
+          onClick={() => void handleOwnerGoogleReset()}
+          className="w-full py-2.5 min-h-[40px] px-3 bg-white text-[#171A23] font-bold rounded-xl hover:bg-white/90 disabled:opacity-60 cursor-pointer"
+        >
+          {resetOwnerBusy ? 'Verifying Identity...' : `Verify ${PLATFORM_OWNER_EMAIL} with Google & Reset`}
+        </button>
+      )}
+
+      {bootstrapStatus?.hasResetTokenConfigured && (
+        <form onSubmit={handleOwnerTokenReset} className="space-y-2 pt-2 border-t border-[#2A2F3D]">
+          <label className="block text-[11px] text-white/75">
+            Or Verify with Server Recovery Token (DEVELOPER_RESET_TOKEN)
+          </label>
+          <div className="flex gap-2">
+            <input
+              type="password"
+              value={resetRecoveryToken}
+              onChange={(e) => setResetRecoveryToken(e.target.value)}
+              placeholder="Paste DEVELOPER_RESET_TOKEN..."
+              className="flex-1 px-3 py-2 min-h-[38px] font-mono bg-[#171A23] border border-[#2A2F3D] rounded-xl text-white"
+            />
+            <button
+              type="submit"
+              disabled={resetOwnerBusy}
+              className="px-3.5 py-2 min-h-[38px] bg-[#818CF8] text-[#1F2430] font-bold rounded-xl hover:bg-[#6366F1] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+            >
+              Reset
+            </button>
+          </div>
+        </form>
+      )}
+
+      {!bootstrapStatus?.hasResetTokenConfigured && !(isFirebaseConfigured && bootstrapStatus?.firebaseConfigured) && (
+        <p className="text-[11px] text-amber-300/90 leading-relaxed">
+          Configure <span className="font-mono">DEVELOPER_RESET_TOKEN</span> in server environment variables or run{' '}
+          <span className="font-mono">npx tsx scripts/reset-owner.ts</span> on the host to reset owner credentials.
+        </p>
+      )}
+    </div>
+  );
 
   // --- GATE 1: Bootstrap Owner or Authenticate Platform Owner ---
   if (!isOwnerSession) {
@@ -452,6 +680,22 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                   className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
                 />
               </div>
+              {bootstrapStatus?.bootstrapRequiresProof && (
+                <div>
+                  <label className="block text-xs font-medium text-white/75 mb-1.5">
+                    Server Recovery Token (Required in Production)
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={16}
+                    value={bootstrapRecoveryToken}
+                    onChange={(e) => setBootstrapRecoveryToken(e.target.value)}
+                    placeholder="Paste configured server recovery token..."
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
+                  />
+                </div>
+              )}
               <button
                 type="submit"
                 disabled={authBusy}
@@ -461,37 +705,55 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
               </button>
             </form>
           ) : (
-            <form onSubmit={handleOwnerLogin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-white/75 mb-1.5">
-                  Platform Owner Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-white/75 mb-1.5">Password</label>
-                <input
-                  type="password"
-                  required
-                  value={authPassword}
-                  onChange={(e) => setAuthPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={authBusy}
-                className="w-full py-3 min-h-[48px] px-4 bg-[#818CF8] text-[#1F2430] text-sm font-bold rounded-xl hover:bg-[#6366F1] disabled:opacity-60 cursor-pointer"
-              >
-                {authBusy ? 'Authenticating...' : 'Sign In as Platform Owner'}
-              </button>
-            </form>
+            <div className="space-y-4">
+              <form onSubmit={handleOwnerLogin} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-white/75 mb-1.5">
+                    Platform Owner Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-white/75 mb-1.5">Password</label>
+                  <input
+                    type="password"
+                    required
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="w-full py-3 min-h-[48px] px-4 bg-[#818CF8] text-[#1F2430] text-sm font-bold rounded-xl hover:bg-[#6366F1] disabled:opacity-60 cursor-pointer"
+                >
+                  {authBusy ? 'Authenticating...' : 'Sign In as Platform Owner'}
+                </button>
+              </form>
+
+              {showOwnerReset ? (
+                renderOwnerRecoveryPanel()
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapticSelection();
+                    setShowOwnerReset(true);
+                    setResetOwnerError(null);
+                  }}
+                  className="w-full text-center text-xs text-[#818CF8] hover:underline cursor-pointer"
+                >
+                  Forgot Password or MFA PIN? Reset Owner Access
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -634,6 +896,24 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
               ? 'RFC 6238 Authenticator App MFA is active with SQLite-backed lockout throttling and encrypted secret storage.'
               : 'Console MFA uses scrypt-hashed PIN verification with SQLite lockout throttling. Enable RFC 6238 Authenticator App TOTP inside System Config after sign-in.'}
           </div>
+
+          {!needsPinSetup && (
+            showOwnerReset ? (
+              renderOwnerRecoveryPanel()
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  hapticSelection();
+                  setShowOwnerReset(true);
+                  setResetOwnerError(null);
+                }}
+                className="w-full text-center text-xs text-[#818CF8] hover:underline cursor-pointer"
+              >
+                Lost Authenticator or Forgot MFA PIN? Reset Owner Access
+              </button>
+            )
+          )}
 
           <div className="flex items-center justify-between pt-2 border-t border-[#2A2F3D] text-xs text-white/65">
             <button
@@ -1782,80 +2062,18 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
               </div>
             )}
 
-            {/* 6. AI MANAGEMENT */}
+            {/* 6. AI MANAGEMENT (PROWESSIFY INTELLIGENCE CONTROL PLANE) */}
             {activeTab === 'ai' && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
-                    <p className="text-xs text-white/60">Total AI Requests</p>
-                    <p className="text-2xl font-bold font-mono tabular-nums text-white mt-1">
-                      {telemetry?.totalRequests ?? 0}
-                    </p>
-                  </div>
-                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
-                    <p className="text-xs text-white/60">Avg AI Latency</p>
-                    <p className="text-2xl font-bold font-mono tabular-nums text-[#818CF8] mt-1">
-                      {telemetry?.averageLatencyMs ?? 0} ms
-                    </p>
-                  </div>
-                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
-                    <p className="text-xs text-white/60">Analyze · Tutor · Career</p>
-                    <p className="text-lg font-bold font-mono tabular-nums text-white mt-2">
-                      {telemetry?.analyzeRequests ?? 0} · {telemetry?.tutorRequests ?? 0} ·{' '}
-                      {telemetry?.careerRequests ?? 0}
-                    </p>
-                  </div>
-                  <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-5">
-                    <p className="text-xs text-white/60">AI Error Count</p>
-                    <p className="text-2xl font-bold font-mono tabular-nums text-[#FB7185] mt-1">
-                      {telemetry?.errorCount ?? 0}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-[#171A23] border border-[#2A2F3D] rounded-2xl p-6 space-y-4">
-                  <h2 className="text-sm font-bold text-white">AI Model &amp; Advisory Threshold Config</h2>
-                  <div className="grid sm:grid-cols-2 gap-4 text-xs">
-                    <div>
-                      <label className="block text-white/70 mb-1.5">Active Gemini Model Alias</label>
-                      <input
-                        type="text"
-                        value={aiModelName}
-                        onChange={(e) => setAiModelName(e.target.value)}
-                        className="w-full px-3.5 py-2.5 min-h-[42px] bg-[#0F1117] border border-[#2A2F3D] rounded-xl text-white font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-white/70 mb-1.5">
-                        Academic Support Flag Threshold ({aiThreshold}%)
-                      </label>
-                      <input
-                        type="range"
-                        min="40"
-                        max="85"
-                        value={aiThreshold}
-                        onChange={(e) => setAiThreshold(Number(e.target.value))}
-                        className="w-full mt-2 accent-[#818CF8]"
-                      />
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await saveDeveloperConfig({
-                        aiModel: aiModelName,
-                        aiAdvisoryThreshold: aiThreshold,
-                      });
-                      setActionBanner('AI configuration saved.');
-                      await loadConsoleData();
-                      hapticSuccess();
-                    }}
-                    className="px-4 py-2.5 min-h-[42px] bg-[#818CF8] text-[#1F2430] text-xs font-bold rounded-xl hover:bg-[#6366F1] cursor-pointer"
-                  >
-                    Save AI Configuration
-                  </button>
-                </div>
-              </div>
+              <DeveloperAiConsole
+                aiModelName={aiModelName}
+                setAiModelName={setAiModelName}
+                aiThreshold={aiThreshold}
+                setAiThreshold={setAiThreshold}
+                onRefreshHostConsole={async () => {
+                  await loadConsoleData();
+                }}
+                onBanner={(msg) => setActionBanner(msg)}
+              />
             )}
 
             {/* 7. SYSTEM MANAGEMENT */}
@@ -1867,7 +2085,7 @@ export const DeveloperConsoleApp: React.FC<DeveloperConsoleAppProps> = ({
                     <div className="text-xs">
                       <p className="font-semibold text-white">Public Maintenance Mode</p>
                       <p className="text-white/65">
-                        Gemini Key Configured: {telemetry?.geminiConfigured ? 'Yes' : 'No'} · Uptime:{' '}
+                        Open-Weight Endpoint Configured: {telemetry?.inferenceConfigured ? 'Yes' : 'No (Local Hybrid Active)'} · Uptime:{' '}
                         {telemetry?.serverUptimeSeconds ?? 0}s · Storage: Embedded SQLite
                       </p>
                     </div>

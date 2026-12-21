@@ -16,12 +16,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-
-      - name: Setup Bun for lockfile install
-        uses: oven-sh/setup-bun@v2
+          cache: "npm"
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
 
       - name: Check repository hygiene (SQLite artifacts, secrets, .gitignore, binaries)
         run: npm run hygiene:check

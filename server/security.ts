@@ -14,6 +14,12 @@ import {
   getSessionSecret,
   getTotpEncryptionKey,
 } from "./secrets.ts";
+import {
+  buildGuestUserAccount,
+  GUEST_EXPLORER_UID,
+  GUEST_SAMPLE_STUDENT,
+  GUEST_SAMPLE_STUDENT_ID,
+} from "./guestSample.ts";
 import type { StudentProfile, UserAccount, UserRole } from "../src/types/prowessify.ts";
 
 export const SESSION_COOKIE_NAME = "prowessify_session";
@@ -24,6 +30,7 @@ export interface SessionPayload {
   uid: string;
   email: string;
   role: UserRole;
+  isGuest?: boolean;
   mfaVerified?: boolean;
   tokenVersion: number;
   jti: string;
@@ -327,6 +334,9 @@ export function requireCsrfOrBearer(req: Request, res: Response, next: NextFunct
 export function loadActiveUserForPayload(
   payload: SessionPayload
 ): { ok: true; user: UserAccount } | { ok: false; status: number; error: string; code: string } {
+  if (payload.isGuest && payload.uid === GUEST_EXPLORER_UID) {
+    return { ok: true, user: buildGuestUserAccount() };
+  }
   const row = db.prepare("SELECT * FROM users WHERE uid = ?").get(payload.uid) as
     | (Record<string, unknown> & { token_version?: number; deleted_at?: string })
     | undefined;
@@ -501,6 +511,9 @@ export function clearRateLimit(key: string): void {
 }
 
 export function getStudentById(studentId: string): StudentProfile | null {
+  if (studentId === GUEST_SAMPLE_STUDENT_ID) {
+    return { ...GUEST_SAMPLE_STUDENT };
+  }
   const row = db.prepare("SELECT * FROM students WHERE id = ?").get(studentId) as
     | Record<string, unknown>
     | undefined;
@@ -508,6 +521,12 @@ export function getStudentById(studentId: string): StudentProfile | null {
 }
 
 export function canUserAccessStudent(user: UserAccount, student: StudentProfile): boolean {
+  if (user.isGuest) {
+    return student.id === GUEST_SAMPLE_STUDENT_ID && student.ownerUid === GUEST_EXPLORER_UID;
+  }
+  if (student.id === GUEST_SAMPLE_STUDENT_ID) {
+    return false;
+  }
   if (user.role === "platform_owner" || user.email.toLowerCase() === PLATFORM_OWNER_EMAIL) {
     return true;
   }
@@ -562,8 +581,17 @@ export function isVerifiedEducatorForStudent(user: UserAccount, student: Student
 }
 
 export function canMutateStudentRecords(user: UserAccount, student: StudentProfile): boolean {
+  if (user.isGuest || student.id === GUEST_SAMPLE_STUDENT_ID) return false;
   if (student.ownerUid === user.uid) return true;
   return isEducatorForStudent(user, student);
+}
+
+export function rejectGuestMutation(res: Response) {
+  return res.status(403).json({
+    error:
+      "Guest Explorer mode is read-only. Create a free account or sign in to save your own records and changes.",
+    code: "GUEST_READ_ONLY",
+  });
 }
 
 export function hasGrantedParentalConsent(student: StudentProfile): boolean {

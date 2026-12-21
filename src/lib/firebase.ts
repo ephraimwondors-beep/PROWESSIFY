@@ -75,29 +75,41 @@ interface FirebaseJsonShape {
   messagingSenderId?: string;
 }
 
+const PLACEHOLDER_ENV_VALUES = new Set([
+  '6767',
+  '676767',
+  'remixed-project-id',
+  'changeme',
+  'change-me',
+  'placeholder',
+  'undefined',
+  'null',
+]);
+
+function cleanFirebaseEnvValue(raw: string | undefined): string {
+  const val = typeof raw === 'string' ? raw.trim() : '';
+  if (!val || val.length < 6) return '';
+  if (PLACEHOLDER_ENV_VALUES.has(val.toLowerCase()) || /^(.)\1+$/.test(val)) {
+    return '';
+  }
+  return val;
+}
+
 const fileCfg = (rawFirebaseConfig || {}) as FirebaseJsonShape;
+const viteEnv = ((import.meta as { env?: Record<string, string | undefined> }).env ?? {});
 
 export const firebaseClientConfig = {
-  apiKey: (import.meta.env.VITE_FIREBASE_API_KEY as string | undefined)?.trim() || fileCfg.apiKey || '',
-  authDomain:
-    (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined)?.trim() ||
-    fileCfg.authDomain ||
-    '',
-  projectId:
-    (import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined)?.trim() ||
-    fileCfg.projectId ||
-    '',
-  storageBucket:
-    (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined)?.trim() ||
-    fileCfg.storageBucket ||
-    '',
+  apiKey: cleanFirebaseEnvValue(viteEnv.VITE_FIREBASE_API_KEY) || fileCfg.apiKey || '',
+  authDomain: cleanFirebaseEnvValue(viteEnv.VITE_FIREBASE_AUTH_DOMAIN) || fileCfg.authDomain || '',
+  projectId: cleanFirebaseEnvValue(viteEnv.VITE_FIREBASE_PROJECT_ID) || fileCfg.projectId || '',
+  storageBucket: cleanFirebaseEnvValue(viteEnv.VITE_FIREBASE_STORAGE_BUCKET) || fileCfg.storageBucket || '',
   messagingSenderId:
-    (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined)?.trim() ||
+    cleanFirebaseEnvValue(viteEnv.VITE_FIREBASE_MESSAGING_SENDER_ID) ||
     fileCfg.messagingSenderId ||
     '',
-  appId: (import.meta.env.VITE_FIREBASE_APP_ID as string | undefined)?.trim() || fileCfg.appId || '',
+  appId: cleanFirebaseEnvValue(viteEnv.VITE_FIREBASE_APP_ID) || fileCfg.appId || '',
   firestoreDatabaseId:
-    (import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID as string | undefined)?.trim() ||
+    cleanFirebaseEnvValue(viteEnv.VITE_FIREBASE_FIRESTORE_DATABASE_ID) ||
     fileCfg.firestoreDatabaseId ||
     '',
 };
@@ -115,9 +127,8 @@ let dbInstance: Firestore | null = null;
 if (isFirebaseConfigured) {
   appInstance = getApps().length > 0 ? getApp() : initializeApp(firebaseClientConfig);
   authInstance = getAuth(appInstance);
-  dbInstance = firebaseClientConfig.firestoreDatabaseId
-    ? getFirestore(appInstance, firebaseClientConfig.firestoreDatabaseId)
-    : getFirestore(appInstance);
+  const dbId = firebaseClientConfig.firestoreDatabaseId || undefined;
+  dbInstance = dbId ? getFirestore(appInstance, dbId) : getFirestore(appInstance);
 }
 
 export const firebaseApp = appInstance;

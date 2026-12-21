@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   BookOpen,
@@ -23,6 +23,7 @@ import {
 } from '../lib/apiClient';
 import { hapticError, hapticNav, hapticSelection, hapticSuccess } from '../lib/haptics';
 import { ClassroomInstitutionalPanel } from './expansion/ClassroomInstitutionalPanel';
+import { EducatorIntelPanel } from './learning/EducatorIntelPanel';
 import { InlineAlert, MetricTile, RolePageHeader } from './ui/DesignSystem';
 import {
   TEACHER_LEVEL_LABELS,
@@ -385,7 +386,7 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
   const [rosterSearch, setRosterSearch] = useState('');
   const [rosterCurriculum, setRosterCurriculum] = useState('ALL');
 
-  const loadInstitutionStaff = async () => {
+  const loadInstitutionStaff = useCallback(async () => {
     if (teacherLevel < 5 || !isVerifiedTeacher || !currentUser.institutionId) return;
     setLoadingStaff(true);
     try {
@@ -396,11 +397,11 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
     } finally {
       setLoadingStaff(false);
     }
-  };
+  }, [currentUser.institutionId, currentUser.uid, isVerifiedTeacher, teacherLevel]);
 
   useEffect(() => {
-    loadInstitutionStaff();
-  }, [currentUser.uid, currentUser.institutionId, currentUser.verificationStatus, teacherLevel]);
+    void loadInstitutionStaff();
+  }, [loadInstitutionStaff]);
 
   const handleLinkStudent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1074,6 +1075,7 @@ export const TeacherPortalView: React.FC<TeacherPortalProps> = ({
       </div>
 
       {isVerifiedTeacher && <ClassroomInstitutionalPanel currentUser={currentUser} mode="teacher" />}
+      {isVerifiedTeacher && <EducatorIntelPanel />}
     </div>
   );
 };

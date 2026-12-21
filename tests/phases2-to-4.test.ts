@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Express } from 'express';
-import type { GoogleGenAI } from '@google/genai';
+import type { InferenceTestAdapter } from '../server/intelligence/modelClient.ts';
 
 const tmpDbPath = path.join(os.tmpdir(), `prowessify-p2-4-test-${crypto.randomUUID()}.db`);
 process.env.DATABASE_PATH = tmpDbPath;
@@ -13,22 +13,22 @@ process.env.SESSION_SECRET = 'test-phases-2-to-4-secret-min-32-chars!!';
 
 let app: Express;
 let engines: typeof import('../server/expansionEngines.ts');
-let setAiClientFactoryForTesting: (factory: (() => GoogleGenAI) | null) => void;
+let setInferenceAdapterForTesting: (adapter: InferenceTestAdapter | null) => void;
 
 beforeAll(async () => {
-  const aiMod = await import('../server/ai.ts');
-  setAiClientFactoryForTesting = aiMod.setAiClientFactoryForTesting;
+  const modelClientMod = await import('../server/intelligence/modelClient.ts');
+  setInferenceAdapterForTesting = modelClientMod.setInferenceAdapterForTesting;
   engines = await import('../server/expansionEngines.ts');
   const mod = await import('../server.ts');
   app = await mod.createApp({ enableVite: false });
 });
 
 beforeEach(() => {
-  setAiClientFactoryForTesting(null);
+  setInferenceAdapterForTesting(null);
 });
 
 afterAll(() => {
-  setAiClientFactoryForTesting(null);
+  setInferenceAdapterForTesting(null);
   for (const suffix of ['', '-wal', '-shm']) {
     const file = `${tmpDbPath}${suffix}`;
     if (fs.existsSync(file)) {
@@ -497,17 +497,13 @@ describe('Phases 2-4 End-to-End API, Consent, Safeguarding & RBAC Integration', 
       .set('Authorization', `Bearer ${parentToken}`)
       .send({ status: 'granted', consentVersion: 'v2026.1' });
 
-    setAiClientFactoryForTesting(() =>
-      ({
-        models: {
-          generateContent: async () => ({
-            text: JSON.stringify({
-              translatedText: 'Usanisinuru hubadilisha nishati ya mwanga kuwa nishati ya kemikali.',
-            }),
-          }),
-        },
-      }) as unknown as GoogleGenAI
-    );
+    setInferenceAdapterForTesting({
+      generate: async () => ({
+        text: JSON.stringify({
+          translatedText: 'Usanisinuru hubadilisha nishati ya mwanga kuwa nishati ya kemikali.',
+        }),
+      }),
+    });
 
     const okTranslate = await request(app)
       .post(`/api/students/${studentId}/community-equity/translate`)

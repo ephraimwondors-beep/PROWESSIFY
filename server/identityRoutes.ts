@@ -24,6 +24,7 @@ import {
   getStudentById,
   recordAuthEvent,
   recordAuthSession,
+  rejectGuestMutation,
   requireAuth,
   requireDeveloperAuth,
   revokeToken,
@@ -34,6 +35,7 @@ import {
   verifySessionToken,
   type AuthedRequest,
 } from "./security.ts";
+import { buildGuestUserAccount } from "./guestSample.ts";
 import {
   parseStringArray,
   validateEmail,
@@ -221,6 +223,48 @@ export function registerIdentityRoutes(app: Express): void {
         "Verified guardian link codes (PRW-) and consent ledger controls",
         "Role-tailored portals for Learners, Parents, Educators, School Admins, and Stakeholders",
       ],
+    });
+  });
+
+  app.post("/api/auth/guest", (req, res) => {
+    const ip = getClientIp(req);
+    const rl = consumeRateLimit({
+      key: `auth:guest:${ip}`,
+      maxAttempts: 20,
+      windowMs: 15 * 60_000,
+    });
+    if (!rl.allowed) {
+      return res.status(429).json({
+        error: `Too many guest sandbox requests. Try again in ${rl.retryAfterSeconds}s.`,
+      });
+    }
+
+    const guestUser = buildGuestUserAccount();
+    const guestTtlMs = 1000 * 60 * 60 * 4;
+    const token = signSessionToken(
+      {
+        uid: guestUser.uid,
+        email: guestUser.email,
+        role: guestUser.role,
+        isGuest: true,
+        mfaVerified: false,
+        tokenVersion: 1,
+      },
+      guestTtlMs
+    );
+    setSessionCookie(req, res, token, guestTtlMs);
+    recordAuthEvent({
+      uid: guestUser.uid,
+      email: guestUser.email,
+      eventType: "GUEST_EXPLORER_ENTERED",
+      providerId: "password",
+      success: true,
+      req,
+    });
+    return res.json({
+      user: guestUser,
+      token,
+      guestMode: true,
     });
   });
 
@@ -1306,6 +1350,9 @@ export function registerIdentityRoutes(app: Express): void {
 
   app.get("/api/auth/security-centre", requireAuth, (req: AuthedRequest, res) => {
     const user = req.authUser!;
+    if (user.isGuest) {
+      return rejectGuestMutation(res);
+    }
     const currentJti = req.sessionPayload?.jti || "";
     const now = nowIso();
 
@@ -1473,6 +1520,9 @@ export function registerIdentityRoutes(app: Express): void {
   // --- ACCOUNT SWITCHING (VERIFIED LINKS ONLY) ---
   app.get("/api/auth/linked-accounts", requireAuth, (req: AuthedRequest, res) => {
     const user = req.authUser!;
+    if (user.isGuest) {
+      return rejectGuestMutation(res);
+    }
     const linkRows = db
       .prepare(
         `SELECT primary_uid, linked_uid FROM user_account_links

@@ -27,6 +27,13 @@ Prowessify is a holistic student development and educational intelligence platfo
    ```
    Open `http://localhost:3000`.
 
+4. **Production build & start** (requires Node `>=22.5.0`, pinned in `.nvmrc`):
+   ```bash
+   npm run build
+   npm start
+   ```
+   `npm start` executes `node server.ts` directly (using Node's native TypeScript execution & `dist/` frontend bundle).
+
 ## Database Backup & Verification
 
 ```bash
@@ -52,10 +59,16 @@ npm run lint
 npm run build
 ```
 
-## Cross-Platform Builds (Android & Windows)
-- **Android (Capacitor)**: `npm run cap:sync` and `npm run cap:open` (configured in `capacitor.config.ts`).
-- **Windows (Electron)**: `npm run win:build` (configured in `electron-builder.json`).
+## Cross-Platform Builds & Binary Distribution (Android & Windows)
+- **Android (Capacitor)**: `npm run cap:sync` and `npm run cap:open` (configured in `capacitor.config.ts`). `android/app/src/main/assets/public/` is generated at sync time and gitignored.
+- **Windows (Electron)**: `npm run build:windows` or `npm run win:build` (configured in `electron-builder.json`) builds a standalone x64 Electron installer into `release-win/`. Note that `electron/prowessify-win.nsi` compiles a lightweight (~45 KB) NSIS web-launcher executable (`Prowessify-Windows.exe`) as a fallback; neither binary chunks nor `.apk`/`.exe` artifacts are committed to git.
+- **Hosting Installers in Production**: Upload built `Prowessify.apk` and `Prowessify-Windows.exe` binaries to **GitHub Releases** (or an HTTPS CDN) and set `RELEASE_DOWNLOAD_BASE_URL` (for 302 download redirects) or mount a persistent volume at `RELEASE_ARTIFACTS_DIR` (`<DATA_DIR>/downloads` by default).
+
+## Firebase Configuration & Public Key Hygiene
+- `firebase-applet-config.json` contains standard **public** Firebase Web SDK configuration (`apiKey`, `authDomain`, `projectId`, `appId`, `firestoreDatabaseId`) used in the browser bundle—these values are not server secrets.
+- **Required Cloud Console Hardening**: Before production launch, restrict the browser `apiKey` in **Google Cloud Console → APIs & Services → Credentials** by **HTTP referrers** (your production domain(s) only) and **API restrictions** (Identity Toolkit, Token Service, and Firestore APIs only).
+- You may override any client Firebase value per environment using `VITE_FIREBASE_*` environment variables (see `.env.example`) without modifying committed config.
 
 ## Governance & Important Operational Caveats
-- **Platform Owner Console (`/developer`)**: Separated from general user login; initialized once via `/api/developer/bootstrap` with a password and PIN-based MFA gate (`/api/developer/verify-mfa`). Because the current second factor uses a knowledge-based PIN rather than TOTP/WebAuthn hardware tokens, upgrading to TOTP or WebAuthn is recommended before internet-wide multi-admin rollout.
+- **Platform Owner Console (`/developer`)**: Separated from general user login; initialized once via `/api/developer/bootstrap` with a password and PIN/TOTP MFA gate (`/api/developer/verify-mfa`). Because legacy PIN-only fallback is knowledge-based, TOTP authenticator enrollment is enforced in Security controls; WebAuthn/passkey hardening is planned for subsequent phases.
 - **Data Protection & Guardian Consent**: Prowessify enforces guardian-only consent granting/withdrawal (`parental_consents` ledger), non-clinical advisory language filtering, personal data export (`/api/auth/export-my-data`), and account de-identification (`/api/auth/delete-account`). These technical safeguards align with key principles of the Kenya Data Protection Act, 2019, but formal regulatory compliance requires review and sign-off by qualified privacy/legal counsel.

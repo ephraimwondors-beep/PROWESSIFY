@@ -5,14 +5,14 @@ import crypto from 'crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Express } from 'express';
-import type { GoogleGenAI } from '@google/genai';
+import type { InferenceTestAdapter } from '../server/intelligence/modelClient.ts';
 
 const tmpDbPath = path.join(os.tmpdir(), `prowessify-ai-test-${crypto.randomUUID()}.db`);
 process.env.DATABASE_PATH = tmpDbPath;
 process.env.SESSION_SECRET = 'test-ai-secret-key-minimum-32-characters!';
 
 let app: Express;
-let setAiClientFactoryForTesting: (factory: (() => GoogleGenAI) | null) => void;
+let setInferenceAdapterForTesting: (adapter: InferenceTestAdapter | null) => void;
 let sanitizePromptText: (raw: unknown, maxLen?: number) => string;
 let wrapUntrustedBlock: (label: string, payload: unknown) => string;
 
@@ -20,7 +20,8 @@ let capturedPrompts: string[] = [];
 
 beforeAll(async () => {
   const aiMod = await import('../server/ai.ts');
-  setAiClientFactoryForTesting = aiMod.setAiClientFactoryForTesting;
+  const modelClientMod = await import('../server/intelligence/modelClient.ts');
+  setInferenceAdapterForTesting = modelClientMod.setInferenceAdapterForTesting;
   sanitizePromptText = aiMod.sanitizePromptText;
   wrapUntrustedBlock = aiMod.wrapUntrustedBlock;
 
@@ -30,11 +31,11 @@ beforeAll(async () => {
 
 beforeEach(() => {
   capturedPrompts = [];
-  setAiClientFactoryForTesting(null);
+  setInferenceAdapterForTesting(null);
 });
 
 afterAll(() => {
-  setAiClientFactoryForTesting(null);
+  setInferenceAdapterForTesting(null);
   for (const suffix of ['', '-wal', '-shm']) {
     const file = `${tmpDbPath}${suffix}`;
     if (fs.existsSync(file)) {
@@ -134,36 +135,32 @@ describe('AI Engine Governance, Non-Clinical Filtering & Resilience', () => {
       .send({ studentId });
     expect(forbidden.status).toBe(403);
 
-    // Mock Gemini returning clinical labels (must be filtered!)
-    setAiClientFactoryForTesting(() =>
-      ({
-        models: {
-          generateContent: async (args: { contents: string }) => {
-            capturedPrompts.push(String(args.contents));
-            return {
-              text: JSON.stringify({
-                overallPotentialIndex: 81,
-                academicIndex: 78,
-                practicalCreativeIndex: 85,
-                leadershipSocialIndex: 79,
-                consistencyIndex: 82,
-                learningStyleInsight: 'Shows signs of dyslexia and dyscalculia during timed drills.',
-                executiveSummary: 'Learner demonstrates strong visual synthesis, possibly ADHD in long lectures.',
-                learningPatterns: ['Visual strength'],
-                recurringWeaknesses: ['Calculation speed'],
-                anomaliesDetected: [],
-                predictedDifficulties: ['Long essay pacing'],
-                hiddenStrengths: ['Prototype design'],
-                personalizedStrategies: ['Use visual organizers without clinical diagnosis'],
-                recommendedCareers: ['Industrial Design'],
-                parentTeacherGuidance: 'Provide scaffolded checklists.',
-                advisoryDisclaimer: 'Draft advisory.',
-              }),
-            };
-          },
-        },
-      }) as unknown as GoogleGenAI
-    );
+    // Mock open-weight adapter returning clinical labels (must be filtered!)
+    setInferenceAdapterForTesting({
+      generate: async (req) => {
+        capturedPrompts.push(req.messages.map((m) => m.content).join('\n'));
+        return {
+          text: JSON.stringify({
+            overallPotentialIndex: 81,
+            academicIndex: 78,
+            practicalCreativeIndex: 85,
+            leadershipSocialIndex: 79,
+            consistencyIndex: 82,
+            learningStyleInsight: 'Shows signs of dyslexia and dyscalculia during timed drills.',
+            executiveSummary: 'Learner demonstrates strong visual synthesis, possibly ADHD in long lectures.',
+            learningPatterns: ['Visual strength'],
+            recurringWeaknesses: ['Calculation speed'],
+            anomaliesDetected: [],
+            predictedDifficulties: ['Long essay pacing'],
+            hiddenStrengths: ['Prototype design'],
+            personalizedStrategies: ['Use visual organizers without clinical diagnosis'],
+            recommendedCareers: ['Industrial Design'],
+            parentTeacherGuidance: 'Provide scaffolded checklists.',
+            advisoryDisclaimer: 'Draft advisory.',
+          }),
+        };
+      },
+    });
 
     const analyzeRes = await request(app)
       .post('/api/ai/analyze')
@@ -238,13 +235,9 @@ describe('AI Engine Governance, Non-Clinical Filtering & Resilience', () => {
   });
 
   it('handles malformed AI JSON and timeouts gracefully without crashing', async () => {
-    setAiClientFactoryForTesting(() =>
-      ({
-        models: {
-          generateContent: async () => ({ text: 'not-valid-json{{{' }),
-        },
-      }) as unknown as GoogleGenAI
-    );
+    setInferenceAdapterForTesting({
+      generate: async () => ({ text: 'not-valid-json{{{' }),
+    });
 
     const malformedRes = await request(app)
       .post('/api/ai/analyze')
@@ -252,15 +245,11 @@ describe('AI Engine Governance, Non-Clinical Filtering & Resilience', () => {
       .send({ studentId });
     expect(malformedRes.status).toBeGreaterThanOrEqual(500);
 
-    setAiClientFactoryForTesting(() =>
-      ({
-        models: {
-          generateContent: async () => {
-            throw new Error('AI service request timed out after 25000ms.');
-          },
-        },
-      }) as unknown as GoogleGenAI
-    );
+    setInferenceAdapterForTesting({
+      generate: async () => {
+        throw new Error('AI service request timed out after 25000ms.');
+      },
+    });
 
     const timeoutRes = await request(app)
       .post('/api/ai/analyze')

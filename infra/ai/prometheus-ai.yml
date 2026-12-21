@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: prowessify-vllm
+    static_configs:
+      - targets: ["prowessify-vllm:8000"]
+    metrics_path: /metrics
+
+  - job_name: prowessify-app
+    static_configs:
+      - targets: ["host.docker.internal:3000"]
+    metrics_path: /api/health

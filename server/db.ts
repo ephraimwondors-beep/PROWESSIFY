@@ -5,6 +5,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { DatabaseSync } from "node:sqlite";
 import { initializePhase2To7Schema } from "./expansionSchema.ts";
+import { initializeIntelligenceSchema } from "./intelligence/schema.ts";
 import {
   BLUEPRINT_LIMITS,
   TEACHER_LEVEL_LABELS,
@@ -171,29 +172,128 @@ export function resolveDatabasePath(): string {
 }
 
 export function resolveBackupDirectory(): string {
+  const activeDb = getActiveDatabasePath();
+  const tmpDir = path.resolve(os.tmpdir());
+  const tmpBackups = path.join(tmpDir, "prowessify-backups");
   const defaultBackups = path.join(resolveDataDirectory(), "backups");
   const configured = process.env.DB_BACKUP_DIR?.trim();
-  if (configured) {
-    const resolved = path.isAbsolute(configured)
-      ? path.resolve(configured)
-      : path.resolve(ROOT_DIR, configured);
-    return sanitizeRuntimeDirectory(resolved, defaultBackups, "DB_BACKUP_DIR");
+  const candidate = configured
+    ? sanitizeRuntimeDirectory(
+        path.isAbsolute(configured) ? path.resolve(configured) : path.resolve(ROOT_DIR, configured),
+        defaultBackups,
+        "DB_BACKUP_DIR"
+      )
+    : activeDb.startsWith(tmpDir + path.sep)
+      ? tmpBackups
+      : defaultBackups;
+
+  if (probeWritableDir(candidate)) {
+    return candidate;
   }
-  const activeDb = resolveDatabasePath();
-  const tmpDir = path.resolve(os.tmpdir());
-  if (activeDb.startsWith(tmpDir + path.sep)) {
-    return path.join(tmpDir, "prowessify-backups");
-  }
-  return defaultBackups;
+  return tmpBackups;
 }
 
-const dbPath = resolveDatabasePath();
-fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+function probeWritableDir(dirPath: string): boolean {
+  try {
+    fs.mkdirSync(dirPath, { recursive: true });
+    fs.accessSync(dirPath, fs.constants.W_OK | fs.constants.R_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
-export const db = new DatabaseSync(dbPath);
-db.exec("PRAGMA journal_mode = WAL;");
-db.exec("PRAGMA foreign_keys = ON;");
-db.exec("PRAGMA busy_timeout = 5000;");
+function canWriteSqliteTarget(targetPath: string): boolean {
+  if (!probeWritableDir(path.dirname(targetPath))) return false;
+  try {
+    for (const candidate of [targetPath, `${targetPath}-wal`, `${targetPath}-shm`]) {
+      if (fs.existsSync(candidate)) {
+        fs.accessSync(candidate, fs.constants.R_OK | fs.constants.W_OK);
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function openWritableSqliteDatabase(): {
+  instance: DatabaseSync;
+  activePath: string;
+  usedFallbackTmp: boolean;
+} {
+  const preferredPath = resolveDatabasePath();
+  const tryOpen = (candidatePath: string): DatabaseSync => {
+    fs.mkdirSync(path.dirname(candidatePath), { recursive: true });
+    const instance = new DatabaseSync(candidatePath);
+    try {
+      instance.exec("PRAGMA journal_mode = WAL;");
+    } catch {
+      instance.exec("PRAGMA journal_mode = DELETE;");
+    }
+    instance.exec("PRAGMA foreign_keys = ON;");
+    instance.exec("PRAGMA busy_timeout = 5000;");
+    return instance;
+  };
+
+  if (canWriteSqliteTarget(preferredPath)) {
+    try {
+      return {
+        instance: tryOpen(preferredPath),
+        activePath: preferredPath,
+        usedFallbackTmp: false,
+      };
+    } catch (err) {
+      console.warn(
+        `[db] Failed to open SQLite database at "${preferredPath}" (${
+          err instanceof Error ? err.message : String(err)
+        }); falling back to writable runtime directory.`
+      );
+    }
+  } else {
+    console.warn(
+      `[db] Database directory/file at "${preferredPath}" is not writable by uid=${
+        typeof process.getuid === "function" ? process.getuid() : "process"
+      }; falling back to writable runtime directory.`
+    );
+  }
+
+  const fallbackPath = path.join(os.tmpdir(), "prowessify-runtime", "prowessify.db");
+  fs.mkdirSync(path.dirname(fallbackPath), { recursive: true });
+  if (!fs.existsSync(fallbackPath) && fs.existsSync(preferredPath)) {
+    try {
+      fs.copyFileSync(preferredPath, fallbackPath);
+      if (fs.existsSync(`${preferredPath}-wal`)) {
+        fs.copyFileSync(`${preferredPath}-wal`, `${fallbackPath}-wal`);
+      }
+    } catch (err) {
+      console.warn(
+        `[db] Could not copy database to fallback path "${fallbackPath}":`,
+        err instanceof Error ? err.message : String(err)
+      );
+    }
+  }
+
+  return {
+    instance: tryOpen(fallbackPath),
+    activePath: fallbackPath,
+    usedFallbackTmp: true,
+  };
+}
+
+const openedDb = openWritableSqliteDatabase();
+const dbPath = openedDb.activePath;
+const usingFallbackTmpStorage = openedDb.usedFallbackTmp;
+
+export function getActiveDatabasePath(): string {
+  return dbPath;
+}
+
+export function isUsingFallbackTmpStorage(): boolean {
+  return usingFallbackTmpStorage;
+}
+
+export const db = openedDb.instance;
 
 function safeFileSize(filePath: string): number {
   try {
@@ -224,8 +324,11 @@ export function checkpointDatabaseWal(
 if (safeFileSize(`${dbPath}-wal`) > 64 * 1024 * 1024) {
   try {
     checkpointDatabaseWal("PASSIVE");
-  } catch {
-    // non-fatal startup WAL maintenance
+  } catch (err) {
+    console.warn(
+      "[db] Startup WAL checkpoint skipped:",
+      err instanceof Error ? err.message : String(err)
+    );
   }
 }
 
@@ -2219,20 +2322,25 @@ export function getDeveloperConfig(): SystemConfig {
     .get("developerSecurity") as { value_json?: string; updated_at?: string } | undefined;
   if (!row?.value_json) {
     return {
-      aiModel: "gemini-4-hydrogen",
+      aiModel: "prowessify-edu-core-v1",
       aiAdvisoryThreshold: 65,
       maintenanceMode: false,
     };
   }
   try {
     const parsed = JSON.parse(row.value_json) as SystemConfig;
+    const normalizedModel =
+      parsed.aiModel && parsed.aiModel.toLowerCase().includes("gemini")
+        ? "prowessify-edu-core-v1"
+        : parsed.aiModel || "prowessify-edu-core-v1";
     return {
       ...parsed,
+      aiModel: normalizedModel,
       updatedAt: row.updated_at,
     };
   } catch {
     return {
-      aiModel: "gemini-4-hydrogen",
+      aiModel: "prowessify-edu-core-v1",
       aiAdvisoryThreshold: 65,
       maintenanceMode: false,
     };
@@ -2834,12 +2942,14 @@ export function bootstrapInitialDatabaseData(): void {
   }
 
   // Optional automated platform_owner bootstrap when DEVELOPER_ADMIN_PASSWORD is supplied via environment secret
-  const envAdminPass = process.env.DEVELOPER_ADMIN_PASSWORD?.trim();
+  const rawAdminPass = process.env.DEVELOPER_ADMIN_PASSWORD?.trim();
+  const envAdminPass =
+    rawAdminPass && rawAdminPass !== "6767" && rawAdminPass !== "676767" ? rawAdminPass : "";
   const existingOwner = db
     .prepare("SELECT uid FROM users WHERE LOWER(email) = ? OR role = 'platform_owner' LIMIT 1")
     .get(PLATFORM_OWNER_EMAIL.toLowerCase()) as { uid?: string } | undefined;
 
-  if (!existingOwner && envAdminPass && envAdminPass.length >= 8) {
+  if (!existingOwner && envAdminPass.length >= 8) {
     const uid = "owner_" + newId();
     const now = nowIso();
     db.prepare(
@@ -2866,17 +2976,22 @@ export function bootstrapInitialDatabaseData(): void {
 }
 
 initializePhase2To7Schema(db);
+initializeIntelligenceSchema(db);
 bootstrapInitialDatabaseData();
 
 export function getDatabaseStorageMetrics() {
-  const activeDbPath = resolveDatabasePath();
+  const activeDbPath = getActiveDatabasePath();
   const backupDir = resolveBackupDirectory();
   const mainFileBytes = safeFileSize(activeDbPath);
   const walFileBytes = safeFileSize(`${activeDbPath}-wal`);
   const shmFileBytes = safeFileSize(`${activeDbPath}-shm`);
   const totalActiveBytes = mainFileBytes + walFileBytes + shmFileBytes;
   const totalActiveMb = Number((totalActiveBytes / (1024 * 1024)).toFixed(2));
-  const rawThresholdMb = Number(process.env.DB_WARNING_THRESHOLD_MB || 512);
+  const rawThresholdEnv = process.env.DB_WARNING_THRESHOLD_MB?.trim();
+  const rawThresholdMb =
+    rawThresholdEnv && rawThresholdEnv !== "6767" && rawThresholdEnv !== "676767"
+      ? Number(rawThresholdEnv)
+      : 512;
   const warningThresholdMb =
     Number.isFinite(rawThresholdMb) && rawThresholdMb > 0 ? rawThresholdMb : 512;
 
@@ -2917,20 +3032,26 @@ export function getDatabaseStorageMetrics() {
   const isInsideRepoLocalData =
     activeDbPath === repoLocalDataDir ||
     activeDbPath.startsWith(repoLocalDataDir + path.sep);
+  const tmpDir = path.resolve(os.tmpdir());
+  const isInTmpFallback =
+    usingFallbackTmpStorage ||
+    activeDbPath.startsWith(tmpDir + path.sep);
   const hasExternalDataDir = Boolean(
     process.env.DATA_DIR?.trim() ||
       process.env.PROWESSIFY_DATA_DIR?.trim() ||
-      (process.env.DATABASE_PATH?.trim() && !isInsideRepoLocalData)
+      (process.env.DATABASE_PATH?.trim() && !isInsideRepoLocalData && !isInTmpFallback)
   );
-  const ephemeralStorageRisk = isInsideRepoLocalData && !hasExternalDataDir;
+  const ephemeralStorageRisk = (isInsideRepoLocalData || isInTmpFallback) && !hasExternalDataDir;
 
   return {
     databaseBasename: path.basename(activeDbPath),
     usingExternalVolume: hasExternalDataDir,
     ephemeralStorageRisk,
-    ephemeralStorageNote: ephemeralStorageRisk
-      ? "SQLite is stored in local ./data inside the app directory. Containerized or serverless hosts without a mounted persistent volume reset this directory on redeploy."
-      : "Database path points outside repository ./data.",
+    ephemeralStorageNote: usingFallbackTmpStorage
+      ? "Preferred ./data directory was not writable by container user; SQLite fell back to ephemeral OS temp storage. Mount a writable persistent volume at DATA_DIR (/data) for production persistence."
+      : ephemeralStorageRisk
+        ? "SQLite is stored in local ./data inside the app directory. Containerized or serverless hosts without a mounted persistent volume reset this directory on redeploy."
+        : "Database path points outside repository ./data.",
     journalMode,
     mainFileBytes,
     walFileBytes,

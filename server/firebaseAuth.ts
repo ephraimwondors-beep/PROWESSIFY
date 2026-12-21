@@ -9,6 +9,7 @@ export interface FirebaseProjectConfig {
   authDomain: string;
   firestoreDatabaseId: string;
   apiKeyPresent: boolean;
+  recaptchaSiteKeyPresent: boolean;
 }
 
 export interface VerifiedFirebaseToken {
@@ -35,6 +36,26 @@ export function setFirebaseTokenVerifierForTests(verifier: FirebaseTokenVerifier
   customVerifierForTests = verifier;
 }
 
+const PLACEHOLDER_ENV_VALUES = new Set([
+  "6767",
+  "676767",
+  "remixed-project-id",
+  "changeme",
+  "change-me",
+  "placeholder",
+  "undefined",
+  "null",
+]);
+
+function cleanFirebaseEnv(raw: string | undefined): string {
+  const val = typeof raw === "string" ? raw.trim() : "";
+  if (!val || val.length < 6) return "";
+  if (PLACEHOLDER_ENV_VALUES.has(val.toLowerCase()) || /^(.)\1+$/.test(val)) {
+    return "";
+  }
+  return val;
+}
+
 export function loadFirebaseProjectConfig(): FirebaseProjectConfig {
   let fileConfig: Record<string, unknown> = {};
   const configPath = path.resolve(ROOT_DIR, "firebase-applet-config.json");
@@ -49,19 +70,25 @@ export function loadFirebaseProjectConfig(): FirebaseProjectConfig {
     }
   }
 
-  const envProjectId = (process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || "").trim();
+  const envProjectId =
+    cleanFirebaseEnv(process.env.FIREBASE_PROJECT_ID) ||
+    cleanFirebaseEnv(process.env.VITE_FIREBASE_PROJECT_ID);
   const rawProjectId = envProjectId || String(fileConfig.projectId || "").trim();
   const projectId =
     rawProjectId && rawProjectId !== "remixed-project-id" ? rawProjectId : "";
 
   const authDomain =
-    (process.env.VITE_FIREBASE_AUTH_DOMAIN || "").trim() ||
+    cleanFirebaseEnv(process.env.VITE_FIREBASE_AUTH_DOMAIN) ||
     String(fileConfig.authDomain || "").trim();
   const firestoreDatabaseId =
-    (process.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || "").trim() ||
+    cleanFirebaseEnv(process.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID) ||
     String(fileConfig.firestoreDatabaseId || "").trim();
   const apiKeyPresent = Boolean(
-    (process.env.VITE_FIREBASE_API_KEY || "").trim() || String(fileConfig.apiKey || "").trim()
+    cleanFirebaseEnv(process.env.VITE_FIREBASE_API_KEY) || String(fileConfig.apiKey || "").trim()
+  );
+  const recaptchaSiteKeyPresent = Boolean(
+    cleanFirebaseEnv(process.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY) ||
+      cleanFirebaseEnv(String(fileConfig.recaptchaSiteKey || ""))
   );
 
   return {
@@ -69,6 +96,7 @@ export function loadFirebaseProjectConfig(): FirebaseProjectConfig {
     authDomain,
     firestoreDatabaseId,
     apiKeyPresent,
+    recaptchaSiteKeyPresent,
   };
 }
 
@@ -134,7 +162,7 @@ export function getFirebaseIntegrationStatus(): FirebaseConfigStatus {
       google: { enabledInApp: configured, provisionedByPlatform: configured },
       phoneOtp: { enabledInApp: configured, consoleRequired: true, requiresBillingForSms: true },
     },
-    appCheckReady: Boolean((process.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY || "").trim()),
+    appCheckReady: cfg.recaptchaSiteKeyPresent,
     adminVerifierReady: Boolean(cfg.projectId),
     setupGuide: [
       "Open Firebase Console -> Build -> Authentication -> Sign-in method.",

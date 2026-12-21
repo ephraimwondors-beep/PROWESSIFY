@@ -561,7 +561,6 @@ export function downloadCustomStudentReportPdf(
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 15;
-  const contentWidth = pageWidth - margin * 2;
   let y = margin;
 
   const ensureSpace = (neededMm: number) => {

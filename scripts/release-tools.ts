@@ -48,15 +48,21 @@ function main() {
     throw new Error("AndroidManifest.xml must enforce android:allowBackup=\"false\".");
   }
 
+  const requireBinaries =
+    process.argv.includes("--require-binaries") || Boolean(process.env.RELEASE_ARTIFACTS_DIR?.trim());
+  const externalBaseUrl = process.env.RELEASE_DOWNLOAD_BASE_URL?.trim() || "";
+
   const { apkPath, exePath } = ensureDownloadPackagesReady();
   const apk = inspectApkFile(apkPath);
   const exe = inspectExeFile(exePath);
 
-  if (!apk.verified) {
-    throw new Error(`Android APK verification failed: ${apk.detailNote}`);
-  }
-  if (!exe.verified) {
-    throw new Error(`Windows EXE verification failed: ${exe.detailNote}`);
+  if (requireBinaries) {
+    if (!apk.verified) {
+      throw new Error(`Android APK verification failed: ${apk.detailNote}`);
+    }
+    if (!exe.verified) {
+      throw new Error(`Windows EXE verification failed: ${exe.detailNote}`);
+    }
   }
 
   console.log(
@@ -65,6 +71,12 @@ function main() {
         command: cmd,
         version: manifest.version,
         versionCode: manifest.versionCode,
+        distributionMode: externalBaseUrl
+          ? "external_cdn_or_github_releases"
+          : apk.verified && exe.verified
+            ? "local_runtime_artifacts"
+            : "configs_verified_external_artifacts_pending",
+        externalBaseUrl: externalBaseUrl || null,
         android: {
           verified: apk.verified,
           sizeBytes: apk.sizeBytes,

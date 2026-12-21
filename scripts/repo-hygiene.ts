@@ -39,7 +39,7 @@ const SECRET_CONTENT_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: "Stripe Live Secret Key", regex: /\bsk_live_[0-9A-Za-z]{20,}\b/ },
   {
     label: "Hardcoded App Cryptographic Secret",
-    regex: /\b(?:SESSION_SECRET|TOTP_ENCRYPTION_KEY|TOTP_ENCRYPTION_KEY_PREVIOUS|DEVELOPER_TOTP_SECRET)\s*[:=]\s*["'][A-Za-z0-9+/=_-]{16,}["']/,
+    regex: /\b(?:SESSION_SECRET|TOTP_ENCRYPTION_KEY|TOTP_ENCRYPTION_KEY_PREVIOUS|DEVELOPER_TOTP_SECRET|DEVELOPER_RESET_TOKEN|PROWESSIFY_INFERENCE_API_KEY)\s*[:=]\s*["'][A-Za-z0-9+/=_-]{16,}["']/,
   },
 ];
 
@@ -90,9 +90,11 @@ export function checkGitignoreCompleteness(gitignoreContent: string): string[] {
     "!.env.example",
     "dist/",
     "node_modules/",
+    "server/packages/",
     "server/downloads/*.apk",
     "server/downloads/*.exe",
     "!server/downloads/.gitkeep",
+    "android/app/src/main/assets/public/",
   ];
   const lines = gitignoreContent
     .split(/\r?\n/)
@@ -130,15 +132,18 @@ export function runRepoHygieneCheck(options: {
 
   if (!options.onlyRelativePaths) {
     const pkgPath = path.join(rootDir, "package.json");
+    const npmLockPath = path.join(rootDir, "package-lock.json");
     const bunLockPath = path.join(rootDir, "bun.lock");
     if (!fs.existsSync(pkgPath)) {
       findings.push({ category: "lockfile", path: "package.json", message: "Missing package.json." });
     }
-    if (!fs.existsSync(bunLockPath) || fs.statSync(bunLockPath).size < 100) {
+    const hasNpmLock = fs.existsSync(npmLockPath) && fs.statSync(npmLockPath).size > 100;
+    const hasBunLock = fs.existsSync(bunLockPath) && fs.statSync(bunLockPath).size > 100;
+    if (!hasNpmLock && !hasBunLock) {
       findings.push({
         category: "lockfile",
-        path: "bun.lock",
-        message: "Missing or empty bun.lock dependency lockfile.",
+        path: "package-lock.json",
+        message: "Missing dependency lockfile (package-lock.json or bun.lock).",
       });
     }
   }
@@ -215,6 +220,8 @@ export function runRepoHygieneCheck(options: {
         "TOTP_ENCRYPTION_KEY_PREVIOUS",
         "SESSION_SECRET",
         "DEVELOPER_TOTP_SECRET",
+        "PROWESSIFY_INFERENCE_API_KEY",
+        "VITE_DEVELOPER_RESET_TOKEN",
       ];
       for (const entry of fs.readdirSync(distAssetsDir)) {
         if (!entry.endsWith(".js")) continue;

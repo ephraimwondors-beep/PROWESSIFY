@@ -1,0 +1,33 @@
+model:
+  base_model_name: Qwen/Qwen3-8B
+  license: Apache-2.0
+  torch_dtype: bfloat16
+  use_qlora_4bit: false
+
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+
+dataset:
+  pilot_dir: intelligence/datasets/pilot
+  eval_ratio: 0.15
+  enforce_commercial_license_check: true
+
+training:
+  output_dir: artifacts/checkpoints/prowessify-qwen3-8b-lora
+  max_seq_length: 4096
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  learning_rate: 2.0e-4
+  num_train_epochs: 3
+  warmup_ratio: 0.05
+  lr_scheduler_type: cosine
+  logging_steps: 10
+  eval_strategy: epoch
+  save_strategy: epoch
