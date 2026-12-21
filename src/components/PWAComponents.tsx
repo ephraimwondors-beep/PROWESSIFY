@@ -424,7 +424,11 @@ export const DownloadAppsPanel: React.FC<{ layout?: 'section' | 'modal' }> = ({
                 <Monitor className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-[var(--pf-ink)]">Windows App (Windows 10/11)</h3>
+                <h3 className="text-sm font-semibold text-[var(--pf-ink)]">
+                  {pkgStatus?.windows.sizeBytes && pkgStatus.windows.sizeBytes < 1024 * 1024
+                    ? 'Windows Web Launcher (needs Edge/Chrome)'
+                    : 'Windows App (Standalone Desktop)'}
+                </h3>
                 <p className="text-xs text-[var(--pf-muted)] mt-0.5 tabular-nums font-mono">
                   Prowessify-Windows.exe · {windowsSize}
                 </p>

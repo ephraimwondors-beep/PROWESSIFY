@@ -1,0 +1,87 @@
+name: Build Native Apps (Windows Electron + Android APK)
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Live backend API URL baked into the standalone apps"
+        required: true
+        default: "https://ais-pre-bzvugtfypn7pwjduxaozas-198353619895.europe-west2.run.app"
+
+jobs:
+  build-windows-electron:
+    name: Build Standalone Windows Electron (.exe)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web assets for desktop bundle
+        env:
+          VITE_API_BASE_URL: ${{ inputs.api_base_url }}
+        run: npm run build
+
+      - name: Package standalone Electron executables
+        run: npx electron-builder --config electron-builder.json --win --x64
+
+      - name: Upload Windows Electron artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: prowessify-windows-electron
+          path: |
+            release-win/Prowessify-Windows.exe
+            release-win/Prowessify-Setup.exe
+          if-no-files-found: error
+
+  build-android-apk:
+    name: Build Standalone Android APK (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web assets for mobile bundle
+        env:
+          VITE_API_BASE_URL: ${{ inputs.api_base_url }}
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Assemble Android APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prowessify-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
